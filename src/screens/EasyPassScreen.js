@@ -24,8 +24,19 @@ function ScreenBackdrop({ children }) {
   );
 }
 
+// '2026-11-29' -> 'domingo 29 de noviembre'
+function formatPromoEnd(isoDate) {
+  const [y, m, d] = String(isoDate).split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const weekdays = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const weekday = weekdays[new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay()];
+  return `${weekday} ${d} de ${months[m - 1]}`;
+}
+
 export default function EasyPassScreen() {
   const [packs, setPacks] = useState([]);
+  const [sitePromo, setSitePromo] = useState(null);
   const [locations, setLocations] = useState([]);
   // Sin ciudad hasta que el jugador la elija: se pregunta cada vez que entra para evitar compras en la sede equivocada.
   const [selectedLocationId, setSelectedLocationId] = useState(null);
@@ -155,6 +166,7 @@ export default function EasyPassScreen() {
         const r2 = await fetch(`${BASE}/easypass/packs?location_id=${selectedLocationId}`, { method: 'GET', headers });
         const j2 = await r2.json().catch(() => ({}));
         setPacks(Array.isArray(j2?.data) ? j2.data : []);
+        setSitePromo(j2?.site_promo?.active ? j2.site_promo : null);
       } else {
         setPacks([]);
       }
@@ -349,6 +361,19 @@ export default function EasyPassScreen() {
 
         {selectedBalance <= 1 && <View style={styles.lowBalanceCard}><Ionicons name="alert-circle" color="#f4c95d" size={22}/><View style={{flex:1}}><Text style={styles.lowBalanceTitle}>{selectedBalance===0?'No tienes EasyPass en esta ciudad':'Te queda un solo EasyPass'}</Text><Text style={styles.lowBalanceText}>Compra un pack antes de reservar tu próximo partido en {selectedLocationName}.</Text></View></View>}
 
+        {sitePromo ? (
+          <View style={styles.firstPackBanner}>
+            <View style={styles.firstPackBannerHeader}>
+              <Ionicons name="pricetag" color={ORANGE} size={20} />
+              <Text style={styles.firstPackBannerEyebrow}>{String(sitePromo.label || 'Oferta').toUpperCase()}</Text>
+            </View>
+            <Text style={styles.firstPackBannerTitle}>−{sitePromo.percent}% en toda la app</Text>
+            <Text style={styles.firstPackBannerText}>
+              Precios ya rebajados{firstPackOffer ? ' en el resto de packs' : ' en todos los packs'}{sitePromo.end_date ? ` hasta el ${formatPromoEnd(sitePromo.end_date)}` : ''}. Si tienes Plus, se suma a tu descuento.{firstPackOffer ? ' Tu primer EasyPass mantiene su precio especial y no se acumula.' : ''}
+            </Text>
+          </View>
+        ) : null}
+
         {firstPackOffer ? (
           <View style={styles.firstPackBanner}>
             <View style={styles.firstPackBannerHeader}>
@@ -437,8 +462,10 @@ export default function EasyPassScreen() {
             <View style={{ alignItems:'flex-end' }}>
               {p.first_pack_discount_applied ? (
                 <Text style={styles.firstPackDiscount}>−{p.first_pack_discount_percent}% TU PRIMER EASYPASS</Text>
+              ) : p.site_promo_applied ? (
+                <Text style={styles.firstPackDiscount}>{String(sitePromo?.label || 'Black Friday').toUpperCase()} · −{p.site_promo_percent}%{p.plus_discount_applied ? ` +PLUS −${p.discount_percent}%` : ''}</Text>
               ) : p.plus_discount_applied ? <Text style={styles.plusDiscount}>PLUS · −{p.discount_percent}%</Text> : null}
-              {p.plus_discount_applied || p.first_pack_discount_applied ? <Text style={styles.packOriginalPrice}>{formatEuro(p.displayOriginalPriceCents)}</Text> : null}
+              {p.plus_discount_applied || p.first_pack_discount_applied || p.site_promo_applied ? <Text style={styles.packOriginalPrice}>{formatEuro(p.displayOriginalPriceCents)}</Text> : null}
               <Text style={styles.packPrice}>{formatEuro(p.displayPriceCents)}</Text>
               <TouchableOpacity
                 style={[styles.buyBtn, buyingPackId === p.id && styles.buyBtnDisabled]}

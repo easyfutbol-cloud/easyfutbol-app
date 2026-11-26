@@ -227,6 +227,11 @@ export default function PlusScreen({ navigation }) {
                   {isCurrent ? <View style={styles.currentPill}><Text style={styles.currentPillText}>TU PLAN</Text></View> : null}
                 </View>
                 <Text style={styles.planName}>{plan.name}</Text>
+                {!isCurrent && plan.site_promo?.active && Number(plan.first_payment_cents) < Number(plan.price_cents) ? (
+                  <Text style={styles.promoNote}>
+                    {String(plan.site_promo.label || 'Oferta').toUpperCase()} · −{plan.site_promo.percent}% · primer mes a {(Number(plan.first_payment_cents) / 100).toFixed(2).replace('.', ',')} €
+                  </Text>
+                ) : null}
                 <Text style={styles.planPrice}>{(Number(plan.price_cents || 0) / 100).toFixed(2).replace('.', ',')} €<Text style={styles.planPeriod}> / mes</Text></Text>
                 <Text style={styles.planBenefit}>✓ {Number(plan.benefits?.monthly_easypass || 0)} EasyPass al mes</Text>
                 <Text style={styles.planBenefit}>✓ {Number(plan.benefits?.easypass_discount_percent || 0)}% de descuento</Text>
@@ -331,6 +336,7 @@ const styles = StyleSheet.create({
   currentPillText: { color:'#161109', fontSize:9, fontWeight:'900', letterSpacing:0.8 },
   planName: { color:colors.white, ...typography.heading, marginTop:spacing(1) },
   planPrice: { color:'#F4C95D', fontSize:26, fontWeight:'900', marginVertical:spacing(1) },
+  promoNote: { color:colors.orange, fontSize:11, fontWeight:'900', letterSpacing:0.6, marginTop:spacing(1) },
   planPeriod: { color:'#D7C995', fontSize:13, fontWeight:'700' },
   planBenefit: { color:colors.textMuted, ...typography.caption, marginTop:5 },
   planBillingNote: { flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'rgba(244,201,93,0.08)',borderRadius:radii.small,padding:spacing(1),marginTop:spacing(1.25) },
