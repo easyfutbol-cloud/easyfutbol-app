@@ -43,22 +43,30 @@ export function getFirstPackDiscount(pack, { alreadyUsed = false } = {}, date = 
   };
 }
 
-export function getPackPricing(pack, { subscriptionPercent = 0, firstPackDiscountUsed = false } = {}, date = new Date(), env = process.env) {
+export function getPackPricing(pack, { subscriptionPercent = 0, firstPackDiscountUsed = false, sitePromo = null } = {}, date = new Date(), env = process.env) {
   const originalPriceCents = Number(pack?.price_cents || 0);
   const regularPriceCents = subscriptionPercent
     ? Math.round(originalPriceCents * (1 - subscriptionPercent / 100))
     : originalPriceCents;
+  // La promo general se suma a Plus (se aplica sobre el precio ya rebajado).
+  const sitePromoActive = Boolean(sitePromo?.active && sitePromo.percent > 0 && sitePromo.percent < 100);
+  const promoPriceCents = sitePromoActive
+    ? Math.round(regularPriceCents * (1 - sitePromo.percent / 100))
+    : regularPriceCents;
   const firstPack = getFirstPackDiscount(pack, { alreadyUsed: firstPackDiscountUsed }, date, env);
   const firstPackPriceCents = Math.round(originalPriceCents * (1 - firstPack.percent / 100));
-  // Nunca dejamos que el "descuento" encarezca el pack respecto al precio Plus.
-  const firstPackApplies = firstPack.active && firstPackPriceCents < regularPriceCents;
+  // El 50% del primer EasyPass no se acumula con nada: solo gana si sale más barato.
+  const firstPackApplies = firstPack.active && firstPackPriceCents < promoPriceCents;
+  const sitePromoApplies = !firstPackApplies && sitePromoActive && promoPriceCents < regularPriceCents;
 
   return {
     originalPriceCents,
     regularPriceCents,
-    priceCents: firstPackApplies ? firstPackPriceCents : regularPriceCents,
+    priceCents: firstPackApplies ? firstPackPriceCents : promoPriceCents,
     firstPackDiscountApplied: firstPackApplies,
     firstPackDiscountPercent: firstPackApplies ? firstPack.percent : 0,
     subscriptionDiscountApplied: !firstPackApplies && subscriptionPercent > 0,
+    sitePromoApplied: sitePromoApplies,
+    sitePromoPercent: sitePromoApplies ? sitePromo.percent : 0,
   };
 }

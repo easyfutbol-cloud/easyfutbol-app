@@ -4,6 +4,7 @@ import { pool } from '../config/db.js';
 import { requireAdmin, requireAuth } from '../middlewares/auth.js';
 import { getPlusFairPlayStatus } from '../services/plusFairPlayService.js';
 import { getFirstDayBillingConfig } from '../services/subscriptionBillingService.js';
+import { getSitePromo, getSitePromoStripeCouponId } from '../services/sitePromoService.js';
 
 const router = express.Router();
 const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
@@ -128,6 +129,8 @@ router.post('/checkout', requireAuth, async (req, res) => {
         };
 
     const billingConfig = getFirstDayBillingConfig();
+    // Durante la promo general, la primera cuota lleva el descuento (cupón de un solo uso).
+    const promoCouponId = await getSitePromoStripeCouponId(stripe, getSitePromo());
     const metadata = {
       kind: 'easyfutbol_plus',
       userId: String(userId),
@@ -139,6 +142,7 @@ router.post('/checkout', requireAuth, async (req, res) => {
       customer_email: existing?.stripe_customer_id ? undefined : user?.email,
       client_reference_id: String(userId),
       line_items: [lineItem],
+      ...(promoCouponId ? { discounts: [{ coupon: promoCouponId }] } : {}),
       metadata,
       subscription_data: { metadata },
       success_url: `${APP_BASE_URL}/pago-ok/?plus=1&session_id={CHECKOUT_SESSION_ID}`,

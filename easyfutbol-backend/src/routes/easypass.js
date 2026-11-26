@@ -6,6 +6,7 @@ import { getPlusFairPlayStatus } from '../services/plusFairPlayService.js';
 import { getUserEntitlements } from '../services/subscriptionService.js';
 import { createSocialNotification } from '../services/socialService.js';
 import { getPackPricing, getValladolidPackCampaign } from '../services/easypassCampaignService.js';
+import { getSitePromo, serializeSitePromo } from '../services/sitePromoService.js';
 
 const requireAuth =
   authMiddleware.default ||
@@ -84,6 +85,7 @@ router.get('/packs', requireAuth, async (req, res) => {
   try {
     const discount = await getSubscriptionDiscount(req.user.id);
     const firstPack = await getFirstPackDiscountRow(req.user.id);
+    const sitePromo = getSitePromo();
     const requestedLocationId = Number(req.query.location_id || req.query.locationId || 1);
     const locationId = Number.isInteger(requestedLocationId) && requestedLocationId > 0
       ? requestedLocationId
@@ -123,9 +125,10 @@ router.get('/packs', requireAuth, async (req, res) => {
       is_plus: discount.isActive,
       subscription_plan:discount.plan,
       discount_percent:discount.percent,
+      site_promo: serializeSitePromo(sitePromo),
       data: rows.map((row) => {
         const campaign = getValladolidPackCampaign(row);
-        const pricing = getPackPricing(row, { subscriptionPercent: discount.percent, firstPackDiscountUsed: firstPack.used });
+        const pricing = getPackPricing(row, { subscriptionPercent: discount.percent, firstPackDiscountUsed: firstPack.used, sitePromo });
         return {
           ...row,
           id: Number(row.id),
@@ -139,8 +142,10 @@ router.get('/packs', requireAuth, async (req, res) => {
           plus_discount_applied: pricing.subscriptionDiscountApplied,
           first_pack_discount_applied: pricing.firstPackDiscountApplied,
           first_pack_discount_percent: pricing.firstPackDiscountPercent,
+          site_promo_applied: pricing.sitePromoApplied,
+          site_promo_percent: pricing.sitePromoPercent,
           campaign_discount_applied: false,
-          promotion_code_available: campaign.active && !pricing.firstPackDiscountApplied,
+          promotion_code_available: campaign.active && !pricing.firstPackDiscountApplied && !pricing.sitePromoApplied,
           discount_percent: discount.percent,
           subscription_discount_percent: discount.percent,
         };
@@ -303,7 +308,8 @@ router.post('/packs/:id/checkout', requireAuth, async (req, res) => {
     const discount = await getSubscriptionDiscount(userId);
     const campaign = getValladolidPackCampaign(pack);
     const firstPack = await getFirstPackDiscountRow(userId);
-    let pricing = getPackPricing(pack, { subscriptionPercent: discount.percent, firstPackDiscountUsed: firstPack.used });
+    const sitePromo = getSitePromo();
+    let pricing = getPackPricing(pack, { subscriptionPercent: discount.percent, firstPackDiscountUsed: firstPack.used, sitePromo });
 
     // Un solo checkout abierto con el descuento por usuario: caducamos el anterior
     // para que no se puedan pagar dos a mitad de precio. Si el anterior ya se
@@ -313,7 +319,7 @@ router.post('/packs/:id/checkout', requireAuth, async (req, res) => {
       try {
         const previous = await stripe.checkout.sessions.retrieve(previousSessionId);
         if (previous.status === 'complete') {
-          pricing = getPackPricing(pack, { subscriptionPercent: discount.percent, firstPackDiscountUsed: true });
+          pricing = getPackPricing(pack, { subscriptionPercent: discount.percent, firstPackDiscountUsed: true, sitePromo });
         } else if (previous.status === 'open') {
           await stripe.checkout.sessions.expire(previousSessionId);
         }
@@ -323,8 +329,8 @@ router.post('/packs/:id/checkout', requireAuth, async (req, res) => {
     }
 
     // Los códigos también valen con Plus (Stripe los aplica sobre el precio ya
-    // rebajado), pero no sobre el 50% del primer EasyPass.
-    const allowValladolidPromotionCode = campaign.active && !pricing.firstPackDiscountApplied;
+    // rebajado), pero no sobre el 50% del primer EasyPass ni durante la promo general.
+    const allowValladolidPromotionCode = campaign.active && !pricing.firstPackDiscountApplied && !pricing.sitePromoApplied;
     const displayedPriceCents = pricing.priceCents;
     const appliedSubscriptionPercent = pricing.subscriptionDiscountApplied ? discount.percent : 0;
 
@@ -341,7 +347,7 @@ router.post('/packs/:id/checkout', requireAuth, async (req, res) => {
           price_data: {
             currency: 'eur',
             product_data: {
-              name: pack.name || `${Number(pack.easyPassAmount || 0)} EasyPass`,
+              name: `${pack.name || `${Number(pack.easyPassAmount || 0)} EasyPass`}${pricing.sitePromoApplied ? ` · ${sitePromo.label} −${pricing.sitePromoPercent}%` : ''}`,
               description: `Pack de ${Number(pack.easyPassAmount || 0)} EasyPass - ${pack.locationName || 'EasyFutbol'}`,
             },
             unit_amount: displayedPriceCents,
@@ -361,6 +367,8 @@ router.post('/packs/:id/checkout', requireAuth, async (req, res) => {
         plusDiscountPercent:String(appliedSubscriptionPercent),
         firstPackDiscount: pricing.firstPackDiscountApplied ? '1' : '',
         firstPackDiscountPercent: String(pricing.firstPackDiscountPercent),
+        sitePromo: pricing.sitePromoApplied ? '1' : '',
+        sitePromoPercent: String(pricing.sitePromoPercent),
         campaign: allowValladolidPromotionCode ? 'valladolid_promotion_code' : '',
         campaignDiscountPercent: allowValladolidPromotionCode ? String(campaign.percent) : '0',
       },
@@ -396,6 +404,8 @@ router.post('/packs/:id/checkout', requireAuth, async (req, res) => {
         plus_discount_applied:pricing.subscriptionDiscountApplied,
         first_pack_discount_applied:pricing.firstPackDiscountApplied,
         first_pack_discount_percent:pricing.firstPackDiscountPercent,
+        site_promo_applied:pricing.sitePromoApplied,
+        site_promo_percent:pricing.sitePromoPercent,
         campaign_discount_applied:false,
         promotion_code_available:allowValladolidPromotionCode,
         subscription_plan:discount.plan,

@@ -30,9 +30,16 @@ export function mapCheckoutSession(session) {
   const plusPercent = Number(metadata.subscriptionDiscountPercent ?? metadata.plusDiscountPercent ?? 0);
   let list = subtotal;
   let plusDiscount = 0;
+  // La promo general (Black Friday...) se aplica después de Plus: se deshace primero.
+  const sitePromoPercent = Number(metadata.sitePromoPercent ?? 0);
+  if (metadata.sitePromo === '1' && sitePromoPercent > 0 && sitePromoPercent < 100) {
+    list = Math.round(subtotal / (1 - sitePromoPercent / 100));
+    promoDiscount += list - subtotal;
+  }
   if (plusPercent > 0 && plusPercent < 100) {
-    list = Math.round(subtotal / (1 - plusPercent / 100));
-    plusDiscount = list - subtotal;
+    const beforePlus = list;
+    list = Math.round(beforePlus / (1 - plusPercent / 100));
+    plusDiscount = list - beforePlus;
   }
   // El 50% del primer EasyPass también viene ya en el precio; lo contamos como promoción.
   const firstPackPercent = Number(metadata.firstPackDiscountPercent ?? 0);

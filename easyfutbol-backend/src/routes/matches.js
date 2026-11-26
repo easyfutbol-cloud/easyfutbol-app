@@ -6,6 +6,7 @@ import { pool } from '../config/db.js';
 import { activePlusSql } from '../services/subscriptionService.js';
 import { getOptionalUser, requireAuth } from '../middlewares/auth.js';
 import { canViewPrivateMatch, getWaitlistBookingBlock } from '../services/waitlistService.js';
+import { applySitePromo, getSitePromo } from '../services/sitePromoService.js';
 
 const stripeSecret = process.env.STRIPE_SECRET_KEY;
 if (!stripeSecret) {
@@ -572,6 +573,9 @@ router.post('/matches/:id/pay', requireAuth, async (req, res) => {
     );
     const inscriptionId = insertRes.insertId;
 
+    const sitePromo = getSitePromo();
+    const unitAmountCents = applySitePromo(Math.round(price * 100), sitePromo);
+
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       payment_method_types: ['card'],
@@ -580,11 +584,11 @@ router.post('/matches/:id/pay', requireAuth, async (req, res) => {
           quantity: safeQuantity,
           price_data: {
             currency: 'eur',
-            unit_amount: Math.round(price * 100),
+            unit_amount: unitAmountCents,
             product_data: {
               name: finalTicketType === 'white'
-                ? (match.title || 'Partido EasyFutbol') + ' · Camiseta blanca'
-                : (match.title || 'Partido EasyFutbol') + ' · Camiseta negra',
+                ? (match.title || 'Partido EasyFutbol') + ' · Camiseta blanca' + (sitePromo.active ? ` · ${sitePromo.label} −${sitePromo.percent}%` : '')
+                : (match.title || 'Partido EasyFutbol') + ' · Camiseta negra' + (sitePromo.active ? ` · ${sitePromo.label} −${sitePromo.percent}%` : ''),
               description: `${match.city || ''} · ${new Date(match.starts_at).toLocaleString('es-ES')}`.trim(),
             },
           },
@@ -598,6 +602,8 @@ router.post('/matches/:id/pay', requireAuth, async (req, res) => {
         quantity: String(safeQuantity),
         location_id: String(locationId),
         locationName: String(locationName),
+        sitePromo: sitePromo.active ? '1' : '',
+        sitePromoPercent: String(sitePromo.percent),
       },
       success_url: STRIPE_SUCCESS_URL,
       cancel_url: STRIPE_CANCEL_URL,

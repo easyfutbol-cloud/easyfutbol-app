@@ -4,6 +4,7 @@ import { pool } from '../config/db.js';
 import { requireAuth } from '../middlewares/auth.js';
 import { getUserEntitlements, getUserSubscription, listSubscriptionPlans } from '../services/subscriptionService.js';
 import { getFirstDayBillingConfig } from '../services/subscriptionBillingService.js';
+import { applySitePromo, getSitePromo, getSitePromoStripeCouponId, serializeSitePromo } from '../services/sitePromoService.js';
 
 const router = express.Router();
 const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
@@ -24,7 +25,15 @@ async function getReusableStripeCustomerId(customerId) {
 }
 
 router.get('/plans', async (_req, res) => {
-  try { return res.json({ ok: true, data: await listSubscriptionPlans() }); }
+  try {
+    const promo = getSitePromo();
+    const plans = (await listSubscriptionPlans()).map((plan) => ({
+      ...plan,
+      site_promo: serializeSitePromo(promo),
+      first_payment_cents: applySitePromo(plan.price_cents, promo),
+    }));
+    return res.json({ ok: true, data: plans });
+  }
   catch (error) { console.error('[GET subscription plans]', error); return res.status(500).json({ ok:false, msg:'No se pudieron cargar los planes' }); }
 });
 
@@ -60,6 +69,8 @@ router.post('/:planCode/checkout', requireAuth, async (req, res) => {
     const [[previous]] = await pool.query('SELECT stripe_customer_id FROM user_subscriptions WHERE user_id=? AND stripe_customer_id IS NOT NULL ORDER BY id DESC LIMIT 1',[req.user.id]);
     const reusableCustomerId = await getReusableStripeCustomerId(previous?.stripe_customer_id);
     const billingConfig=getFirstDayBillingConfig();
+    // Durante la promo general, la primera cuota lleva el descuento (cupón de un solo uso).
+    const promoCouponId = await getSitePromoStripeCouponId(stripe, getSitePromo());
     const metadata = {
       kind:'easyfutbol_subscription', subscriptionPlan:planCode, userId:String(req.user.id), locationId:location ? String(location.id) : '',
       renewalAnchor:billingConfig.renewalAnchor ? String(billingConfig.renewalAnchor) : '',
@@ -68,7 +79,7 @@ router.post('/:planCode/checkout', requireAuth, async (req, res) => {
     const session = await stripe.checkout.sessions.create({
       mode:'subscription', customer:reusableCustomerId || undefined,
       customer_email:reusableCustomerId ? undefined : user?.email, client_reference_id:String(req.user.id),
-      line_items:[lineItem], metadata, subscription_data:{ metadata },
+      line_items:[lineItem], ...(promoCouponId ? { discounts:[{ coupon:promoCouponId }] } : {}), metadata, subscription_data:{ metadata },
       success_url:`${APP_BASE_URL}/pago-ok/?subscription=${planCode}&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url:`${APP_BASE_URL}/pago-cancelado/?subscription=${planCode}`,
     });
