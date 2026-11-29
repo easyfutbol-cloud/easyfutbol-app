@@ -167,10 +167,13 @@ router.get('/me/credits/history', requireAuth, async (req, res) => {
     const [rows] = await pool.query(
       `SELECT et.id,et.type,et.amount,et.description,et.event_id,et.pack_id,et.payment_reference,et.created_at,
               ep.name pack_name,ep.credits pack_credits,ep.is_active pack_active,
-              COALESCE(pl.name,ml.name) location_name,COALESCE(ep.location_id,m.location_id) location_id,m.title match_title
+              COALESCE(pl.name,ml.name,gl.name) location_name,COALESCE(ep.location_id,m.location_id,g.location_id) location_id,m.title match_title
        FROM easypass_transactions et
        LEFT JOIN easypass_packs ep ON ep.id=et.pack_id LEFT JOIN locations pl ON pl.id=ep.location_id
        LEFT JOIN matches m ON m.id=et.event_id LEFT JOIN locations ml ON ml.id=m.location_id
+       -- Los regalos guardan la sede en easypass_gifts; el movimiento la enlaza como 'gift:<id>'.
+       LEFT JOIN easypass_gifts g ON et.type IN ('gift_sent','gift_received') AND et.payment_reference=CONCAT('gift:',g.id)
+       LEFT JOIN locations gl ON gl.id=g.location_id
        WHERE et.user_id = ?
        ORDER BY et.created_at DESC
        LIMIT 100`,
