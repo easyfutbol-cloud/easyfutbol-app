@@ -106,6 +106,41 @@ router.patch('/me/location', requireAuth, async (req, res) => {
   } catch (error) { console.error('[PATCH subscription location]', error); return res.status(500).json({ ok:false, msg:'No se pudo cambiar la sede' }); }
 });
 
+// Cancela (o reactiva) la renovación del Plus desde la app. Siempre a fin de periodo: las ventajas
+// siguen hasta current_period_end. Busca primero en user_subscriptions y luego en la tabla antigua.
+// El webhook de Stripe también lo sincroniza; aquí se actualiza al momento para que la app lo refleje ya.
+router.post('/me/cancel', requireAuth, async (req, res) => {
+  try {
+    if (!stripe) return res.status(503).json({ ok:false, msg:'Stripe no está configurado' });
+    const cancel = req.body?.cancel !== false;
+    const current = await getUserSubscription(pool, req.user.id);
+    let subscriptionId = current?.stripe_subscription_id || null;
+    let table = subscriptionId ? 'user_subscriptions' : null;
+    if (!current) {
+      const [[legacy]] = await pool.query(
+        `SELECT stripe_subscription_id FROM user_plus_subscriptions
+         WHERE user_id=? AND status IN ('active','trialing') AND stripe_subscription_id IS NOT NULL
+           AND (current_period_end IS NULL OR current_period_end > NOW())
+         LIMIT 1`,
+        [req.user.id]
+      );
+      if (legacy?.stripe_subscription_id) { subscriptionId = legacy.stripe_subscription_id; table = 'user_plus_subscriptions'; }
+    }
+    if (!subscriptionId) {
+      return res.status(current ? 400 : 404).json({
+        ok:false,
+        msg: current ? 'Tu Plus de regalo no se renueva, no hace falta cancelarlo' : 'No tienes una suscripción activa',
+      });
+    }
+    const updated = await stripe.subscriptions.update(subscriptionId, { cancel_at_period_end: cancel });
+    await pool.query(`UPDATE ${table} SET cancel_at_period_end=? WHERE stripe_subscription_id=?`, [updated.cancel_at_period_end ? 1 : 0, subscriptionId]);
+    return res.json({ ok:true, data:{ cancel_at_period_end: Boolean(updated.cancel_at_period_end) } });
+  } catch (error) {
+    console.error('[POST subscription cancel]', error);
+    return res.status(500).json({ ok:false, msg:'No se pudo actualizar la suscripción' });
+  }
+});
+
 router.post('/portal', requireAuth, async (req,res) => {
   try {
     if (!stripe) return res.status(503).json({ ok:false,msg:'Stripe no está configurado' });
