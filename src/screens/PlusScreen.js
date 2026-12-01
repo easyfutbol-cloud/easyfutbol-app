@@ -102,9 +102,39 @@ export default function PlusScreen({ navigation }) {
     );
   };
 
+  const updateRenewal = async (cancel) => {
+    try {
+      setProcessing(true);
+      await api.post('/subscriptions/me/cancel', { cancel });
+      await loadStatus();
+      Alert.alert(
+        cancel ? 'Suscripción cancelada' : 'Suscripción reactivada',
+        cancel
+          ? `No se te volverá a cobrar. Tus ventajas Plus siguen activas hasta ${renewalDate || 'el final del periodo pagado'}.`
+          : 'Tu Plus se renovará automáticamente como siempre.'
+      );
+    } catch (error) {
+      Alert.alert('No se pudo completar', error?.response?.data?.msg || 'Inténtalo de nuevo.');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const confirmCancel = () => {
+    Alert.alert(
+      '¿Cancelar EasyFutbol Plus?',
+      `No se renovará ni se te cobrará más. Mantendrás todas las ventajas hasta ${renewalDate || 'el final del periodo pagado'}.`,
+      [
+        { text: 'Mantener Plus', style: 'cancel' },
+        { text: 'Cancelar suscripción', style: 'destructive', onPress: () => updateRenewal(true) },
+      ]
+    );
+  };
+
   const renewalDate = formatRenewalDate(currentSubscription?.current_period_end || status?.current_period_end);
   // Plus regalado: no tiene suscripción de Stripe detrás, así que tiene inicio y fin fijos y no se renueva.
   const isGift = Boolean(status?.is_gift || (currentSubscription && !currentSubscription.stripe_subscription_id));
+  const isCancelled = Boolean(currentSubscription?.cancel_at_period_end || status?.cancel_at_period_end);
   const subscriptionLocationName = locations.find((item) => Number(item.id) === Number(currentSubscription?.location_id))?.name;
   const selectedLocationName = locations.find((item) => Number(item.id) === Number(selectedLocationId))?.name;
   const giftStartDate = formatRenewalDate(currentSubscription?.current_period_start || status?.current_period_start);
@@ -157,6 +187,17 @@ export default function PlusScreen({ navigation }) {
                 <TouchableOpacity style={styles.manageButton} onPress={() => openStripeFlow(currentPlan ? '/subscriptions/portal' : '/plus/portal', 'portal_url')} disabled={processing}>
                   <Text style={styles.manageButtonText}>{processing ? 'Abriendo Stripe…' : 'Gestionar suscripción'}</Text>
                 </TouchableOpacity>
+              ) : null}
+              {!isGift ? (
+                isCancelled ? (
+                  <TouchableOpacity style={styles.cancelButton} onPress={() => updateRenewal(false)} disabled={processing} accessibilityRole="button">
+                    <Text style={styles.reactivateText}>Reactivar renovación</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity style={styles.cancelButton} onPress={confirmCancel} disabled={processing} accessibilityRole="button">
+                    <Text style={styles.cancelText}>Cancelar suscripción</Text>
+                  </TouchableOpacity>
+                )
               ) : null}
             </View>
           ) : (
@@ -271,7 +312,7 @@ export default function PlusScreen({ navigation }) {
           ))}
         </View>
 
-        <Text style={styles.terms}>Suscripción mensual con renovación automática. Puedes gestionarla o cancelarla en cualquier momento desde Stripe; las ventajas permanecen activas hasta el final del periodo pagado.</Text>
+        <Text style={styles.terms}>Suscripción mensual con renovación automática. Puedes cancelarla en cualquier momento desde esta pantalla; las ventajas permanecen activas hasta el final del periodo pagado.</Text>
         <Text style={styles.terms}>El acceso comienza al contratar y el primer cobro completo se realiza en ese momento, sin prorrateo. El siguiente cobro y los sucesivos se realizan el día 1 de cada mes.</Text>
         <Text style={styles.terms}>Política de juego limpio: cancelar con 4 horas o menos o no asistir genera un aviso. Con 3 avisos, las ventajas Plus quedan suspendidas hasta el mes siguiente y las reservas deberán realizarse con EasyPass normales.</Text>
       </ScrollView>
@@ -316,6 +357,9 @@ const styles = StyleSheet.create({
   warningCounter: { color:'#F4C95D', ...typography.caption, marginTop:spacing(0.75), fontWeight:'900' },
   manageButton: { minHeight: layout.minTouchTarget, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(244,201,93,0.38)', borderRadius: radii.medium, marginTop: spacing(1.25) },
   manageButtonText: { color: '#F4C95D', ...typography.bodyStrong },
+  cancelButton: { minHeight: layout.minTouchTarget, alignItems: 'center', justifyContent: 'center', marginTop: spacing(0.5) },
+  cancelText: { color: 'rgba(255,255,255,0.55)', ...typography.body, textDecorationLine: 'underline' },
+  reactivateText: { color: '#F4C95D', ...typography.bodyStrong, textDecorationLine: 'underline' },
   billingNotice: { flexDirection:'row',alignItems:'flex-start',gap:spacing(1.25),backgroundColor:'rgba(244,201,93,0.09)',borderWidth:1.5,borderColor:'rgba(244,201,93,0.50)',borderRadius:radii.large,padding:spacing(1.75),marginBottom:spacing(3) },
   billingNoticeIcon: { width:46,height:46,borderRadius:15,backgroundColor:'rgba(244,201,93,0.13)',alignItems:'center',justifyContent:'center' },
   billingNoticeCopy: { flex:1 },
