@@ -4,6 +4,7 @@ import { requireAuth } from '../middlewares/auth.js';
 import { activePlusSql } from '../services/subscriptionService.js';
 import { getLocationFilter, getPeriodBounds } from '../services/rankingScope.js';
 import { getWrapped } from '../services/wrappedService.js';
+import { getCommunityWrapped } from '../services/communityWrappedService.js';
 
 const router = Router();
 
@@ -258,6 +259,29 @@ router.get('/stats/me/wrapped', requireAuth, async (req, res) => {
   } catch (e) {
     console.error('Error en /stats/me/wrapped:', e);
     res.status(500).json({ ok: false, msg: 'No se pudo preparar tu resumen del año' });
+  }
+});
+
+/**
+ * GET /api/stats/community/wrapped?year=2026&location_id= — resumen del año
+ * de toda la comunidad (o de una sede): partidos, jugadores, meses, líderes,
+ * récords, parejas, blancos contra negros y el hueco de quien lo mira.
+ * Solo partidos jugados en la app (desde abril de 2026).
+ */
+router.get('/stats/community/wrapped', requireAuth, async (req, res) => {
+  try {
+    const currentYear = new Date().getUTCFullYear();
+    const year = Number(req.query.year) || currentYear;
+    if (!Number.isInteger(year) || year < 2026 || year > currentYear) {
+      return res.status(400).json({ ok: false, msg: 'Año no válido' });
+    }
+    const rawLocation = Number(req.query.location_id || 0);
+    const locationId = Number.isInteger(rawLocation) && rawLocation > 0 ? rawLocation : null;
+    const data = await getCommunityWrapped({ year, userId: Number(req.user.id), locationId });
+    res.json({ ok: true, data });
+  } catch (e) {
+    console.error('Error en /stats/community/wrapped:', e);
+    res.status(500).json({ ok: false, msg: 'No se pudo preparar el resumen de la comunidad' });
   }
 });
 
