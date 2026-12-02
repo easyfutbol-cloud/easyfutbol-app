@@ -28,6 +28,7 @@ import { syncNotificationBadge } from '../utils/notifications';
 import AppPopupHost from '../components/AppPopupHost';
 import PostMatchCardHost from '../components/PostMatchCardHost';
 import StreakStrip from '../components/engagement/StreakStrip';
+import WrappedBanner from '../components/wrapped/WrappedBanner';
 import MatchFeedbackPrompt from '../components/retention/MatchFeedbackPrompt';
 import {
   colors,
@@ -331,6 +332,7 @@ export default function HomeScreen({ navigation }) {
           </View>
 
           <StreakStrip navigation={navigation} enabled={isLogged} />
+          <WrappedBanner navigation={navigation} enabled={isLogged} />
           <MatchFeedbackPrompt enabled={isLogged} />
 
           {isAdmin ? (

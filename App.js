@@ -50,6 +50,8 @@ import ChallengesScreen from './src/screens/ChallengesScreen';
 import EasyPointsShopScreen from './src/screens/EasyPointsShopScreen';
 import StatsScreen from './src/screens/StatsScreen';
 import MySeasonScreen from './src/screens/MySeasonScreen';
+import WrappedScreen from './src/screens/WrappedScreen';
+import CommunityWrappedScreen from './src/screens/CommunityWrappedScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import MyPublicProfileScreen from './src/screens/MyPublicProfileScreen';
 import FriendQrScreen from './src/screens/FriendQrScreen';
@@ -588,6 +590,8 @@ function PrivacyPolicyScreen() {
 }
 
 // --- Botón + Menú hamburguesa persistente (arriba derecha) ---
+const FULLSCREEN_STORY_ROUTES = new Set(['Wrapped', 'CommunityWrapped']);
+
 function AppMenu({ currentRouteName }) {
   const insets = useSafeAreaInsets();
 
@@ -663,7 +667,8 @@ function AppMenu({ currentRouteName }) {
   return (
     <>
       {/* Botón flotante: oculto en Home (tapa el avatar) y en la liga (tiene su propia barra) */}
-      {currentRouteName !== 'Home' && !isLeagueRoute(currentRouteName) && (
+      {/* En los wrapped (historias a pantalla completa) taparía la X de cerrar. */}
+      {currentRouteName !== 'Home' && !isLeagueRoute(currentRouteName) && !FULLSCREEN_STORY_ROUTES.has(currentRouteName) && (
         <View
           pointerEvents="box-none"
           style={[
@@ -770,6 +775,8 @@ function AppShell({ currentRouteName }) {
         <Stack.Screen name="EasyPointsShop" component={EasyPointsShopScreen} />
         <Stack.Screen name="Stats" component={StatsScreen} />
         <Stack.Screen name="MySeason" component={MySeasonScreen} />
+        <Stack.Screen name="Wrapped" component={WrappedScreen} options={{ animation: 'fade', contentStyle: { backgroundColor: '#08090b', paddingTop: 0 } }} />
+        <Stack.Screen name="CommunityWrapped" component={CommunityWrappedScreen} options={{ animation: 'fade', contentStyle: { backgroundColor: '#08090b', paddingTop: 0 } }} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
         <Stack.Screen name="MyPublicProfile" component={MyPublicProfileScreen} />
         <Stack.Screen name="FriendQr" component={FriendQrScreen} />

@@ -1,0 +1,63 @@
+import React from 'react';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
+import { WRAPPED_YEAR, isWrappedSeason } from '../../utils/wrapped';
+
+const LOGO_ORANGE = require('../../../assets/wrapped/logo-orange.png');
+
+const VARIANTS = {
+  personal: {
+    route: 'Wrapped',
+    title: `Tu ${WRAPPED_YEAR} en el campo`,
+    subtitle: 'Tu mejor partido, tu némesis y tus mejores compañeros.',
+    label: `Ver tu resumen de ${WRAPPED_YEAR}`,
+  },
+  community: {
+    route: 'CommunityWrapped',
+    title: `El ${WRAPPED_YEAR} de la comunidad`,
+    subtitle: 'Partidos, récords, pichichis y la pareja del año.',
+    label: `Ver el resumen de ${WRAPPED_YEAR} de la comunidad`,
+  },
+};
+
+// Acceso al wrapped (personal o de la comunidad). `always` lo muestra también
+// fuera de la temporada (p. ej. en Estadísticas); si no, solo sale en
+// diciembre y enero.
+export default function WrappedBanner({ navigation, enabled = true, always = false, variant = 'personal', style }) {
+  if (!enabled || (!always && !isWrappedSeason())) return null;
+  const copy = VARIANTS[variant] || VARIANTS.personal;
+  return (
+    <TouchableOpacity
+      activeOpacity={0.88}
+      onPress={() => navigation.navigate(copy.route, { year: WRAPPED_YEAR })}
+      accessibilityRole="button"
+      accessibilityLabel={copy.label}
+      style={[styles.wrap, style]}
+    >
+      <LinearGradient colors={['#FF7A1F', '#FF5A00', '#C24400']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
+        <View style={styles.badge}>
+          <Image source={LOGO_ORANGE} style={styles.badgeLogo} resizeMode="contain" />
+          <Text style={styles.badgeText}>{WRAPPED_YEAR}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.eyebrow}>EASYFUTBOL WRAPPED</Text>
+          <Text style={styles.title}>{copy.title}</Text>
+          <Text style={styles.subtitle}>{copy.subtitle}</Text>
+        </View>
+        <Ionicons name="play-circle" size={40} color="#000" />
+      </LinearGradient>
+    </TouchableOpacity>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { marginTop: 14 },
+  card: { borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  badge: { width: 62, height: 62, borderRadius: 16, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
+  badgeLogo: { width: 40, height: 25 },
+  badgeText: { color: '#fff', fontWeight: '900', fontSize: 12, marginTop: 3, letterSpacing: 1 },
+  eyebrow: { color: 'rgba(255,255,255,.8)', fontSize: 11, fontWeight: '900', letterSpacing: 1.6 },
+  title: { color: '#fff', fontSize: 19, fontWeight: '900', marginTop: 2 },
+  subtitle: { color: 'rgba(255,255,255,.88)', fontSize: 13, fontWeight: '700', marginTop: 3 },
+});

@@ -55,6 +55,8 @@ const ROUTES_WITHOUT_PRIMARY_NAV = new Set([
   'AdminMatchLive',
   'AdminMatchSummary',
   'ClaimTicket',
+  'Wrapped',
+  'CommunityWrapped',
   'AdminWeeklyLineup',
   'AdminPopups',
   'AdminPopupEdit',

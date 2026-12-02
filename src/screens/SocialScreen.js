@@ -11,6 +11,7 @@ import TopPlayers from '../components/social/TopPlayers';
 import FriendLeaguesList from '../components/social/FriendLeaguesList';
 import { isAdminUser } from '../utils/friendLeagueRules';
 import { trackFeature } from '../utils/featureUsage';
+import WrappedBanner from '../components/wrapped/WrappedBanner';
 
 // Social: tus amigos (cuadrícula), tus ligas, los tops de jugadores, invitaciones y
 // solicitudes. Al escribir en el buscador se ven resultados en cualquier pestaña.
@@ -243,6 +244,7 @@ export default function SocialScreen({ navigation, route }) {
   };
 
   const renderTop = () => <>
+    <WrappedBanner navigation={navigation} variant="community" style={{ marginTop: 0, marginBottom: 14 }} />
     <View style={styles.filterRow}>
       {PERIODS.map(([key,label])=><Chip key={key} label={label} active={topPeriod===key} onPress={()=>setTopPeriod(key)}/>)}
     </View>

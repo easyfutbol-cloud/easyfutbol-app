@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { api } from '../api/client';
 import ScreenHeader from '../components/ScreenHeader';
+import WrappedBanner from '../components/wrapped/WrappedBanner';
 import { colors, radii, spacing } from '../theme';
 
 const RESULT_LABEL = { win: 'Victoria', loss: 'Derrota', draw: 'Empate' };
@@ -129,6 +130,8 @@ export default function MySeasonScreen({ navigation }) {
           </TouchableOpacity>
         )}
       />
+
+      <WrappedBanner navigation={navigation} always style={{ marginTop: 0, marginBottom: 14 }} />
 
       <LinearGradient colors={['#22170f', '#111318']} style={styles.heroCard}>
         <Text style={styles.heroPlayed}>{season?.matches_played ?? 0}</Text>
