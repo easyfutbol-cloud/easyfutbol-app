@@ -5,12 +5,10 @@
 // personalizeCommunityWrapped().
 import { pool } from '../config/db.js';
 import { MATCH_LOCATION_ID_SQL } from './rankingScope.js';
-import { wrappedPeriod } from './wrappedService.js';
+import { PLAYED_IN_PERIOD, wrappedPeriod } from './wrappedService.js';
 import { buildCommunityWrapped, personalizeCommunityWrapped } from './communityWrappedRules.js';
 
 const ACTIVE_INSCRIPTION = "i.status IN ('confirmed','paid','active')";
-const PLAYED_IN_PERIOD = `m.starts_at >= ? AND m.starts_at < ? AND m.starts_at < UTC_TIMESTAMP()
-  AND COALESCE(m.status, '') <> 'cancelled'`;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const cache = new Map();
 

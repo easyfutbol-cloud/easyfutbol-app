@@ -3,7 +3,7 @@
 // 2026): las estadísticas heredadas de la web son de partidos anteriores y
 // quedan fuera por fecha.
 import { pool } from '../config/db.js';
-import { madridWallTimeToUtc } from '../utils/madridDateTime.js';
+import { madridWallTimeToUtc, toMysqlUtc } from '../utils/madridDateTime.js';
 import { buildWrapped } from './wrappedRules.js';
 
 // Primer día con partidos en la app. Configurable por si hay que moverlo.
@@ -21,8 +21,26 @@ export function wrappedPeriod(year) {
   };
 }
 
-const PLAYED_IN_PERIOD = `m.starts_at >= ? AND m.starts_at < ? AND m.starts_at < UTC_TIMESTAMP()
-  AND COALESCE(m.status, '') <> 'cancelled'`;
+// Días (hora de Madrid) cuyos partidos no cuentan en ningún wrapped. El 4
+// de abril de 2026 se deja fuera a petición del club. Configurable con
+// WRAPPED_EXCLUDED_DATES=2026-04-04,2026-05-10.
+export function excludedDaysSql(raw = process.env.WRAPPED_EXCLUDED_DATES ?? '2026-04-04') {
+  return String(raw).split(',').map((value) => value.trim()).filter(Boolean)
+    .map((date) => {
+      const from = madridWallTimeToUtc(date, '00:00');
+      const next = from && new Date(Date.UTC(...date.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0))) + 86400000)
+        .toISOString().slice(0, 10);
+      const to = next && madridWallTimeToUtc(next, '00:00');
+      // Fechas generadas aquí (no vienen del usuario): seguro meterlas en el SQL.
+      return from && to ? `AND NOT (m.starts_at >= '${toMysqlUtc(from)}' AND m.starts_at < '${toMysqlUtc(to)}')` : '';
+    })
+    .join(' ');
+}
+
+// Partido jugado dentro del periodo: no cancelado, ya empezado y fuera de
+// los días excluidos. Espera los parámetros [inicio, fin].
+export const PLAYED_IN_PERIOD = `m.starts_at >= ? AND m.starts_at < ? AND m.starts_at < UTC_TIMESTAMP()
+  AND COALESCE(m.status, '') <> 'cancelled' ${excludedDaysSql()}`;
 
 export async function getWrapped(userId, year, { db = pool } = {}) {
   const [[player]] = await db.query('SELECT name, avatar_url FROM users WHERE id = ?', [userId]);
