@@ -3,6 +3,7 @@ import { pool } from '../config/db.js';
 import { requireAuth } from '../middlewares/auth.js';
 import { activePlusSql } from '../services/subscriptionService.js';
 import { getLocationFilter, getPeriodBounds } from '../services/rankingScope.js';
+import { getWrapped } from '../services/wrappedService.js';
 
 const router = Router();
 
@@ -236,6 +237,27 @@ router.get('/stats/me/history', requireAuth, async (req, res) => {
   } catch (e) {
     console.error('Error en /stats/me/history:', e);
     res.status(500).json({ ok: false, msg: 'No se pudo cargar tu historial' });
+  }
+});
+
+/**
+ * GET /api/stats/me/wrapped?year=2026 — resumen del año del jugador
+ * ("wrapped"): totales, mejor mes y partido, costumbres, con quién y contra
+ * quién jugó más, mejores compañeros, némesis y tipo de jugador.
+ * Solo partidos jugados en la app (desde abril de 2026).
+ */
+router.get('/stats/me/wrapped', requireAuth, async (req, res) => {
+  try {
+    const currentYear = new Date().getUTCFullYear();
+    const year = Number(req.query.year) || currentYear;
+    if (!Number.isInteger(year) || year < 2026 || year > currentYear) {
+      return res.status(400).json({ ok: false, msg: 'Año no válido' });
+    }
+    const data = await getWrapped(Number(req.user.id), year);
+    res.json({ ok: true, data });
+  } catch (e) {
+    console.error('Error en /stats/me/wrapped:', e);
+    res.status(500).json({ ok: false, msg: 'No se pudo preparar tu resumen del año' });
   }
 });
 
