@@ -10,6 +10,7 @@ export const FEATURES = [
   { key: 'social', label: 'Social', visits: true },
   { key: 'friend_leagues', label: 'Ligas entre amigos', visits: true },
   { key: 'social_top', label: 'Top jugadores', visits: true },
+  { key: 'hall_of_fame', label: 'Hall of Fame', visits: true },
   { key: 'player_profiles', label: 'Perfiles de otros jugadores', visits: true },
   { key: 'my_profile', label: 'Mi perfil público', visits: true },
   { key: 'weekly_lineup', label: 'El 8 de la semana', visits: true },
