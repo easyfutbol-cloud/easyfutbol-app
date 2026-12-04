@@ -52,6 +52,11 @@ export default function HallOfFameScreen({ navigation }) {
       >
         <ScreenHeader eyebrow="LEYENDAS" title="Hall of Fame" description="Los récords de EasyFutbol y los jugadores que han hecho historia." />
 
+        <TouchableOpacity style={styles.awardsLink} activeOpacity={0.85} onPress={() => navigation.navigate('WeeklyAwards')} accessibilityRole="button">
+          <Text style={styles.awardsLinkText}>⚽ 🧤  Gol y parada de la semana</Text>
+          <Ionicons name="chevron-forward" size={17} color="#f4c95d" />
+        </TouchableOpacity>
+
         {locations.length > 1 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             {[{ id: null, name: 'General' }, ...locations].map((item) => (
@@ -170,6 +175,8 @@ function Tier({ tier, onOpen }) {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#0b0b0d' },
   content: { padding: 16, paddingBottom: 120 },
+  awardsLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderRadius: 16, backgroundColor: '#1a160c', borderWidth: 1, borderColor: 'rgba(244,201,93,.4)', marginBottom: 14 },
+  awardsLinkText: { color: '#fff', fontSize: 14, fontWeight: '900' },
   chips: { gap: 8, paddingBottom: 12 },
   chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: '#17171a', borderWidth: 1, borderColor: '#26262b', justifyContent: 'center' },
   chipOn: { backgroundColor: '#ff5a00', borderColor: '#ff5a00' },

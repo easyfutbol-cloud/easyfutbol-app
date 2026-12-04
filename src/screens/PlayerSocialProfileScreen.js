@@ -12,6 +12,7 @@ import PhotoGrid from '../components/profile/PhotoGrid';
 import { connectByFriendQr } from '../utils/friendQr';
 import PlayerCard from '../components/profile/PlayerCard';
 import HallOfFamePlaques from '../components/hallOfFame/HallOfFamePlaques';
+import WeeklyAwardsCard from '../components/weeklyAwards/WeeklyAwardsCard';
 import EvolutionChart from '../components/profile/EvolutionChart';
 import { DEFAULT_SECTIONS, FOOT_LABELS, POSITION_LABELS, accentFor, withAlpha } from '../utils/profileTheme';
 
@@ -352,6 +353,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
       </View>
 
       <HallOfFamePlaques userId={data.user.id} navigation={navigation} />
+      <WeeklyAwardsCard userId={data.user.id} navigation={navigation} />
 
       {orderedSections.map((key) => <React.Fragment key={key}>{sectionViews[key]}</React.Fragment>)}
 

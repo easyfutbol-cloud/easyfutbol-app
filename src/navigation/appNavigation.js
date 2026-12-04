@@ -18,6 +18,7 @@ const ROUTE_TAB = {
   PostMatchSummary: 'myMatches',
   Social: 'friends',
   HallOfFame: 'friends',
+  WeeklyAwards: 'friends',
   SocialPrivacy: 'friends',
   PlayerSocialProfile: 'friends',
   FriendQr: 'friends',

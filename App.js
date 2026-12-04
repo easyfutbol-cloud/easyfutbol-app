@@ -79,6 +79,8 @@ import AdminFriendLeaguesScreen from './src/screens/AdminFriendLeaguesScreen';
 import AdminFeatureUsageScreen from './src/screens/AdminFeatureUsageScreen';
 import { trackRoute } from './src/utils/featureUsage';
 import AdminOrganizersScreen from './src/screens/AdminOrganizersScreen';
+import AdminWeeklyAwardsScreen from './src/screens/AdminWeeklyAwardsScreen';
+import WeeklyAwardsScreen from './src/screens/WeeklyAwardsScreen';
 import AdminOrganizerEditScreen from './src/screens/AdminOrganizerEditScreen';
 import AdminPlusSubscribersScreen from './src/screens/AdminPlusSubscribersScreen';
 import AdminPanelScreen from './src/screens/AdminPanelScreen';
@@ -780,6 +782,7 @@ function AppShell({ currentRouteName }) {
         <Stack.Screen name="Stats" component={StatsScreen} />
         <Stack.Screen name="MySeason" component={MySeasonScreen} />
         <Stack.Screen name="HallOfFame" component={HallOfFameScreen} />
+        <Stack.Screen name="WeeklyAwards" component={WeeklyAwardsScreen} />
         <Stack.Screen name="CardRatingInfo" component={CardRatingInfoScreen} />
         <Stack.Screen name="Wrapped" component={WrappedScreen} options={{ animation: 'fade', contentStyle: { backgroundColor: '#08090b', paddingTop: 0 } }} />
         <Stack.Screen name="CommunityWrapped" component={CommunityWrappedScreen} options={{ animation: 'fade', contentStyle: { backgroundColor: '#08090b', paddingTop: 0 } }} />
@@ -822,6 +825,7 @@ function AppShell({ currentRouteName }) {
         <Stack.Screen name="AdminFriendLeagues" component={AdminFriendLeaguesScreen} />
         <Stack.Screen name="AdminFeatureUsage" component={AdminFeatureUsageScreen} />
         <Stack.Screen name="AdminOrganizers" component={AdminOrganizersScreen} />
+        <Stack.Screen name="AdminWeeklyAwards" component={AdminWeeklyAwardsScreen} />
         <Stack.Screen name="AdminOrganizerEdit" component={AdminOrganizerEditScreen} />
         <Stack.Screen name="AdminPlusSubscribers" component={AdminPlusSubscribersScreen} />
         <Stack.Screen name="AdminMatches" component={AdminMatchesScreen} />
