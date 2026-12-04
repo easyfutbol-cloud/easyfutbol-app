@@ -60,6 +60,7 @@ const migrationOrder = [
   '20261109_feature_usage.sql',
   '20261110_public_friend_leagues.sql',
   '20261111_friend_league_max_members.sql',
+  '20261112_weekly_awards.sql',
 ];
 
 const currentFile = fileURLToPath(import.meta.url);

@@ -55,6 +55,8 @@ import adminFriendLeagues from './routes/adminFriendLeagues.js';
 import leagueLink from './routes/leagueLink.js';
 import { startFriendLeagueScheduler } from './services/friendLeagueService.js';
 import adminOrganizers from './routes/adminOrganizers.js';
+import weeklyAwards from './routes/weeklyAwards.js';
+import adminWeeklyAwards from './routes/adminWeeklyAwards.js';
 
 const app = express();
 // Detrás de nginx (un salto): sin esto req.ip es la de nginx y todos los usuarios
@@ -172,6 +174,8 @@ app.use('/api/referrals', referrals);
 app.use('/api/admin/scheduled-matches', scheduledMatches);
 app.use('/api/admin/fields', adminFields);
 app.use('/api/admin/organizers', adminOrganizers);
+app.use('/api/admin/weekly-awards', adminWeeklyAwards);
+app.use('/api/weekly-awards', weeklyAwards);
 app.use('/api/admin/matches', adminMatches);
 app.use('/api/admin/matches/:matchId/events', adminMatchEvents);
 app.use('/api/admin/weekly-lineup', adminWeeklyLineup);
