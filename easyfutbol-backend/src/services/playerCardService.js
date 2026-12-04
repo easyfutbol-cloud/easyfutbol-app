@@ -87,10 +87,31 @@ const WEIGHTS = {
   midfielder: { gol: 0.15, asi: 0.35, vic: 0.25, mvp: 0.15, exp: 0.1 },
   defender: { gol: 0.05, asi: 0.15, vic: 0.45, mvp: 0.2, exp: 0.15 },
   goalkeeper: { par: 0.5, vic: 0.25, mvp: 0.1, exp: 0.15 },
+  // Defensa con marcadores suficientes: pesa sobre todo lo poco que encaja su equipo.
+  defender_conceded: { def: 0.5, vic: 0.2, exp: 0.15, mvp: 0.08, asi: 0.07 },
   default: { gol: 0.25, asi: 0.2, vic: 0.25, mvp: 0.15, exp: 0.15 },
 };
 
-const ATTRIBUTE_LABELS = { gol: 'GOL', asi: 'ASI', par: 'PAR', vic: 'VIC', mvp: 'MVP', exp: 'EXP' };
+const ATTRIBUTE_LABELS = { gol: 'GOL', asi: 'ASI', par: 'PAR', vic: 'VIC', mvp: 'MVP', exp: 'EXP', def: 'DEF' };
+const BASE_ATTRIBUTES = ['gol', 'asi', 'par', 'vic', 'mvp', 'exp'];
+
+// Con menos partidos con marcador, un defensa se puntúa como hasta ahora.
+export const MIN_MATCHES_FOR_DEFENSE = 3;
+
+// Lo normal en EasyFutbol es que un equipo encaje 5-6 goles por partido.
+export const NORMAL_CONCEDED = 5.5;
+
+/**
+ * Nota de defensa (45-99): 84 si su equipo encaja lo normal; 4,4 puntos más o
+ * menos por cada gol de diferencia (2 goles encajados ≈ 99). Se le suman 2
+ * partidos normales para que pocos partidos no disparen la nota.
+ */
+export function defenseScore(defense) {
+  const matches = Number(defense?.matches || 0);
+  if (matches < MIN_MATCHES_FOR_DEFENSE) return null;
+  const conceded = (Number(defense.conceded) + NORMAL_CONCEDED * 2) / (matches + 2);
+  return Math.round(Math.min(99, Math.max(45, 84 + 4.4 * (NORMAL_CONCEDED - conceded))));
+}
 
 export function cardTier(overall) {
   if (overall >= 84) return 'elite';
@@ -111,7 +132,11 @@ export function computePlayerCard(stats, position) {
     mvp: scale(perMatch(stats?.mvp_count), ATTRIBUTE_CAPS.mvp),
     exp: scale(matches, ATTRIBUTE_CAPS.exp),
   };
-  const weights = WEIGHTS[position] || WEIGHTS.default;
+  const def = position === 'defender' ? defenseScore(stats?.defense) : null;
+  if (def !== null) values.def = def;
+  const weights = def !== null ? WEIGHTS.defender_conceded : (WEIGHTS[position] || WEIGHTS.default);
+  // La carta tiene seis huecos: en un defensa, DEF sustituye a PAR.
+  const keys = def !== null ? BASE_ATTRIBUTES.map((key) => (key === 'par' ? 'def' : key)) : BASE_ATTRIBUTES;
   const overall = Math.round(Object.entries(weights).reduce((sum, [key, weight]) => sum + values[key] * weight, 0));
   return {
     overall,
@@ -119,7 +144,7 @@ export function computePlayerCard(stats, position) {
     position: position || null,
     provisional: matches < MIN_MATCHES_FOR_CARD,
     matches_played: matches,
-    attributes: Object.keys(ATTRIBUTE_LABELS).map((key) => ({ key, label: ATTRIBUTE_LABELS[key], value: values[key] })),
+    attributes: keys.map((key) => ({ key, label: ATTRIBUTE_LABELS[key], value: values[key] })),
   };
 }
 

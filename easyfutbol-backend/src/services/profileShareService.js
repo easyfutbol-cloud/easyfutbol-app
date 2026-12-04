@@ -4,6 +4,7 @@
 import crypto from 'crypto';
 import { getPlayedMatches } from './engagementService.js';
 import { computeStreak, weekKey } from './engagementRules.js';
+import { defenseOf, getDefenseIndex } from './defenseService.js';
 
 export const PUBLIC_LINK_BASE = (process.env.PUBLIC_API_URL || 'https://api.easyfutbol.es').replace(/\/+$/, '');
 export const profileShareUrl = (slug) => (slug ? `${PUBLIC_LINK_BASE}/jugador/${slug}` : null);
@@ -79,12 +80,13 @@ function seasonStatsFromRow(row) {
 
 export async function getSeasonStats(db, userId) {
   const [[row]] = await db.query(`SELECT ${SEASON_STATS_COLUMNS} FROM match_player_stats WHERE user_id=?`, [userId]);
-  return seasonStatsFromRow(row);
+  return { ...seasonStatsFromRow(row), defense: defenseOf(await getDefenseIndex(db), userId) };
 }
 
 /** Lo mismo para muchos jugadores de una vez. Devuelve Map usuario → estadísticas (sin los que no han jugado). */
 export async function getSeasonStatsForUsers(db, userIds) {
   if (!userIds.length) return new Map();
   const [rows] = await db.query(`SELECT user_id, ${SEASON_STATS_COLUMNS} FROM match_player_stats WHERE user_id IN (?) GROUP BY user_id`, [userIds]);
-  return new Map(rows.map((row) => [row.user_id, seasonStatsFromRow(row)]));
+  const defense = await getDefenseIndex(db);
+  return new Map(rows.map((row) => [row.user_id, { ...seasonStatsFromRow(row), defense: defenseOf(defense, row.user_id) }]));
 }

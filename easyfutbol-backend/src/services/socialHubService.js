@@ -3,6 +3,7 @@
 // Los tops enseñan lo mismo que el ranking público (/stats/top-players).
 import { activePlusSql } from './subscriptionService.js';
 import { equippedCosmetics } from './engagementRules.js';
+import { defenseOf, getDefenseIndex } from './defenseService.js';
 import { computePlayerCard, parseProfileSections } from './playerCardService.js';
 import { getLocationFilter, getPeriodBounds, getUserSedeSlug } from './rankingScope.js';
 import { formatLocationLabel } from './weeklyLineupService.js';
@@ -156,6 +157,7 @@ export async function getFriendsOverview(db, userId) {
   const next = new Map();
   for (const row of nextRows) if (!next.has(row.user_id)) next.set(row.user_id, row);
 
+  const defense = await getDefenseIndex(db);
   const items = friends.map((friend) => {
     const s = stats.get(friend.id);
     const decided = Number(s?.decided || 0);
@@ -163,6 +165,7 @@ export async function getFriendsOverview(db, userId) {
       matches_played: Number(s?.matches_played || 0), goals: Number(s?.goals || 0), assists: Number(s?.assists || 0),
       saves: Number(s?.saves || 0), mvp_count: Number(s?.mvp_count || 0),
       win_rate: decided ? Math.round((Number(s.wins) / decided) * 100) : 0,
+      defense: defenseOf(defense, friend.id),
     };
     const showsCard = parseProfileSections(friend.profile_sections).includes('card');
     const card = showsCard ? computePlayerCard(season, friend.primary_position) : null;

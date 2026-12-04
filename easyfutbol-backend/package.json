@@ -18,7 +18,8 @@
     "kpis:sync-revenue": "node src/scripts/syncRevenue.js",
     "plus:gift": "node src/scripts/grantPlusGift.js",
     "wrapped:announce": "node src/scripts/announceWrapped.js",
-    "investor:pack": "node src/scripts/investorPack.js"
+    "investor:pack": "node src/scripts/investorPack.js",
+    "defense:preview": "node src/scripts/previewDefenseRating.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
