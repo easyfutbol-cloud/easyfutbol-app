@@ -4,6 +4,7 @@ import { api } from '../api/client';
 // Pantalla → apartado del panel "Uso de funciones" del admin.
 const FEATURE_BY_ROUTE = {
   Social: 'social',
+  HallOfFame: 'hall_of_fame',
   SocialPrivacy: 'social',
   FriendGroupDetail: 'social',
   FriendQr: 'social',

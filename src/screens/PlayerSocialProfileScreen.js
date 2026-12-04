@@ -11,6 +11,7 @@ import ProfileShareModal, { FORM_COLORS, FORM_LETTER } from '../components/profi
 import PhotoGrid from '../components/profile/PhotoGrid';
 import { connectByFriendQr } from '../utils/friendQr';
 import PlayerCard from '../components/profile/PlayerCard';
+import HallOfFamePlaques from '../components/hallOfFame/HallOfFamePlaques';
 import EvolutionChart from '../components/profile/EvolutionChart';
 import { DEFAULT_SECTIONS, FOOT_LABELS, POSITION_LABELS, accentFor, withAlpha } from '../utils/profileTheme';
 
@@ -267,6 +268,10 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
         ? `${isOwner ? 'Juega' : 'Le faltan'} ${3 - card.matches_played} ${3 - card.matches_played === 1 ? 'partido' : 'partidos'} más para ${isOwner ? 'desbloquear tu' : 'tener su'} media`
         : `Calculada con goles, asistencias, paradas, victorias y MVPs de ${isOwner ? 'tus' : 'sus'} partidos`}
     </Text>
+    <TouchableOpacity onPress={() => navigation.navigate('CardRatingInfo', { position: card.position, isOwner })} style={styles.cardInfoLink} accessibilityRole="button">
+      <Ionicons name="help-circle-outline" size={15} color={accent.color} />
+      <Text style={[styles.cardInfoText, { color: accent.color }]}>¿Cómo se calcula la media?</Text>
+    </TouchableOpacity>
   </View> : null;
   const evolutionSection = publicData.evolution ? <View style={styles.card}>
     {hiddenBar('evolution')}
@@ -346,6 +351,8 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
         </View>
       </View>
 
+      <HallOfFamePlaques userId={data.user.id} navigation={navigation} />
+
       {orderedSections.map((key) => <React.Fragment key={key}>{sectionViews[key]}</React.Fragment>)}
 
       {status === 'friends' && <>
@@ -414,7 +421,7 @@ const styles = StyleSheet.create({
   nickname:{fontSize:14,fontWeight:'900',marginTop:2,letterSpacing:.4},bio:{color:'#c9cbd0',fontSize:13,lineHeight:19,textAlign:'center',marginTop:10,paddingHorizontal:6},
   hiddenBar:{flexDirection:'row',alignItems:'center',gap:7,marginBottom:14,padding:9,borderRadius:13,borderWidth:1,borderStyle:'dashed',backgroundColor:'#121214'},hiddenText:{color:'#a5a8ae',fontSize:11,fontWeight:'800',flex:1},
   hiddenButton:{borderRadius:10,paddingHorizontal:10,paddingVertical:7},hiddenButtonText:{color:'#fff',fontSize:11,fontWeight:'900'},
-  cardWrap:{marginTop:18},cardHint:{color:'#77777e',fontSize:11,textAlign:'center',marginTop:14,lineHeight:16},
+  cardWrap:{marginTop:18},cardHint:{color:'#77777e',fontSize:11,textAlign:'center',marginTop:14,lineHeight:16},cardInfoLink:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5,marginTop:10,paddingVertical:4},cardInfoText:{fontSize:12,fontWeight:'800'},
   hero:{borderRadius:26,backgroundColor:'#171719',borderWidth:1,borderColor:'#29292d',overflow:'hidden',marginBottom:14},
   heroBanner:{height:150,backgroundColor:'#1a1a1a'},
   streakPill:{position:'absolute',top:12,right:12,flexDirection:'row',alignItems:'center',gap:4,backgroundColor:'#ff5a00',borderRadius:999,paddingHorizontal:10,paddingVertical:5},streakPillText:{color:'#fff',fontWeight:'900',fontSize:12},

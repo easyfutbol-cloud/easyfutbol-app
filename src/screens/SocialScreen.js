@@ -245,6 +245,11 @@ export default function SocialScreen({ navigation, route }) {
 
   const renderTop = () => <>
     <WrappedBanner navigation={navigation} variant="community" style={{ marginTop: 0, marginBottom: 14 }} />
+    <TouchableOpacity style={styles.hallBanner} activeOpacity={.88} onPress={()=>navigation.navigate('HallOfFame')} accessibilityRole="button">
+      <Ionicons name="trophy" size={26} color="#f4c95d"/>
+      <View style={{flex:1}}><Text style={styles.hallTitle}>Hall of Fame</Text><Text style={styles.hallText}>Récords y clubes de EasyFutbol</Text></View>
+      <Ionicons name="chevron-forward" size={18} color="#f4c95d"/>
+    </TouchableOpacity>
     <View style={styles.filterRow}>
       {PERIODS.map(([key,label])=><Chip key={key} label={label} active={topPeriod===key} onPress={()=>setTopPeriod(key)}/>)}
     </View>
@@ -336,6 +341,7 @@ const styles = StyleSheet.create({
   soonCard:{width:230,flexDirection:'row',alignItems:'center',gap:10,padding:12,borderRadius:18,backgroundColor:'#141417',borderWidth:1,borderColor:'rgba(255,90,0,.3)'},
   soonName:{color:'#fff',fontSize:13,fontWeight:'900'},soonDate:{color:'#ff8b4b',fontSize:11,fontWeight:'900',marginTop:2},soonTitle:{color:'#8d9097',fontSize:10,fontWeight:'700',marginTop:2},
   grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:12,marginTop:4},gridItem:{width:'48.3%'},
+  hallBanner:{flexDirection:'row',alignItems:'center',gap:13,padding:15,borderRadius:18,backgroundColor:'#1a160c',borderWidth:1,borderColor:'rgba(244,201,93,.4)',marginBottom:14},hallTitle:{color:'#f4c95d',fontSize:16,fontWeight:'900'},hallText:{color:'#b9a878',fontSize:12,fontWeight:'700',marginTop:2},
   filterRow:{flexDirection:'row',gap:8,marginBottom:10},filterScroll:{gap:7,paddingBottom:12},
   chip:{flex:1,height:40,borderRadius:13,backgroundColor:'#17171a',borderWidth:1,borderColor:'#26262b',alignItems:'center',justifyContent:'center'},chipSmall:{flex:0,height:32,paddingHorizontal:12,borderRadius:16},
   chipOn:{backgroundColor:'#ff5a00',borderColor:'#ff5a00'},chipText:{color:'#a5a8ae',fontSize:13,fontWeight:'900'},chipTextOn:{color:'#fff'},

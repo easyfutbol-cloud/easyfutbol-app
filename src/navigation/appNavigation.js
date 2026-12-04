@@ -17,6 +17,7 @@ const ROUTE_TAB = {
   MisPartidos: 'myMatches',
   PostMatchSummary: 'myMatches',
   Social: 'friends',
+  HallOfFame: 'friends',
   SocialPrivacy: 'friends',
   PlayerSocialProfile: 'friends',
   FriendQr: 'friends',

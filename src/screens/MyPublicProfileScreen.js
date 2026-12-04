@@ -366,6 +366,10 @@ export default function MyPublicProfileScreen({ navigation }) {
           <Text style={styles.sectionLabel}>Tu carta</Text>
           <Text style={styles.hint}>Se calcula sola con tus partidos y tu posición. Actívala en Secciones para que la vean los demás.</Text>
           <PlayerCard card={card} name={profileUser?.name} nickname={savedIdentity.nickname} avatarUrl={profileUser?.avatar_url} shirtNumber={savedIdentity.shirt_number} width={210} />
+          <TouchableOpacity onPress={() => navigation.navigate('CardRatingInfo', { position: card.position })} style={styles.cardInfoLink} accessibilityRole="button">
+            <Ionicons name="help-circle-outline" size={15} color={accentFor(accent).color} />
+            <Text style={[styles.cardInfoText, { color: accentFor(accent).color }]}>¿Cómo se calcula la media?</Text>
+          </TouchableOpacity>
         </> : null}
 
         <Text style={styles.sectionLabel}>Secciones de tu perfil</Text>
@@ -511,6 +515,8 @@ const styles = StyleSheet.create({
   previewButtonText: { color: '#fff', fontSize: 12, fontWeight: '800' },
   sectionLabel: { color: '#fff', fontSize: 15, fontWeight: '900', marginTop: 22, marginBottom: 8 },
   hint: { color: '#777', fontSize: 11, lineHeight: 16, marginBottom: 10 },
+  cardInfoLink: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 12, paddingVertical: 4 },
+  cardInfoText: { fontSize: 12, fontWeight: '800' },
   bannerBox: { width: '100%', aspectRatio: 16 / 9, borderRadius: 16, overflow: 'hidden', backgroundColor: '#171719', borderWidth: 1, borderColor: '#29292d', alignItems: 'center', justifyContent: 'center' },
   bannerImage: { width: '100%', height: '100%' },
   bannerPlaceholder: { alignItems: 'center', gap: 6 },

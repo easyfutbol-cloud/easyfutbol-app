@@ -15,7 +15,9 @@ import {
   ActivityIndicator,
   Linking,
   Animated,
+  Easing,
   Image,
+  useWindowDimensions,
 } from 'react-native';
 import {
   NavigationContainer,
@@ -52,6 +54,8 @@ import StatsScreen from './src/screens/StatsScreen';
 import MySeasonScreen from './src/screens/MySeasonScreen';
 import WrappedScreen from './src/screens/WrappedScreen';
 import CommunityWrappedScreen from './src/screens/CommunityWrappedScreen';
+import HallOfFameScreen from './src/screens/HallOfFameScreen';
+import CardRatingInfoScreen from './src/screens/CardRatingInfoScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import MyPublicProfileScreen from './src/screens/MyPublicProfileScreen';
 import FriendQrScreen from './src/screens/FriendQrScreen';
@@ -775,6 +779,8 @@ function AppShell({ currentRouteName }) {
         <Stack.Screen name="EasyPointsShop" component={EasyPointsShopScreen} />
         <Stack.Screen name="Stats" component={StatsScreen} />
         <Stack.Screen name="MySeason" component={MySeasonScreen} />
+        <Stack.Screen name="HallOfFame" component={HallOfFameScreen} />
+        <Stack.Screen name="CardRatingInfo" component={CardRatingInfoScreen} />
         <Stack.Screen name="Wrapped" component={WrappedScreen} options={{ animation: 'fade', contentStyle: { backgroundColor: '#08090b', paddingTop: 0 } }} />
         <Stack.Screen name="CommunityWrapped" component={CommunityWrappedScreen} options={{ animation: 'fade', contentStyle: { backgroundColor: '#08090b', paddingTop: 0 } }} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
@@ -860,13 +866,66 @@ function AppShell({ currentRouteName }) {
   );
 }
 
+// Pantalla de carga: el logo entra con un zoom (crece) y, cuando la app está
+// lista, sale con otro zoom (se encoge) mientras el fondo negro se desvanece.
+// Se dibuja con el tamaño de la pantalla, sin esperar a que la app se coloque:
+// así nunca se queda a media página.
+const SPLASH_EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1);
+const SPLASH_EASE_IN = Easing.bezier(0.55, 0, 0.75, 0.2);
+
+function LaunchSplash({ ready, onDone }) {
+  const { width, height } = useWindowDimensions();
+  const background = useRef(new Animated.Value(1)).current;
+  const logoScale = useRef(new Animated.Value(0.35)).current;
+  const logoOpacity = useRef(new Animated.Value(0)).current;
+  const captionOpacity = useRef(new Animated.Value(0)).current;
+  const [entered, setEntered] = useState(false);
+
+  // Zoom in: el logo crece hasta su tamaño y aparece el lema.
+  useEffect(() => {
+    const zoomIn = Animated.parallel([
+      Animated.timing(logoScale, { toValue: 1, duration: 750, easing: SPLASH_EASE_OUT, useNativeDriver: true }),
+      Animated.timing(logoOpacity, { toValue: 1, duration: 400, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.timing(captionOpacity, { toValue: 1, duration: 450, delay: 300, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+    ]);
+    zoomIn.start(({ finished }) => { if (finished) setEntered(true); });
+    return () => zoomIn.stop();
+  }, [captionOpacity, logoOpacity, logoScale]);
+
+  // Zoom out: cuando la app está lista, el logo se encoge y todo se desvanece.
+  useEffect(() => {
+    if (!ready || !entered) return undefined;
+    const zoomOut = Animated.sequence([
+      Animated.delay(250),
+      Animated.parallel([
+        Animated.timing(logoScale, { toValue: 0.2, duration: 520, easing: SPLASH_EASE_IN, useNativeDriver: true }),
+        Animated.timing(logoOpacity, { toValue: 0, duration: 420, delay: 100, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+        Animated.timing(captionOpacity, { toValue: 0, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+        Animated.timing(background, { toValue: 0, duration: 380, delay: 220, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      ]),
+    ]);
+    zoomOut.start(({ finished }) => { if (finished) onDone(); });
+    return () => zoomOut.stop();
+  }, [ready, entered, background, captionOpacity, logoOpacity, logoScale, onDone]);
+
+  return (
+    <Animated.View pointerEvents="none" style={[styles.splashOverlay, { width, height, opacity: background }]}>
+      <Animated.Image
+        source={APP_LOGO}
+        resizeMode="contain"
+        style={[styles.splashLogo, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}
+      />
+      <Animated.Text style={[styles.splashCaption, { opacity: captionOpacity }]}>JUGAR NUNCA FUE TAN FÁCIL</Animated.Text>
+    </Animated.View>
+  );
+}
+
 export default function App() {
   const [currentRouteName, setCurrentRouteName] = useState(null);
   const [checkingVersion, setCheckingVersion] = useState(true);
   const [forceUpdateData, setForceUpdateData] = useState(null);
   const [showSplash, setShowSplash] = useState(true);
-  const splashOpacity = useRef(new Animated.Value(1)).current;
-  const splashScale = useRef(new Animated.Value(0.72)).current;
+  const hideSplash = useRef(() => setShowSplash(false)).current;
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -882,29 +941,6 @@ export default function App() {
       setUnauthorizedHandler(null);
     };
   }, []);
-
-  useEffect(() => {
-    if (checkingVersion || forceUpdateData) return undefined;
-    const animation = Animated.sequence([
-      Animated.spring(splashScale, {
-        toValue: 1,
-        damping: 11,
-        stiffness: 130,
-        mass: 0.8,
-        useNativeDriver: true,
-      }),
-      Animated.delay(650),
-      Animated.timing(splashOpacity, {
-        toValue: 0,
-        duration: 360,
-        useNativeDriver: true,
-      }),
-    ]);
-    animation.start(({ finished }) => {
-      if (finished) setShowSplash(false);
-    });
-    return () => animation.stop();
-  }, [checkingVersion, forceUpdateData, splashOpacity, splashScale]);
 
   useEffect(() => {
     let mounted = true;
@@ -950,13 +986,13 @@ export default function App() {
     };
   }, []);
 
+  const splash = showSplash ? <LaunchSplash ready={!checkingVersion} onDone={hideSplash} /> : null;
+
+  // Mientras se comprueba la versión solo se ve la pantalla de carga.
   if (checkingVersion) {
     return (
       <SafeAreaProvider>
-        <View style={forceUpdateStyles.loadingContainer}>
-          <Image source={APP_LOGO} style={styles.loadingLogo} resizeMode="contain" />
-          <Text style={forceUpdateStyles.loadingText}>Cargando EasyFutbol...</Text>
-        </View>
+        <View style={styles.splashRoot}>{splash}</View>
       </SafeAreaProvider>
     );
   }
@@ -964,14 +1000,17 @@ export default function App() {
   if (forceUpdateData) {
     return (
       <SafeAreaProvider>
-        <ForceUpdateScreen data={forceUpdateData} />
+        <View style={styles.splashRoot}>
+          <ForceUpdateScreen data={forceUpdateData} />
+          {splash}
+        </View>
       </SafeAreaProvider>
     );
   }
 
   return (
     <SafeAreaProvider>
-      <View style={{ flex: 1 }}>
+      <View style={styles.splashRoot}>
         <NavigationContainer
           theme={navTheme}
           linking={linking}
@@ -989,26 +1028,15 @@ export default function App() {
         >
           <AppShell currentRouteName={currentRouteName} />
         </NavigationContainer>
-        {showSplash ? (
-          <Animated.View style={[styles.splashOverlay, { opacity: splashOpacity }]}>
-            <View style={styles.splashGlow} />
-            <Animated.Image
-              source={APP_LOGO}
-              resizeMode="contain"
-              style={[styles.splashLogo, { transform: [{ scale: splashScale }] }]}
-            />
-            <Text style={styles.splashCaption}>JUGAR NUNCA FUE TAN FÁCIL</Text>
-          </Animated.View>
-        ) : null}
+        {splash}
       </View>
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  loadingLogo: { width: 190, height: 110, marginBottom: 16 },
-  splashOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center', zIndex: 5000 },
-  splashGlow: { position: 'absolute', width: 230, height: 230, borderRadius: 115, backgroundColor: '#000000' },
+  splashRoot: { flex: 1, backgroundColor: '#000000' },
+  splashOverlay: { position: 'absolute', top: 0, left: 0, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center', zIndex: 5000, elevation: 5000 },
   splashLogo: { width: 240, height: 150 },
   splashCaption: { color: '#8c8c8c', fontSize: 11, fontWeight: '900', letterSpacing: 2.2, marginTop: 12 },
   menuBtnWrapper: {
