@@ -378,6 +378,15 @@ webhookRouter.post('/webhook', express.raw({ type: 'application/json' }), async 
       );
     }
 
+    if (metadata.personalDiscount === '1' && Number(metadata.personalDiscountId) > 0) {
+      await conn.query(
+        `UPDATE user_purchase_discounts
+         SET status='used', used_at=NOW(), stripe_session_id=?
+         WHERE id=? AND user_id=?`,
+        [session.id, Number(metadata.personalDiscountId), userId]
+      );
+    }
+
     const referralResult = await qualifyReferralFromPurchase(conn, {
       referredUserId: userId,
       paymentReference: session.id,

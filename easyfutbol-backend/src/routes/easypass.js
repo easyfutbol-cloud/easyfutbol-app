@@ -52,6 +52,27 @@ async function getFirstPackDiscountRow(userId) {
   }
 }
 
+// Descuento personal de un solo uso (tabla user_purchase_discounts). Sin la tabla
+// (migración pendiente) no se ofrece nada.
+async function getPersonalDiscountRow(userId) {
+  try {
+    const [[row]] = await pool.query(
+      `SELECT id, percent, status, stripe_session_id
+       FROM user_purchase_discounts
+       WHERE user_id=?
+         AND status IN ('available','pending')
+         AND (expires_at IS NULL OR expires_at > NOW())
+       ORDER BY percent DESC, id ASC
+       LIMIT 1`,
+      [userId]
+    );
+    return row ? { ...row, active: true, percent: Number(row.percent) } : null;
+  } catch (e) {
+    console.error('[PERSONAL DISCOUNT]', e?.message || e);
+    return null;
+  }
+}
+
 /**
  * Sedes disponibles para EasyPass
  */
@@ -85,6 +106,7 @@ router.get('/packs', requireAuth, async (req, res) => {
   try {
     const discount = await getSubscriptionDiscount(req.user.id);
     const firstPack = await getFirstPackDiscountRow(req.user.id);
+    const personalDiscount = await getPersonalDiscountRow(req.user.id);
     const sitePromo = getSitePromo();
     const requestedLocationId = Number(req.query.location_id || req.query.locationId || 1);
     const locationId = Number.isInteger(requestedLocationId) && requestedLocationId > 0
@@ -126,9 +148,10 @@ router.get('/packs', requireAuth, async (req, res) => {
       subscription_plan:discount.plan,
       discount_percent:discount.percent,
       site_promo: serializeSitePromo(sitePromo),
+      personal_discount: personalDiscount ? { active: true, percent: personalDiscount.percent } : { active: false },
       data: rows.map((row) => {
         const campaign = getValladolidPackCampaign(row);
-        const pricing = getPackPricing(row, { subscriptionPercent: discount.percent, firstPackDiscountUsed: firstPack.used, sitePromo });
+        const pricing = getPackPricing(row, { subscriptionPercent: discount.percent, firstPackDiscountUsed: firstPack.used, sitePromo, personalDiscount });
         return {
           ...row,
           id: Number(row.id),
@@ -144,8 +167,10 @@ router.get('/packs', requireAuth, async (req, res) => {
           first_pack_discount_percent: pricing.firstPackDiscountPercent,
           site_promo_applied: pricing.sitePromoApplied,
           site_promo_percent: pricing.sitePromoPercent,
+          personal_discount_applied: pricing.personalDiscountApplied,
+          personal_discount_percent: pricing.personalDiscountPercent,
           campaign_discount_applied: false,
-          promotion_code_available: campaign.active && !pricing.firstPackDiscountApplied && !pricing.sitePromoApplied,
+          promotion_code_available: campaign.active && !pricing.firstPackDiscountApplied && !pricing.sitePromoApplied && !pricing.personalDiscountApplied,
           discount_percent: discount.percent,
           subscription_discount_percent: discount.percent,
         };
@@ -311,8 +336,10 @@ router.post('/packs/:id/checkout', requireAuth, async (req, res) => {
     const discount = await getSubscriptionDiscount(userId);
     const campaign = getValladolidPackCampaign(pack);
     const firstPack = await getFirstPackDiscountRow(userId);
+    let personalDiscount = await getPersonalDiscountRow(userId);
     const sitePromo = getSitePromo();
-    let pricing = getPackPricing(pack, { subscriptionPercent: discount.percent, firstPackDiscountUsed: firstPack.used, sitePromo });
+    let firstPackUsed = firstPack.used;
+    let pricing = getPackPricing(pack, { subscriptionPercent: discount.percent, firstPackDiscountUsed: firstPackUsed, sitePromo, personalDiscount });
 
     // Un solo checkout abierto con el descuento por usuario: caducamos el anterior
     // para que no se puedan pagar dos a mitad de precio. Si el anterior ya se
@@ -322,7 +349,8 @@ router.post('/packs/:id/checkout', requireAuth, async (req, res) => {
       try {
         const previous = await stripe.checkout.sessions.retrieve(previousSessionId);
         if (previous.status === 'complete') {
-          pricing = getPackPricing(pack, { subscriptionPercent: discount.percent, firstPackDiscountUsed: true, sitePromo });
+          firstPackUsed = true;
+          pricing = getPackPricing(pack, { subscriptionPercent: discount.percent, firstPackDiscountUsed: firstPackUsed, sitePromo, personalDiscount });
         } else if (previous.status === 'open') {
           await stripe.checkout.sessions.expire(previousSessionId);
         }
@@ -331,9 +359,25 @@ router.post('/packs/:id/checkout', requireAuth, async (req, res) => {
       }
     }
 
+    // Lo mismo con el descuento personal: un solo checkout abierto con él.
+    const previousPersonalSessionId = personalDiscount?.status === 'pending' ? personalDiscount.stripe_session_id : null;
+    if (pricing.personalDiscountApplied && previousPersonalSessionId) {
+      try {
+        const previous = await stripe.checkout.sessions.retrieve(previousPersonalSessionId);
+        if (previous.status === 'complete') {
+          personalDiscount = null;
+          pricing = getPackPricing(pack, { subscriptionPercent: discount.percent, firstPackDiscountUsed: firstPackUsed, sitePromo });
+        } else if (previous.status === 'open') {
+          await stripe.checkout.sessions.expire(previousPersonalSessionId);
+        }
+      } catch (e) {
+        console.error('[PERSONAL DISCOUNT expire]', e?.message || e);
+      }
+    }
+
     // Los códigos también valen con Plus (Stripe los aplica sobre el precio ya
     // rebajado), pero no sobre el 50% del primer EasyPass ni durante la promo general.
-    const allowValladolidPromotionCode = campaign.active && !pricing.firstPackDiscountApplied && !pricing.sitePromoApplied;
+    const allowValladolidPromotionCode = campaign.active && !pricing.firstPackDiscountApplied && !pricing.sitePromoApplied && !pricing.personalDiscountApplied;
     const displayedPriceCents = pricing.priceCents;
     const appliedSubscriptionPercent = pricing.subscriptionDiscountApplied ? discount.percent : 0;
 
@@ -350,7 +394,7 @@ router.post('/packs/:id/checkout', requireAuth, async (req, res) => {
           price_data: {
             currency: 'eur',
             product_data: {
-              name: `${pack.name || `${Number(pack.easyPassAmount || 0)} EasyPass`}${pricing.sitePromoApplied ? ` · ${sitePromo.label} −${pricing.sitePromoPercent}%` : ''}`,
+              name: `${pack.name || `${Number(pack.easyPassAmount || 0)} EasyPass`}${pricing.sitePromoApplied ? ` · ${sitePromo.label} −${pricing.sitePromoPercent}%` : ''}${pricing.personalDiscountApplied ? ` · Descuento −${pricing.personalDiscountPercent}%` : ''}`,
               description: `Pack de ${Number(pack.easyPassAmount || 0)} EasyPass - ${pack.locationName || 'EasyFutbol'}`,
             },
             unit_amount: displayedPriceCents,
@@ -372,6 +416,9 @@ router.post('/packs/:id/checkout', requireAuth, async (req, res) => {
         firstPackDiscountPercent: String(pricing.firstPackDiscountPercent),
         sitePromo: pricing.sitePromoApplied ? '1' : '',
         sitePromoPercent: String(pricing.sitePromoPercent),
+        personalDiscount: pricing.personalDiscountApplied ? '1' : '',
+        personalDiscountId: pricing.personalDiscountApplied ? String(personalDiscount.id) : '',
+        personalDiscountPercent: String(pricing.personalDiscountPercent),
         campaign: allowValladolidPromotionCode ? 'valladolid_promotion_code' : '',
         campaignDiscountPercent: allowValladolidPromotionCode ? String(campaign.percent) : '0',
       },
@@ -385,6 +432,13 @@ router.post('/packs/:id/checkout', requireAuth, async (req, res) => {
          VALUES (?, ?, 'pending')
          ON DUPLICATE KEY UPDATE stripe_session_id = IF(status = 'pending', VALUES(stripe_session_id), stripe_session_id)`,
         [userId, session.id]
+      );
+    }
+
+    if (pricing.personalDiscountApplied) {
+      await pool.query(
+        `UPDATE user_purchase_discounts SET status='pending', stripe_session_id=? WHERE id=? AND status<>'used'`,
+        [session.id, personalDiscount.id]
       );
     }
 
@@ -409,6 +463,8 @@ router.post('/packs/:id/checkout', requireAuth, async (req, res) => {
         first_pack_discount_percent:pricing.firstPackDiscountPercent,
         site_promo_applied:pricing.sitePromoApplied,
         site_promo_percent:pricing.sitePromoPercent,
+        personal_discount_applied:pricing.personalDiscountApplied,
+        personal_discount_percent:pricing.personalDiscountPercent,
         campaign_discount_applied:false,
         promotion_code_available:allowValladolidPromotionCode,
         subscription_plan:discount.plan,

@@ -36,6 +36,12 @@ export function mapCheckoutSession(session) {
     list = Math.round(subtotal / (1 - sitePromoPercent / 100));
     promoDiscount += list - subtotal;
   }
+  // El descuento personal funciona igual (sustituye a la promo general, nunca van juntos).
+  const personalPercent = Number(metadata.personalDiscountPercent ?? 0);
+  if (metadata.personalDiscount === '1' && personalPercent > 0 && personalPercent < 100) {
+    list = Math.round(subtotal / (1 - personalPercent / 100));
+    promoDiscount += list - subtotal;
+  }
   if (plusPercent > 0 && plusPercent < 100) {
     const beforePlus = list;
     list = Math.round(beforePlus / (1 - plusPercent / 100));

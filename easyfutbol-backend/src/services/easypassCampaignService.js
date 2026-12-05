@@ -43,21 +43,29 @@ export function getFirstPackDiscount(pack, { alreadyUsed = false } = {}, date = 
   };
 }
 
-export function getPackPricing(pack, { subscriptionPercent = 0, firstPackDiscountUsed = false, sitePromo = null } = {}, date = new Date(), env = process.env) {
+export function getPackPricing(pack, { subscriptionPercent = 0, firstPackDiscountUsed = false, sitePromo = null, personalDiscount = null } = {}, date = new Date(), env = process.env) {
   const originalPriceCents = Number(pack?.price_cents || 0);
   const regularPriceCents = subscriptionPercent
     ? Math.round(originalPriceCents * (1 - subscriptionPercent / 100))
     : originalPriceCents;
-  // La promo general se suma a Plus (se aplica sobre el precio ya rebajado).
+  // La promo general y el descuento personal se suman a Plus (se aplican sobre el
+  // precio ya rebajado), pero no entre sí: gana el mayor.
   const sitePromoActive = Boolean(sitePromo?.active && sitePromo.percent > 0 && sitePromo.percent < 100);
-  const promoPriceCents = sitePromoActive
-    ? Math.round(regularPriceCents * (1 - sitePromo.percent / 100))
+  const personalPercent = Number(personalDiscount?.percent || 0);
+  const personalActive = Boolean(personalDiscount?.active && personalPercent > 0 && personalPercent < 100);
+  const usePersonal = personalActive && (!sitePromoActive || personalPercent >= sitePromo.percent);
+  const promoPercent = usePersonal ? personalPercent : sitePromoActive ? sitePromo.percent : 0;
+  const promoPriceCents = promoPercent
+    ? Math.round(regularPriceCents * (1 - promoPercent / 100))
     : regularPriceCents;
   const firstPack = getFirstPackDiscount(pack, { alreadyUsed: firstPackDiscountUsed }, date, env);
   const firstPackPriceCents = Math.round(originalPriceCents * (1 - firstPack.percent / 100));
   // El 50% del primer EasyPass no se acumula con nada: solo gana si sale más barato.
+  // Si gana, el descuento personal no se gasta y queda para la siguiente compra.
   const firstPackApplies = firstPack.active && firstPackPriceCents < promoPriceCents;
-  const sitePromoApplies = !firstPackApplies && sitePromoActive && promoPriceCents < regularPriceCents;
+  const promoApplies = !firstPackApplies && promoPercent > 0 && promoPriceCents < regularPriceCents;
+  const personalApplies = promoApplies && usePersonal;
+  const sitePromoApplies = promoApplies && !usePersonal;
 
   return {
     originalPriceCents,
@@ -68,5 +76,7 @@ export function getPackPricing(pack, { subscriptionPercent = 0, firstPackDiscoun
     subscriptionDiscountApplied: !firstPackApplies && subscriptionPercent > 0,
     sitePromoApplied: sitePromoApplies,
     sitePromoPercent: sitePromoApplies ? sitePromo.percent : 0,
+    personalDiscountApplied: personalApplies,
+    personalDiscountPercent: personalApplies ? personalPercent : 0,
   };
 }
