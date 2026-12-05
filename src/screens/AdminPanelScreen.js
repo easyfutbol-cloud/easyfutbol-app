@@ -29,6 +29,8 @@ const SECTIONS = [
     items: [
       { label: 'EasyFutbol League', description: 'Demo de la liga para presentar', icon: 'trophy-outline', route: 'LeagueHome' },
       { label: 'Perfiles de la liga', description: 'Aprobar cambios de equipos y jugadores', icon: 'color-palette-outline', route: 'LeagueTeamRequests' },
+      { label: 'Aplazamientos de liga', description: 'Resolver solicitudes de los capitanes', icon: 'calendar-clear-outline', route: 'LeaguePostponements' },
+      { label: 'Traspasos de liga', description: 'Validar fichajes acordados entre equipos', icon: 'swap-horizontal-outline', route: 'LeagueTransfersAdmin' },
     ],
   },
   {

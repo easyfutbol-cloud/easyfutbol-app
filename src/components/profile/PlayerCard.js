@@ -30,7 +30,8 @@ const STREAKS = ['M-20 200 L120 -20 L132 -20 L-8 200 Z', 'M30 230 L190 -20 L198 
 
 // compact: para tamaños pequeños como el 8 de la semana. Sin atributos, con la
 // foto y el nombre más grandes, porque ahí los atributos no se leerían.
-export default function PlayerCard({ card, name, nickname, avatarUrl, shirtNumber, width = 230, compact = false, subtitle, nameColor }) {
+// renderAvatar(size): opcional, para fotos que no vienen del backend (p. ej. la liga).
+export default function PlayerCard({ card, name, nickname, avatarUrl, shirtNumber, width = 230, compact = false, subtitle, nameColor, renderAvatar, footerLabel, brandLabel = 'EASYFUTBOL' }) {
   if (!card) return null;
   const tier = CARD_TIERS[card.tier] || CARD_TIERS.bronze;
   const height = width * CARD_RATIO;
@@ -111,7 +112,7 @@ export default function PlayerCard({ card, name, nickname, avatarUrl, shirtNumbe
 
       {/* Foto */}
       <View style={[styles.avatar, compact ? { right: 22 * u, top: 42 * u } : { right: 26 * u, top: 38 * u }, { borderRadius: avatarSize, padding: (compact ? 4 : 1.5) * u, backgroundColor: tier.rim[1] }]}>
-        <SocialAvatar uri={avatarUrl} name={name} size={avatarSize} />
+        {renderAvatar ? renderAvatar(avatarSize) : <SocialAvatar uri={avatarUrl} name={name} size={avatarSize} />}
         {shirtNumber && !compact ? (
           <View style={[styles.shirtBadge, { minWidth: 26 * u, height: 26 * u, borderRadius: 13 * u, borderColor: tier.rim[1], left: -6 * u, bottom: -4 * u }]}>
             <Text style={[styles.shirt, { fontSize: 12 * u }]}>{shirtNumber}</Text>
@@ -145,9 +146,9 @@ export default function PlayerCard({ card, name, nickname, avatarUrl, shirtNumbe
 
       {/* Pie: nivel y partidos, en la punta del escudo */}
       <Text style={[styles.footer, { top: 236 * u, fontSize: 8 * u, letterSpacing: 1.6 * u }]}>
-        {card.provisional ? `EN JUEGO · ${card.matches_played}/3` : `${tier.label} · ${card.matches_played} PJ`}
+        {card.provisional ? `EN JUEGO · ${card.matches_played}/3` : `${tier.label} · ${card.matches_played} PJ${footerLabel ? ` · ${footerLabel}` : ''}`}
       </Text>
-      <Text style={[styles.brand, { top: 250 * u, fontSize: 7 * u, letterSpacing: 2 * u }]}>EASYFUTBOL</Text>
+      <Text style={[styles.brand, { top: 250 * u, fontSize: 7 * u, letterSpacing: 2 * u }]}>{brandLabel}</Text>
       </>}
     </View>
   );

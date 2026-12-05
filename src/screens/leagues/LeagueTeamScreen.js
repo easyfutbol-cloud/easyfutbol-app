@@ -6,12 +6,14 @@ import { Card, Crest, Divider, FormDots, L, LeagueScreen, MatchRow, pressedFx, S
 import LeaguePlayerAvatar from '../../components/leagues/LeaguePlayerAvatar';
 import { getTeam, leagueOfTeam, playerStats, standingOf, teamMatches, teamPlayers } from '../../data/leaguePreviewData';
 import ProfileRequestPanel from '../../components/leagues/ProfileRequestPanel';
+import { scheduleOf, usePostponements } from '../../data/leaguePostponements';
 import { DEMO_CAPTAIN_TEAM_ID, DEMO_PLAYER_ID, useTeamProfiles } from '../../data/leagueTeamProfiles';
 
 const GROUPS = [['POR', 'Porteros'], ['DEF', 'Defensas'], ['MED', 'Centrocampistas'], ['DEL', 'Delanteros']];
 
 export default function LeagueTeamScreen({ route, navigation }) {
   useTeamProfiles();
+  usePostponements();
   const team = getTeam(route.params?.teamId) || getTeam('nar');
   const city = leagueOfTeam(team.id);
   const row = standingOf(team.id);
@@ -98,7 +100,7 @@ export default function LeagueTeamScreen({ route, navigation }) {
             {upcoming.map((match, index) => (
               <View key={match.id}>
                 {index > 0 && <Divider />}
-                <Text style={styles.matchLabel}>JORNADA {match.round} · {match.day.toUpperCase()}</Text>
+                <Text style={styles.matchLabel}>JORNADA {match.round} · {scheduleOf(match).day.toUpperCase()}</Text>
                 <MatchRow match={match} onPress={() => openMatch(match)} showMeta={false} highlightTeamId={team.id} />
               </View>
             ))}

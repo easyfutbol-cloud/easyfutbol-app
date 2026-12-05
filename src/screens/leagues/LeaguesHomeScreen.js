@@ -4,10 +4,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Card, Crest, Divider, FormDots, L, LeagueScreen, MatchRow, pressedFx, Section, SponsorSlot } from '../../components/leagues/LeagueUI';
 import LeaguePlayerAvatar from '../../components/leagues/LeaguePlayerAvatar';
-import { getPlayer, getTeam, leagueOfTeam } from '../../data/leaguePreviewData';
+import { getPlayer, getTeam, leagueOfTeam, teamMatches } from '../../data/leaguePreviewData';
+import CallupCard from '../../components/leagues/CallupCard';
 import { useLeague } from '../../data/leagueCity';
 import CityPreview from './CityPreview';
+import { scheduleOf, usePostponements } from '../../data/leaguePostponements';
 import { DEMO_PLAYER_ID, useTeamProfiles } from '../../data/leagueTeamProfiles';
+import { awaitingMe, marketFor, useTransfers } from '../../data/leagueTransfers';
 
 export default function LeaguesHomeScreen({ navigation }) {
   useTeamProfiles();
@@ -17,6 +20,7 @@ export default function LeaguesHomeScreen({ navigation }) {
 }
 
 function LiveHome({ league, navigation }) {
+  usePostponements();
   const {
     nextRound, playedRounds, totalRounds, rankings, roundMatches, roundWeekend,
     seasonTotals, standings, weeklySeven, news,
@@ -28,6 +32,7 @@ function LiveHome({ league, navigation }) {
   const openPlayer = (playerId) => navigation.navigate('LeaguePlayer', { playerId });
   const me = getPlayer(DEMO_PLAYER_ID);
   const isMyCity = leagueOfTeam(me.teamId).id === league.id;
+  const myNext = isMyCity ? teamMatches(me.teamId).find((match) => match.status !== 'finished') : null;
 
   return (
     <LeagueScreen onExit={() => navigation.navigate('AdminPanel')}>
@@ -61,6 +66,8 @@ function LiveHome({ league, navigation }) {
           <Ionicons name="chevron-forward" size={15} color={L.muted} />
         </Pressable>
       )}
+      {myNext && <CallupCard match={myNext} teamId={me.teamId} navigation={navigation} showMatch />}
+      <MarketCard league={league} isMyCity={isMyCity} onPress={(view) => navigation.navigate('LeagueMarket', { view })} />
 
       <SponsorSlot compact />
 
@@ -71,8 +78,8 @@ function LiveHome({ league, navigation }) {
             <Pressable key={match.id} onPress={() => openMatch(match)} style={({ pressed }) => [styles.fixture, pressed && pressedFx]}>
               <LinearGradient colors={[getTeam(match.homeId).color, getTeam(match.awayId).color]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.fixtureStripe} />
               <View style={styles.fixtureWhenRow}>
-                <Text style={styles.fixtureWhen}>{match.day.split(' ')[0].toUpperCase()}</Text>
-                <View style={styles.fixtureTime}><Text style={styles.fixtureTimeText}>{match.time}</Text></View>
+                <Text style={[styles.fixtureWhen, scheduleOf(match).postponed && { color: L.gold }]}>{scheduleOf(match).postponed ? `APLAZADO · ${scheduleOf(match).day.toUpperCase()}` : match.day.split(' ')[0].toUpperCase()}</Text>
+                <View style={styles.fixtureTime}><Text style={styles.fixtureTimeText}>{scheduleOf(match).time}</Text></View>
               </View>
               {[match.homeId, match.awayId].map((teamId) => (
                 <View key={teamId} style={styles.fixtureTeam}>
@@ -211,7 +218,33 @@ function WeeklySeven({ weeklySeven }) {
   );
 }
 
+// Acceso a la bolsa de jugadores, con las propuestas que esperan tu respuesta.
+function MarketCard({ league, isMyCity, onPress }) {
+  useTransfers();
+  const available = marketFor(league.id).length;
+  const waiting = isMyCity ? awaitingMe().length : 0;
+  return (
+    <Pressable onPress={() => onPress(waiting ? 'mine' : 'market')} style={({ pressed }) => [styles.market, pressed && pressedFx]}>
+      <LinearGradient colors={['rgba(96,165,250,0.18)', 'rgba(96,165,250,0.04)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View style={styles.marketIcon}><Ionicons name="swap-horizontal" size={18} color="#fff" /></View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.marketTitle}>Bolsa de jugadores</Text>
+        <Text style={styles.marketText}>{available} disponibles · agentes libres y jugadores abiertos a ofertas</Text>
+      </View>
+      {waiting > 0 ? (
+        <View style={styles.marketBadge}><Text style={styles.marketBadgeText}>{waiting} para ti</Text></View>
+      ) : <Ionicons name="chevron-forward" size={16} color={L.muted} />}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  market: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, marginBottom: 18, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(96,165,250,0.25)' },
+  marketIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#3B82F6' },
+  marketTitle: { color: L.text, fontSize: 15, fontWeight: '800' },
+  marketText: { color: L.muted, fontSize: 12, marginTop: 2 },
+  marketBadge: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999, backgroundColor: L.accent },
+  marketBadgeText: { color: '#fff', fontSize: 11, fontWeight: '900' },
   hero: { borderRadius: 26, padding: 20, marginTop: 4, marginBottom: 12, overflow: 'hidden', shadowColor: '#FF5A00', shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 10 },
   heroTrophy: { position: 'absolute', right: -30, top: -14, transform: [{ rotate: '-12deg' }] },
   heroBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.22)' },

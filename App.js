@@ -120,7 +120,13 @@ import LeagueTeamEditScreen from './src/screens/leagues/LeagueTeamEditScreen';
 import LeagueTeamRequestsScreen from './src/screens/leagues/LeagueTeamRequestsScreen';
 import LeaguePlayerScreen from './src/screens/leagues/LeaguePlayerScreen';
 import LeaguePlayerEditScreen from './src/screens/leagues/LeaguePlayerEditScreen';
+import LeaguePostponeRequestScreen from './src/screens/leagues/LeaguePostponeRequestScreen';
+import LeaguePostponementsScreen from './src/screens/leagues/LeaguePostponementsScreen';
+import LeagueCallUpScreen from './src/screens/leagues/LeagueCallUpScreen';
 import LeagueMatchDetailScreen from './src/screens/leagues/LeagueMatchDetailScreen';
+import LeagueMarketScreen from './src/screens/leagues/LeagueMarketScreen';
+import LeagueNotificationsScreen from './src/screens/leagues/LeagueNotificationsScreen';
+import LeagueTransfersAdminScreen from './src/screens/leagues/LeagueTransfersAdminScreen';
 
 // Notificaciones (opcional)
 let Notifications = null;
@@ -810,7 +816,13 @@ function AppShell({ currentRouteName }) {
         <Stack.Screen name="LeagueTeamRequests" component={LeagueTeamRequestsScreen} />
         <Stack.Screen name="LeaguePlayer" component={LeaguePlayerScreen} />
         <Stack.Screen name="LeaguePlayerEdit" component={LeaguePlayerEditScreen} />
+        <Stack.Screen name="LeaguePostponeRequest" component={LeaguePostponeRequestScreen} />
+        <Stack.Screen name="LeaguePostponements" component={LeaguePostponementsScreen} />
+        <Stack.Screen name="LeagueCallUp" component={LeagueCallUpScreen} />
         <Stack.Screen name="LeagueMatchDetail" component={LeagueMatchDetailScreen} />
+        <Stack.Screen name="LeagueMarket" component={LeagueMarketScreen} />
+        <Stack.Screen name="LeagueNotifications" component={LeagueNotificationsScreen} />
+        <Stack.Screen name="LeagueTransfersAdmin" component={LeagueTransfersAdminScreen} />
         <Stack.Screen name="HomeTournament" component={HomeTournamentScreen} />
         <Stack.Screen name="TournamentDetail" component={TournamentDetailScreen} />
         <Stack.Screen name="TournamentRules" component={TournamentRulesScreen} />

@@ -3,13 +3,15 @@ import { Animated, Image, Platform, Pressable, ScrollView, StatusBar, StyleSheet
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useNavigation } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getTeam, leagueSponsor } from '../../data/leaguePreviewData';
 import { useTeamProfiles } from '../../data/leagueTeamProfiles';
 import { useLeagueCity, viewCity } from '../../data/leagueCity';
 import { L, pressedFx } from './leagueTheme';
+import { scheduleOf, usePostponements } from '../../data/leaguePostponements';
 import { CitySheet } from './CityPicker';
+import { onLeagueToast, unreadCount, useTransfers } from '../../data/leagueTransfers';
 
 export { L, pressedFx };
 
@@ -24,7 +26,7 @@ function Ambient({ tint = L.accent }) {
 }
 
 // Contenedor común: fondo, barra superior translúcida y espacio para la navegación inferior.
-export function LeagueScreen({ children, onBack, backLabel, onExit, right, scroll = true, tint }) {
+export function LeagueScreen({ children, onBack, backLabel, onExit, right, scroll = true, tint, hideBell = false }) {
   const insets = useSafeAreaInsets();
   const top = (insets.top || (Platform.OS === 'android' ? 24 : 0)) + 6;
   const [headerHeight, setHeaderHeight] = useState(top + 46);
@@ -63,6 +65,7 @@ export function LeagueScreen({ children, onBack, backLabel, onExit, right, scrol
       )}
       <View style={styles.topRight}>
         {right}
+        {!hideBell && <NotificationBell onPress={() => navigation.navigate('LeagueNotifications')} />}
         <View style={styles.demoPill}><Text style={styles.demoText}>DEMO</Text></View>
         {!!onExit && (
           <Pressable onPress={onExit} hitSlop={10} style={({ pressed }) => [styles.roundButton, pressed && pressedFx]} accessibilityLabel="Salir de la liga">
@@ -89,6 +92,7 @@ export function LeagueScreen({ children, onBack, backLabel, onExit, right, scrol
         <Ambient tint={tint} />
         <View style={[styles.staticHeader, { paddingTop: top }]}>{bar}</View>
         <View style={[styles.content, { flex: 1 }]}>{banner}{children}</View>
+        <LeagueToast top={top + 52} onOpen={() => navigation.navigate('LeagueNotifications')} />
         {citySheet}
       </View>
     );
@@ -115,8 +119,56 @@ export function LeagueScreen({ children, onBack, backLabel, onExit, right, scrol
         </Animated.View>
         <View style={{ paddingTop: top }}>{bar}</View>
       </View>
+      <LeagueToast top={headerHeight + 6} onOpen={() => navigation.navigate('LeagueNotifications')} />
       {citySheet}
     </View>
+  );
+}
+
+// Campana de avisos de la liga con el número de no leídos.
+function NotificationBell({ onPress }) {
+  useTransfers();
+  const unread = unreadCount();
+  return (
+    <Pressable onPress={onPress} hitSlop={8} style={({ pressed }) => [styles.roundButton, pressed && pressedFx]} accessibilityLabel={`Avisos de la liga${unread ? `, ${unread} sin leer` : ''}`}>
+      <Ionicons name={unread ? 'notifications' : 'notifications-outline'} size={17} color={unread ? L.text : L.soft} />
+      {unread > 0 && <View style={styles.bellBadge}><Text style={styles.bellBadgeText}>{unread > 9 ? '9+' : unread}</Text></View>}
+    </Pressable>
+  );
+}
+
+// Aviso que baja desde arriba cuando llega una notificación nueva.
+function LeagueToast({ top, onOpen }) {
+  const focused = useIsFocused();
+  const [item, setItem] = useState(null);
+  const slide = useRef(new Animated.Value(0)).current;
+  const timer = useRef(null);
+
+  useEffect(() => {
+    if (!focused) return undefined;
+    const off = onLeagueToast((next) => {
+      setItem(next);
+      slide.setValue(0);
+      Animated.spring(slide, { toValue: 1, useNativeDriver: true, friction: 8 }).start();
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => Animated.timing(slide, { toValue: 0, duration: 220, useNativeDriver: true }).start(() => setItem(null)), 5000);
+    });
+    return () => { off(); clearTimeout(timer.current); };
+  }, [focused, slide]);
+
+  if (!item) return null;
+  const close = () => { clearTimeout(timer.current); setItem(null); };
+  return (
+    <Animated.View style={[styles.toast, { top, opacity: slide, transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [-24, 0] }) }] }]}>
+      <Pressable onPress={() => { close(); onOpen(); }} style={({ pressed }) => [styles.toastInner, pressed && pressedFx]}>
+        <View style={styles.toastIcon}><Ionicons name={item.icon || 'notifications'} size={17} color="#fff" /></View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.toastTitle} numberOfLines={1}>{item.title}</Text>
+          <Text style={styles.toastBody} numberOfLines={2}>{item.body}</Text>
+        </View>
+        <Pressable onPress={close} hitSlop={10}><Ionicons name="close" size={16} color={L.muted} /></Pressable>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -287,6 +339,8 @@ export function Stat({ value, label, accent, style }) {
 // Fila de partido reutilizable: marcador si está jugado, hora si está programado.
 export function MatchRow({ match, onPress, showMeta = true, highlightTeamId }) {
   useTeamProfiles();
+  usePostponements();
+  const schedule = scheduleOf(match);
   const home = getTeam(match.homeId);
   const away = getTeam(match.awayId);
   const finished = match.status === 'finished';
@@ -307,11 +361,17 @@ export function MatchRow({ match, onPress, showMeta = true, highlightTeamId }) {
             <Text style={styles.matchScore}>{match.homeScore}<Text style={styles.matchDash}> : </Text>{match.awayScore}</Text>
           </View>
         ) : (
-          <View style={[styles.scoreBox, styles.timeBox]}>
-            <Text style={styles.matchTime}>{match.time}</Text>
+          <View style={[styles.scoreBox, styles.timeBox, schedule.postponed && styles.postponedBox]}>
+            <Text style={[styles.matchTime, schedule.postponed && { color: L.gold }]}>{schedule.time}</Text>
           </View>
         )}
-        {showMeta && <Text style={styles.matchMeta}>{finished ? 'Final' : match.day.split(' ')[0]}</Text>}
+        {schedule.postponed ? (
+          <Text style={[styles.matchMeta, { color: L.gold }]}>Aplazado · {schedule.day.split(' ').slice(0, 2).join(' ')}</Text>
+        ) : schedule.inProgress ? (
+          <Text style={[styles.matchMeta, { color: L.gold }]}>Aplaz. en trámite</Text>
+        ) : (
+          showMeta && <Text style={styles.matchMeta}>{finished ? 'Final' : match.day.split(' ')[0]}</Text>
+        )}
       </View>
       <View style={[styles.matchSide, styles.matchSideAway]}>
         <Text numberOfLines={1} style={[nameStyle(away.id, match.awayScore, match.homeScore), styles.alignRight]}>{away.name}</Text>
@@ -370,6 +430,13 @@ const styles = StyleSheet.create({
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   demoPill: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.06)' },
   demoText: { color: L.muted, fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  bellBadge: { position: 'absolute', top: -3, right: -3, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: L.accent, borderWidth: 2, borderColor: L.bg },
+  bellBadgeText: { color: '#fff', fontSize: 9, fontWeight: '900' },
+  toast: { position: 'absolute', left: 12, right: 12, zIndex: 20 },
+  toastInner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: '#1A1D24', borderWidth: 1, borderColor: 'rgba(255,138,76,0.35)', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 14 },
+  toastIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: L.accent },
+  toastTitle: { color: L.text, fontSize: 14, fontWeight: '800' },
+  toastBody: { color: L.soft, fontSize: 12, lineHeight: 16, marginTop: 2 },
   roundButton: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: L.line },
 
   pageTitle: { marginTop: 10, marginBottom: 22 },
@@ -420,9 +487,10 @@ const styles = StyleSheet.create({
   matchTeamLost: { color: L.muted },
   matchTeamOwn: { color: L.accentLight },
   alignRight: { textAlign: 'right' },
-  matchCenter: { width: 70, alignItems: 'center' },
+  matchCenter: { width: 86, alignItems: 'center' },
   scoreBox: { minWidth: 56, alignItems: 'center', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.07)' },
   timeBox: { backgroundColor: L.accentSoft },
+  postponedBox: { backgroundColor: 'rgba(251,191,36,0.12)' },
   matchScore: { color: L.text, fontSize: 16, fontWeight: '900', fontVariant: ['tabular-nums'] },
   matchDash: { color: L.subtle, fontWeight: '700' },
   matchTime: { color: L.accentLight, fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },

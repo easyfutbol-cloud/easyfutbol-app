@@ -10,6 +10,16 @@ const MATCH_MINUTES = 50;
 // Pon aquí el nombre de la marca para ver cómo quedaría el patrocinio en la app.
 export const leagueSponsor = { name: 'Madison MKT' };
 
+// Reglamento disciplinario.
+export const YELLOW_LIMIT = 3;
+export const SANCTION_RULES = [
+  `${YELLOW_LIMIT} amarillas acumuladas suponen 1 partido de sanción. El contador vuelve a cero.`,
+  'Una roja directa supone 1 partido de sanción, ampliable por el Comité de competición.',
+  'La sanción se cumple en el siguiente partido oficial del equipo.',
+  'Un jugador sancionado no puede ser convocado ni alinearse.',
+  'Las amarillas se borran al acabar la fase regular: la Final Four empieza de cero.',
+];
+
 const POSITIONS = ['POR', 'DEF', 'DEF', 'DEF', 'MED', 'MED', 'MED', 'MED', 'DEL', 'DEL'];
 const SLOTS = ['Sáb · 20:00', 'Sáb · 21:00', 'Dom · 20:00', 'Dom · 21:00'];
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -41,6 +51,21 @@ const LIVE_CITIES = [
       esg: ['Guille Pardo', 'Borja Esteban', 'Nacho Bravo', 'Liam Arias', 'Omar Benítez', 'Ismael Rojas', 'Alberto Cruz', 'Carlos Nieto', 'Julen Soler', 'Hernán Vera'],
       pis: ['Fer Domínguez', 'Quique Lara', 'Rober Camacho', 'Gerard Mora', 'Héctor Pozo', 'Tito Ferrer', 'Chema Luque', 'Ramón Gil', 'Ander Ibáñez', 'Bastian Rey'],
     },
+    // Tarjetas fijadas a mano para que la demo tenga sanciones y apercibidos.
+    extraCards: [
+      { matchId: 'vll-r4-1', playerId: 'nar-3', type: 'red', minute: 41 },
+      { matchId: 'vll-r3-3', playerId: 'ldl-5', type: 'yellow', minute: 33 },
+      { matchId: 'vll-r4-2', playerId: 'ldl-5', type: 'yellow', minute: 27 },
+      { matchId: 'vll-r3-1', playerId: 'nar-4', type: 'yellow', minute: 22 },
+    ],
+    // Ajustes a mano para que Diego León (el jugador de la demo) tenga una carta llamativa:
+    // asistencias en goles ya existentes y el MVP de un partido en el que marcó.
+    extraCredits: [
+      { matchId: 'vll-r1-1', goal: 'nar-7', minute: 38, assistId: 'nar-5' },
+      { matchId: 'vll-r2-1', goal: 'nar-7', minute: 22, assistId: 'nar-5' },
+      { matchId: 'vll-r3-1', goal: 'nar-4', minute: 12, assistId: 'nar-5' },
+      { matchId: 'vll-r4-1', mvpId: 'nar-5' },
+    ],
     results: [
       [[4, 2], [2, 2], [3, 1], [1, 3]],
       [[2, 1], [0, 2], [5, 3], [2, 2]],
@@ -62,6 +87,9 @@ const LIVE_CITIES = [
       { id: 'pea', name: 'La Peña Azul', short: 'PEA', color: '#0EA5E9' },
       { id: 'sid', name: 'Sidra Team', short: 'SID', color: '#CA8A04' },
       { id: 'fon', name: 'Fontán CF', short: 'FON', color: '#DB2777' },
+    ],
+    extraCards: [
+      { matchId: 'ovi-r3-2', playerId: 'lla-2', type: 'yellow', minute: 39 },
     ],
     results: [
       [[2, 0], [3, 3], [1, 2], [4, 1]],
@@ -180,6 +208,7 @@ function buildLeague(config, cityIndex) {
       round: roundIndex + 1,
       slot: SLOTS[slotIndex],
       day,
+      date: slotIndex < 2 ? saturday : addDays(saturday, 1),
       time: slotIndex % 2 === 0 ? '20:00' : '21:00',
       venue: config.venue,
       homeId,
@@ -218,6 +247,36 @@ function buildLeague(config, cityIndex) {
     });
     candidates.sort((a, b) => b.score - a.score);
 
+    // Estadísticas de equipo, coherentes con el marcador (a puerta ≥ goles, paradas = a puerta del rival - goles).
+    const between = (min, max) => min + Math.floor(random() * (max - min + 1));
+    const homePossession = Math.max(36, Math.min(64, 50 + (result[0] - result[1]) * 3 + between(-6, 6)));
+    const shotLine = (goals) => {
+      const onTarget = goals + between(1, 4);
+      return { shots: onTarget + between(2, 7), onTarget };
+    };
+    const homeShots = shotLine(result[0]);
+    const awayShots = shotLine(result[1]);
+    const yellowsOf = (side) => events.filter((event) => event.type === 'yellow' && event.side === side).length;
+    const teamStats = {
+      home: { possession: homePossession, ...homeShots, saves: awayShots.onTarget - result[1], corners: between(1, 7), fouls: between(4, 12), yellows: yellowsOf('home') },
+      away: { possession: 100 - homePossession, ...awayShots, saves: homeShots.onTarget - result[0], corners: between(1, 7), fouls: between(4, 12), yellows: yellowsOf('away') },
+    };
+    // Tarjetas fijadas a mano: se añaden al final para no alterar el resto de datos generados.
+    (config.extraCards || []).filter((card) => card.matchId === base.id).forEach((card) => {
+      const side = ['home', 'away'].find((key) => [...lineups[key].starters, ...lineups[key].bench].some((player) => player.id === card.playerId));
+      if (!side) return;
+      events.push({ minute: card.minute, type: card.type, side, playerId: card.playerId });
+      if (card.type === 'yellow') teamStats[side].yellows += 1;
+    });
+    events.sort((a, b) => a.minute - b.minute);
+    ['home', 'away'].forEach((side) => { teamStats[side].reds = events.filter((event) => event.type === 'red' && event.side === side).length; });
+    let mvpId = candidates[0].player.id;
+    (config.extraCredits || []).filter((credit) => credit.matchId === base.id).forEach((credit) => {
+      if (credit.mvpId) mvpId = credit.mvpId;
+      const goal = credit.goal && events.find((event) => event.type === 'goal' && event.playerId === credit.goal && event.minute === credit.minute);
+      if (goal) goal.assistId = credit.assistId;
+    });
+
     return {
       ...base,
       status: 'finished',
@@ -225,7 +284,8 @@ function buildLeague(config, cityIndex) {
       awayScore: result[1],
       events,
       lineups,
-      mvpId: candidates[0].player.id,
+      teamStats,
+      mvpId,
       report: {
         referee: ['Daniel Gómez', 'Laura Pérez', 'Iván Herrera', 'Marta Salas'][slotIndex],
         duration: `${MATCH_MINUTES} minutos`,
@@ -260,7 +320,7 @@ function buildLeague(config, cityIndex) {
   })();
 
   const playerStats = (() => {
-    const stats = Object.fromEntries(players.map((player) => [player.id, { playerId: player.id, played: 0, goals: 0, assists: 0, mvps: 0, yellows: 0, cleanSheets: 0, conceded: 0 }]));
+    const stats = Object.fromEntries(players.map((player) => [player.id, { playerId: player.id, played: 0, goals: 0, assists: 0, mvps: 0, yellows: 0, reds: 0, cleanSheets: 0, conceded: 0 }]));
     finishedMatches.forEach((match) => {
       ['home', 'away'].forEach((side) => {
         const conceded = side === 'home' ? match.awayScore : match.homeScore;
@@ -278,6 +338,7 @@ function buildLeague(config, cityIndex) {
           if (event.assistId) stats[event.assistId].assists += 1;
         }
         if (event.type === 'yellow') stats[event.playerId].yellows += 1;
+        if (event.type === 'red') stats[event.playerId].reds += 1;
       });
       stats[match.mvpId].mvps += 1;
     });
@@ -322,6 +383,70 @@ function buildLeague(config, cityIndex) {
     return { round, formation: '2-3-1', lineup, featuredId: featured.player.id };
   })();
 
+  // Disciplina: 3 amarillas acumuladas o una roja = 1 partido de sanción en la siguiente jornada.
+  const discipline = Object.fromEntries(players.map((player) => {
+    let cycle = 0;
+    const suspensions = [];
+    let yellows = 0;
+    let reds = 0;
+    finishedMatches.filter((match) => match.homeId === player.teamId || match.awayId === player.teamId).forEach((match) => {
+      const cards = match.events.filter((event) => event.playerId === player.id && (event.type === 'yellow' || event.type === 'red'));
+      cards.forEach((card) => {
+        if (card.type === 'red') {
+          reds += 1;
+          suspensions.push({ round: match.round + 1, reason: 'red', matchId: match.id, minute: card.minute });
+        } else {
+          yellows += 1;
+          cycle += 1;
+          if (cycle === YELLOW_LIMIT) {
+            cycle = 0;
+            suspensions.push({ round: match.round + 1, reason: 'yellows', matchId: match.id, minute: card.minute });
+          }
+        }
+      });
+    });
+    return [player.id, { playerId: player.id, yellows, reds, cycle, suspensions }];
+  }));
+  const suspendedIn = (round) => players.filter((player) => discipline[player.id].suspensions.some((item) => item.round === round));
+  const warned = players.filter((player) => discipline[player.id].cycle === YELLOW_LIMIT - 1 && !discipline[player.id].suspensions.some((item) => item.round === playedRounds + 1));
+
+  // Series para las gráficas de la pantalla de estadísticas.
+  const goalsByRound = Array.from({ length: playedRounds }, (_, index) => ({
+    round: index + 1,
+    goals: roundMatches(index + 1).reduce((sum, match) => sum + match.homeScore + match.awayScore, 0),
+  }));
+  const pointsByRound = Object.fromEntries(teams.map((team) => {
+    let total = 0;
+    return [team.id, Array.from({ length: playedRounds }, (_, index) => {
+      const match = roundMatches(index + 1).find((item) => item.homeId === team.id || item.awayId === team.id);
+      const own = match.homeId === team.id ? match.homeScore : match.awayScore;
+      const other = match.homeId === team.id ? match.awayScore : match.homeScore;
+      total += own > other ? 3 : own === other ? 1 : 0;
+      return total;
+    })];
+  }));
+  const goalMinutes = [0, 10, 20, 30, 40].map((from) => ({
+    label: `${from}-${from + 10}'`,
+    goals: finishedMatches.reduce((sum, match) => sum + match.events.filter((event) => event.type === 'goal' && event.minute > from && event.minute <= from + 10).length, 0),
+  }));
+  const results = finishedMatches.reduce((acc, match) => {
+    if (match.homeScore > match.awayScore) acc.home += 1;
+    else if (match.homeScore < match.awayScore) acc.away += 1;
+    else acc.draw += 1;
+    return acc;
+  }, { home: 0, draw: 0, away: 0 });
+  const teamAverages = Object.fromEntries(teams.map((team) => {
+    const games = finishedMatches.filter((match) => match.homeId === team.id || match.awayId === team.id);
+    const sum = (key) => games.reduce((total, match) => total + match.teamStats[match.homeId === team.id ? 'home' : 'away'][key], 0);
+    const avg = (key) => (games.length ? sum(key) / games.length : 0);
+    return [team.id, {
+      possession: avg('possession'), shots: avg('shots'), onTarget: avg('onTarget'), saves: avg('saves'),
+      corners: avg('corners'), fouls: avg('fouls'), yellows: sum('yellows'),
+      accuracy: sum('shots') ? sum('onTarget') / sum('shots') : 0,
+    }];
+  }));
+  const totalYellows = finishedMatches.reduce((sum, match) => sum + match.teamStats.home.yellows + match.teamStats.away.yellows, 0);
+
   const finalFourSaturday = saturdays[totalRounds];
   const lastSunday = addDays(saturdays[playedRounds - 1], 1);
   const totalGoals = finishedMatches.reduce((sum, match) => sum + match.homeScore + match.awayScore, 0);
@@ -335,6 +460,7 @@ function buildLeague(config, cityIndex) {
     format: FORMAT,
     matchMinutes: MATCH_MINUTES,
     venue: config.venue,
+    finalFourSaturday,
     finalFourDate: `Sáb ${dayMonth(finalFourSaturday)}`,
     finalFourWeekend: weekendLabel(finalFourSaturday),
     finalFourDays: [`SÁB ${dayMonth(finalFourSaturday).toUpperCase()}`, `DOM ${dayMonth(addDays(finalFourSaturday, 1)).toUpperCase()}`],
@@ -346,7 +472,15 @@ function buildLeague(config, cityIndex) {
     playerStats,
     rankings,
     weeklySeven,
-    seasonTotals: { goals: totalGoals, matches: finishedMatches.length },
+    seasonTotals: { goals: totalGoals, matches: finishedMatches.length, yellows: totalYellows },
+    discipline,
+    suspendedIn,
+    warned,
+    goalsByRound,
+    pointsByRound,
+    goalMinutes,
+    results,
+    teamAverages,
     playedRounds,
     totalRounds,
     nextRound: playedRounds + 1,
@@ -391,11 +525,36 @@ export const getMatch = (id) => allMatches.find((match) => match.id === id);
 export const teamMatches = (teamId) => allMatches.filter((match) => match.homeId === teamId || match.awayId === teamId);
 export const standingOf = (teamId) => leagueOfTeam(teamId)?.standings.find((row) => row.teamId === teamId);
 
+// Sanción vigente de un jugador para una jornada (o null).
+export const suspensionFor = (playerId, round) => {
+  const player = getBasePlayer(playerId);
+  const league = player && leagueOfTeam(player.teamId);
+  return league?.discipline[playerId]?.suspensions.find((item) => item.round === round) || null;
+};
+export const disciplineOf = (playerId) => {
+  const player = getBasePlayer(playerId);
+  return player ? leagueOfTeam(player.teamId)?.discipline[playerId] : null;
+};
+
 export function matchOutcome(match, teamId) {
   if (match.status !== 'finished') return null;
   const own = match.homeId === teamId ? match.homeScore : match.awayScore;
   const other = match.homeId === teamId ? match.awayScore : match.homeScore;
   return own > other ? 'W' : own < other ? 'L' : 'D';
+}
+
+// Huecos entre semana para recolocar un partido aplazado: las dos semanas siguientes,
+// siempre antes de la Final Four.
+const WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+export function postponementSlots(match) {
+  const league = leagueOfTeam(match.homeId);
+  const saturday = match.slot.startsWith('Sáb') ? match.date : addDays(match.date, -1);
+  return [[4, '21:00'], [5, '22:00'], [11, '21:00'], [12, '22:00']]
+    .map(([offset, time]) => {
+      const date = addDays(saturday, offset);
+      return { id: `${match.id}-${offset}-${time}`, day: `${WEEKDAYS[date.getDay()]} ${dayMonth(date)}`, time, date };
+    })
+    .filter((slot) => slot.date < league.finalFourSaturday);
 }
 
 export const CITY_STATUS = {
