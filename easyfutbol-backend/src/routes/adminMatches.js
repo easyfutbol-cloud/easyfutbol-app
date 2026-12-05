@@ -538,34 +538,40 @@ router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
     const [[match]] = await conn.query('SELECT * FROM matches WHERE id=?', [matchId]);
     if (!match) { conn.release(); return res.status(404).json({ ok: false, msg: 'Partido no encontrado' }); }
 
-    const [buyers] = await conn.query(
-      `SELECT user_id, COUNT(*) AS quantity
-       FROM inscriptions
-       WHERE match_id=? AND status='confirmed' AND payment_type='easypass'
-       GROUP BY user_id`,
-      [matchId]
-    );
-
-    // Quienes juegan con una entrada ajena no reciben devolución, pero también hay que avisarles.
-    const buyerIds = new Set(buyers.map((buyer) => Number(buyer.user_id)));
     const [assignedPlayers] = await conn.query(
       `SELECT DISTINCT assigned_user_id AS user_id
        FROM inscriptions
        WHERE match_id=? AND status='confirmed' AND assigned_user_id IS NOT NULL`,
       [matchId]
     );
-    const invitedPlayers = assignedPlayers.filter((player) => !buyerIds.has(Number(player.user_id)));
-
     const locationId = Number(
       match.location_id
       || (['avilés', 'aviles', 'oviedo', 'gijón', 'gijon', 'asturias'].includes(String(match.city || '').toLowerCase()) ? 2 : 1)
     );
-    const easyPassCost = Math.max(1, Number(match.easypass_cost || 1));
 
     await conn.beginTransaction();
 
+    // Primero se liberan las retenciones de la lista de espera (tienen su propio
+    // spend/refund con event_id = partido), para que el cálculo de abajo no las cuente.
+    const waitlistPushes = await releaseWaitlistHolds(conn, match, 'cancelled');
+
+    // Lo que se debe a cada uno = EasyPass gastados en este partido menos lo ya devuelto.
+    // No se usa inscriptions.payment_type porque la inscripción normal con EasyPass no lo guarda.
+    const [buyers] = await conn.query(
+      `SELECT user_id, -SUM(amount) AS owed
+       FROM easypass_transactions
+       WHERE event_id=? AND type IN ('spend', 'refund')
+       GROUP BY user_id
+       HAVING -SUM(amount) > 0`,
+      [matchId]
+    );
+
+    // Quienes juegan con una entrada ajena no reciben devolución, pero también hay que avisarles.
+    const buyerIds = new Set(buyers.map((buyer) => Number(buyer.user_id)));
+    const invitedPlayers = assignedPlayers.filter((player) => !buyerIds.has(Number(player.user_id)));
+
     for (const buyer of buyers) {
-      const refundAmount = easyPassCost * Number(buyer.quantity);
+      const refundAmount = Number(buyer.owed);
       await conn.query(
         `INSERT INTO user_easypass_balances (user_id, location_id, balance)
          VALUES (?, ?, ?)
@@ -583,7 +589,6 @@ router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
       );
     }
 
-    const waitlistPushes = await releaseWaitlistHolds(conn, match, 'cancelled');
     await conn.query('DELETE FROM match_extra_invitations WHERE extra_match_id=? OR source_match_id=?', [matchId, matchId]);
     await conn.query('DELETE FROM match_waitlist WHERE match_id=?', [matchId]);
 
