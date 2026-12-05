@@ -14,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, CommonActions } from '@react-navigation/native';
 import ScreenHeader from '../components/ScreenHeader';
 import { FramedAvatar, PlayerTitleBadge } from '../components/engagement/Cosmetics';
+import FriendSearchCard from '../components/social/FriendSearchCard';
 import { Ionicons } from '@expo/vector-icons';
 
 const HERMINIA_LOGO = require('../../assets/La herminia.png');
@@ -632,24 +633,13 @@ export default function ProfileScreen({ navigation }) {
             </View>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.communityCard, { borderColor:'rgba(255,90,0,.35)', borderWidth:1 }]}
-            onPress={() => navigation.navigate('Social')}
-            activeOpacity={0.84}
-            accessibilityRole="button"
-          >
-            <View style={{ flexDirection:'row', alignItems:'center', gap:12 }}>
-              <View style={{ width:46,height:46,borderRadius:15,backgroundColor:'rgba(255,90,0,.16)',alignItems:'center',justifyContent:'center' }}>
-                <Ionicons name="people" size={24} color={ORANGE} />
-              </View>
-              <View style={{ flex:1 }}>
-                <Text style={styles.section}>MI COMUNIDAD</Text>
-                <Text style={[styles.communityText,{marginBottom:0}]}>{Number(socialSummary?.friends||0)} amigos · {Number(socialSummary?.groups_count||0)} grupos</Text>
-                {Number(socialSummary?.pending_requests||0)+Number(socialSummary?.match_invitations||0)>0 ? <Text style={{color:ORANGE,fontWeight:'800',marginTop:5}}>{Number(socialSummary?.pending_requests||0)+Number(socialSummary?.match_invitations||0)} novedades pendientes</Text>:null}
-              </View>
-              <Ionicons name="chevron-forward" color="#888" size={22}/>
-            </View>
-          </TouchableOpacity>
+          <FriendSearchCard
+            friendsCount={Number(socialSummary?.friends||0)}
+            groupsCount={Number(socialSummary?.groups_count||0)}
+            pendingCount={Number(socialSummary?.pending_requests||0)+Number(socialSummary?.match_invitations||0)}
+            onOpenSocial={() => navigation.navigate('Social')}
+            onOpenFriend={(friend) => navigation.navigate('PlayerSocialProfile', { userId: friend.id })}
+          />
 
           <TouchableOpacity
             style={[styles.communityCard, { borderColor:'rgba(86,122,255,.32)', borderWidth:1 }]}

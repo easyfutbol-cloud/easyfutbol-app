@@ -9,6 +9,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { registerForPushNotificationsAsync } from '../utils/notifications';
 import InviteFriendsModal from '../components/social/InviteFriendsModal';
+import PlayerPreviewModal from '../components/social/PlayerPreviewModal';
 import AssignTicketsModal from '../components/AssignTicketsModal';
 
 
@@ -97,6 +98,7 @@ export default function MatchScreen({ route, navigation }) {
   const [ticketsToAssign, setTicketsToAssign] = useState(null);
   const [matchFriends, setMatchFriends] = useState([]);
   const [attendeeStatuses, setAttendeeStatuses] = useState({});
+  const [previewPlayer, setPreviewPlayer] = useState(null);
 
   const attendeesNormalized = useMemo(() => {
     const apiBase = (api?.defaults?.baseURL || '').replace(/\/+$/, '');
@@ -859,7 +861,7 @@ export default function MatchScreen({ route, navigation }) {
           contentContainerStyle={styles.attendeesRow}
         >
           {attendeesNormalized.map((p) => (
-            <TouchableOpacity key={p.key} style={[styles.attendeeCard,p.isFriend&&{backgroundColor:'rgba(255,90,0,.12)',borderRadius:14,padding:6}]} onPress={()=>p.id&&navigation.navigate('PlayerSocialProfile',{userId:p.id})}>
+            <TouchableOpacity key={p.key} style={[styles.attendeeCard,p.isFriend&&{backgroundColor:'rgba(255,90,0,.12)',borderRadius:14,padding:6}]} onPress={()=>p.id&&navigation.navigate('PlayerSocialProfile',{userId:p.id})} onLongPress={()=>p.id&&!isGuest&&setPreviewPlayer(p)} delayLongPress={300} accessibilityHint="Mantén pulsado para ver una vista previa del perfil">
               <View style={styles.attendeeAvatarOuter}>
                 {p.ticketColor === 'mixed' ? (
                   <View style={styles.attendeeAvatarMixedBorder}>
@@ -910,6 +912,13 @@ export default function MatchScreen({ route, navigation }) {
         </ScrollView>
       )}
       <InviteFriendsModal visible={inviteFriendsVisible} onClose={()=>setInviteFriendsVisible(false)} matchId={matchId}/>
+      <PlayerPreviewModal
+        player={previewPlayer}
+        onClose={()=>setPreviewPlayer(null)}
+        friendStatus={previewPlayer?.isFriend?'friend':attendeeStatuses[previewPlayer?.id]}
+        onAddFriend={addAttendee}
+        onOpenProfile={(player)=>{ setPreviewPlayer(null); navigation.navigate('PlayerSocialProfile',{userId:player.id}); }}
+      />
       <AssignTicketsModal visible={!!ticketsToAssign} tickets={ticketsToAssign} matchTitle={match?.title} onClose={() => setTicketsToAssign(null)} />
       </View>
       {isGuest ? (
