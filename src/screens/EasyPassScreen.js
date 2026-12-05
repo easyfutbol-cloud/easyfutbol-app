@@ -462,10 +462,12 @@ export default function EasyPassScreen() {
             <View style={{ alignItems:'flex-end' }}>
               {p.first_pack_discount_applied ? (
                 <Text style={styles.firstPackDiscount}>−{p.first_pack_discount_percent}% TU PRIMER EASYPASS</Text>
+              ) : p.personal_discount_applied ? (
+                <Text style={styles.firstPackDiscount}>TU DESCUENTO · −{p.personal_discount_percent}%{p.plus_discount_applied ? ` +PLUS −${p.discount_percent}%` : ''}</Text>
               ) : p.site_promo_applied ? (
                 <Text style={styles.firstPackDiscount}>{String(sitePromo?.label || 'Black Friday').toUpperCase()} · −{p.site_promo_percent}%{p.plus_discount_applied ? ` +PLUS −${p.discount_percent}%` : ''}</Text>
               ) : p.plus_discount_applied ? <Text style={styles.plusDiscount}>PLUS · −{p.discount_percent}%</Text> : null}
-              {p.plus_discount_applied || p.first_pack_discount_applied || p.site_promo_applied ? <Text style={styles.packOriginalPrice}>{formatEuro(p.displayOriginalPriceCents)}</Text> : null}
+              {p.plus_discount_applied || p.first_pack_discount_applied || p.site_promo_applied || p.personal_discount_applied ? <Text style={styles.packOriginalPrice}>{formatEuro(p.displayOriginalPriceCents)}</Text> : null}
               <Text style={styles.packPrice}>{formatEuro(p.displayPriceCents)}</Text>
               <TouchableOpacity
                 style={[styles.buyBtn, buyingPackId === p.id && styles.buyBtnDisabled]}
@@ -485,6 +487,11 @@ export default function EasyPassScreen() {
               <View style={styles.firstPackNote}>
                 <Ionicons name="gift-outline" color={ORANGE} size={14} />
                 <Text style={styles.firstPackNoteText}>Precio especial de primera compra · solo una vez</Text>
+              </View>
+            ) : p.personal_discount_applied ? (
+              <View style={styles.firstPackNote}>
+                <Ionicons name="gift-outline" color={ORANGE} size={14} />
+                <Text style={styles.firstPackNoteText}>Descuento de regalo en tu próxima compra · solo una vez</Text>
               </View>
             ) : null}
             {p.savings?.savingsCents > 0 ? (
