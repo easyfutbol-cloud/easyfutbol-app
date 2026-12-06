@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { pool } from '../config/db.js';
+import { getLineupRecord } from '../services/weeklyLineupService.js';
 import { requireAuth } from '../middlewares/auth.js';
 import { activePlusSql } from '../services/subscriptionService.js';
 import { getLocationFilter, getPeriodBounds } from '../services/rankingScope.js';
@@ -178,6 +179,11 @@ router.get('/stats/me/season', requireAuth, async (req, res) => {
 
     const matchesPlayed = Number(row?.matches_played || 0);
     const decided = Number(row?.wins || 0) + Number(row?.losses || 0) + Number(row?.draws || 0);
+    // Si falla (p. ej. sin las tablas del 8), la temporada se ve igual.
+    const weeklyLineup = await getLineupRecord(pool, req.user.id).catch((error) => {
+      console.error('[season lineup record]', error?.message || error);
+      return null;
+    });
 
     res.json({
       ok: true,
@@ -190,6 +196,7 @@ router.get('/stats/me/season', requireAuth, async (req, res) => {
         wins: Number(row?.wins || 0),
         losses: Number(row?.losses || 0),
         draws: Number(row?.draws || 0),
+        weekly_lineup: weeklyLineup,
         win_rate: decided ? Math.round((Number(row.wins || 0) / decided) * 100) : null,
       },
     });

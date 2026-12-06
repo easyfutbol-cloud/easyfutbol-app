@@ -255,3 +255,34 @@ export async function getPollWinners(pollId) {
   }));
   return winners;
 }
+
+/**
+ * Cuántas veces ha sido candidato al 8 (semanas ya publicadas) y cuántas ha
+ * entrado en la alineación ganadora (semanas cerradas). Gana igual que en
+ * getPollWinners: más votos y, si empatan, el candidato más antiguo.
+ */
+export async function getLineupRecord(db, userId) {
+  const slotsCase = `CASE ranked.position ${POSITIONS.map((p) => `WHEN '${p}' THEN ${POSITION_SLOTS[p]}`).join(' ')} ELSE 0 END`;
+  const [rows] = await db.query(
+    `SELECT ranked.poll_id, MAX(ranked.status = 'closed' AND ranked.rn <= ${slotsCase}) AS won
+     FROM (
+       SELECT c.poll_id, c.user_id, c.position, p.status,
+              ROW_NUMBER() OVER (
+                PARTITION BY c.poll_id, c.position
+                ORDER BY (SELECT COUNT(*) FROM weekly_lineup_votes v WHERE v.candidate_id = c.id) DESC, c.id ASC
+              ) AS rn
+       FROM weekly_lineup_candidates c
+       JOIN weekly_lineup_polls p ON p.id = c.poll_id
+       JOIN users u ON u.id = c.user_id
+       WHERE p.status IN ('open', 'closed')
+         AND c.poll_id IN (SELECT poll_id FROM weekly_lineup_candidates WHERE user_id = ?)
+     ) ranked
+     WHERE ranked.user_id = ?
+     GROUP BY ranked.poll_id`,
+    [userId, userId]
+  );
+  return {
+    nominations: rows.length,
+    wins: rows.filter((row) => Number(row.won)).length,
+  };
+}

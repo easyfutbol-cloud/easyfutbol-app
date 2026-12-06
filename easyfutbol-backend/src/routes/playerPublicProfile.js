@@ -9,6 +9,7 @@ import fs from 'fs';
 import path from 'path';
 import multer from 'multer';
 import { pool } from '../config/db.js';
+import { getLineupRecord } from '../services/weeklyLineupService.js';
 import { activePlusSql } from '../services/subscriptionService.js';
 import { requireAuth } from '../middlewares/auth.js';
 import { createSocialNotification, positiveId } from '../services/socialService.js';
@@ -110,6 +111,11 @@ router.get('/:userId', async (req, res) => {
       showAssists: isOwner || visibleStats.includes('assists'),
     });
     const streak = await getProfileStreak(pool, targetId);
+    // Las nominaciones al 8 ya son públicas (se votan en la app).
+    const weeklyLineup = await getLineupRecord(pool, targetId).catch((error) => {
+      console.error('[profile lineup record]', error?.message || error);
+      return null;
+    });
     const showcase = await getProfileShowcase(pool, targetId, isOwner ? null : visibleStats);
     if (!isOwner) {
       // Contar la visita nunca debe impedir ver el perfil.
@@ -144,6 +150,7 @@ router.get('/:userId', async (req, res) => {
       card,
       evolution,
       all_stats: isOwner ? seasonStats : undefined,
+      weekly_lineup: weeklyLineup,
       stats,
       reactions: {
         enabled: reactionsEnabled,
