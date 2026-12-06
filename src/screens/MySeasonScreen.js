@@ -156,6 +156,15 @@ export default function MySeasonScreen({ navigation }) {
             {season.win_rate != null ? <Text style={styles.winRate}>{season.win_rate}% victorias</Text> : null}
           </View>
         ) : null}
+        {season?.weekly_lineup ? (
+          <View style={styles.lineupRow}>
+            <Text style={styles.lineupTitle}>⭐ EL 8 DE LA SEMANA</Text>
+            <View style={styles.tileRow}>
+              <StatTile value={season.weekly_lineup.nominations} label="NOMINACIONES" />
+              <StatTile value={season.weekly_lineup.wins} label="VECES EN EL 8" />
+            </View>
+          </View>
+        ) : null}
       </LinearGradient>
 
       <Text style={styles.sectionTitle}>Historial de partidos</Text>
@@ -190,6 +199,8 @@ const styles = StyleSheet.create({
   heroPlayed: { color: '#fff', fontSize: 40, fontWeight: '900' },
   heroPlayedLabel: { color: '#96989e', fontSize: 11, fontWeight: '800', letterSpacing: 1, marginTop: 2, textTransform: 'uppercase' },
   tileRow: { flexDirection: 'row', justifyContent: 'space-between', width: '100%', marginTop: 20 },
+  lineupRow: { width: '100%', marginTop: 18, paddingTop: 16, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,.08)', alignItems: 'center' },
+  lineupTitle: { color: '#f4c95d', fontSize: 11, fontWeight: '900', letterSpacing: 1.2 },
   tile: { alignItems: 'center', flex: 1 },
   tileValue: { color: '#fff', fontSize: 22, fontWeight: '900' },
   tileLabel: { color: '#70737a', fontSize: 8, fontWeight: '900', marginTop: 3, letterSpacing: .5 },

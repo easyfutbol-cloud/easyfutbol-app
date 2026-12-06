@@ -354,6 +354,15 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
 
       <HallOfFamePlaques userId={data.user.id} navigation={navigation} />
       <WeeklyAwardsCard userId={data.user.id} navigation={navigation} />
+      {publicData.weekly_lineup?.nominations > 0 ? (
+        <TouchableOpacity style={styles.lineupCard} activeOpacity={0.88} onPress={() => navigation.navigate('WeeklyLineupResult')} accessibilityRole="button" accessibilityLabel="Ver el último 8 de la semana">
+          <Text style={styles.lineupTitle}>⭐ EL 8 DE LA SEMANA</Text>
+          <View style={styles.lineupStats}>
+            <View style={styles.lineupStat}><Text style={styles.lineupValue}>{publicData.weekly_lineup.nominations}</Text><Text style={styles.lineupLabel}>{publicData.weekly_lineup.nominations === 1 ? 'Nominación' : 'Nominaciones'}</Text></View>
+            <View style={styles.lineupStat}><Text style={styles.lineupValue}>{publicData.weekly_lineup.wins}</Text><Text style={styles.lineupLabel}>{publicData.weekly_lineup.wins === 1 ? 'Vez en el 8' : 'Veces en el 8'}</Text></View>
+          </View>
+        </TouchableOpacity>
+      ) : null}
 
       {orderedSections.map((key) => <React.Fragment key={key}>{sectionViews[key]}</React.Fragment>)}
 
@@ -405,6 +414,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
       chips={chips}
       stats={heroStats.map((key) => ({ label: PUBLIC_STAT_LABELS[key], value: statValue(key) }))}
       streak={streak}
+      lineup={publicData.weekly_lineup}
       form={form}
       shareUrl={shareCard.url}
     /> : null}
@@ -431,6 +441,7 @@ const styles = StyleSheet.create({
   nameRow:{flexDirection:'row',alignItems:'center',gap:8,marginTop:10,maxWidth:'100%'},name:{color:'#fff',fontSize:25,fontWeight:'900',flexShrink:1},plusName:{color:'#F4C95D'},
   plusBadge:{backgroundColor:'#F4C95D',borderRadius:6,paddingHorizontal:6,paddingVertical:2},plusBadgeText:{color:'#1a1405',fontSize:9,fontWeight:'900'},
   chips:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:6,marginTop:12},chip:{backgroundColor:'#222327',borderRadius:999,paddingHorizontal:10,paddingVertical:5,borderWidth:1,borderColor:'#2e3036'},chipText:{color:'#c9cbd0',fontSize:11,fontWeight:'800'},
+  lineupCard:{borderRadius:22,padding:16,backgroundColor:'#1a160c',borderWidth:1,borderColor:'rgba(244,201,93,.4)',marginBottom:14},lineupTitle:{color:'#f4c95d',fontSize:12,fontWeight:'900',letterSpacing:1.2},lineupStats:{flexDirection:'row',gap:10,marginTop:12},lineupStat:{flex:1,padding:11,borderRadius:14,backgroundColor:'rgba(244,201,93,.08)'},lineupValue:{color:'#fff',fontSize:22,fontWeight:'900'},lineupLabel:{color:'#b9a878',fontSize:11,fontWeight:'700',marginTop:2},
   heroStats:{flexDirection:'row',alignSelf:'stretch',marginTop:18,backgroundColor:'#1f2024',borderRadius:18,paddingVertical:14},heroStat:{flex:1,alignItems:'center'},heroStatDivider:{borderLeftWidth:1,borderLeftColor:'#2e3036'},
   heroStatValue:{color:'#fff',fontSize:26,fontWeight:'900'},heroStatLabel:{color:'#8d9097',fontSize:9,fontWeight:'900',letterSpacing:.8,marginTop:3},
   heroActions:{flexDirection:'row',gap:10,alignSelf:'stretch',marginTop:16},actionFlex:{flex:1},

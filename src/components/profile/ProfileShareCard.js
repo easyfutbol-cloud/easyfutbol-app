@@ -13,7 +13,7 @@ export const FORM_LETTER = { win: 'V', draw: 'E', loss: 'D' };
 // Tarjeta del perfil para historias (1080x1920). Todo se dibuja en píxeles de
 // la tarjeta y se escala con `k`, igual que la tarjeta de estadísticas.
 // stats: [{ label, value }] — solo las que el jugador enseña en su perfil.
-export function ProfileCard({ cardRef, cardWidth, name, avatarUrl, frame, title, chips = [], stats = [], streak, form = [], shareUrl }) {
+export function ProfileCard({ cardRef, cardWidth, name, avatarUrl, frame, title, chips = [], stats = [], streak, lineup, form = [], shareUrl }) {
   const [width, setWidth] = useState(0);
   const k = width / CARD_WIDTH;
   const avatarUri = resolveSocialAvatarUrl(avatarUrl);
@@ -47,6 +47,12 @@ export function ProfileCard({ cardRef, cardWidth, name, avatarUrl, frame, title,
 
           {streak?.current > 0 ? (
             <Text style={[styles.streak, { fontSize: 46 * k, marginTop: 44 * k }]}>🔥 {streak.current} {streak.current === 1 ? 'semana' : 'semanas'} seguidas jugando</Text>
+          ) : null}
+
+          {lineup?.nominations > 0 ? (
+            <Text style={[styles.lineup, { fontSize: 42 * k, marginTop: streak?.current > 0 ? 18 * k : 44 * k }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+              ⭐ {lineup.wins > 0 ? `${lineup.wins} ${lineup.wins === 1 ? 'vez' : 'veces'} en El 8 de la semana · ` : ''}{lineup.nominations} {lineup.nominations === 1 ? 'nominación' : 'nominaciones'}
+            </Text>
           ) : null}
 
           {stats.length ? (
@@ -102,6 +108,7 @@ const styles = StyleSheet.create({
   titleText: { color: '#ff7a32', fontWeight: '900' },
   chips: { color: '#a5a8ae', fontWeight: '700' },
   streak: { color: '#ff7a32', fontWeight: '900' },
+  lineup: { color: '#f4c95d', fontWeight: '900' },
   stats: { flexDirection: 'row', alignSelf: 'stretch' },
   stat: { flex: 1, alignItems: 'center', backgroundColor: 'rgba(255,255,255,.06)' },
   statValue: { color: '#fff', fontWeight: '900' },
