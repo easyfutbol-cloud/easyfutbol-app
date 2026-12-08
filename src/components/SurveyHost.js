@@ -7,26 +7,28 @@ import { api } from '../api/client';
 // backend (easyfutbol-backend/src/services/surveyRules.js).
 const SURVEYS = {
   comunidad_vll_2026: {
-    title: 'Queremos conocer mejor a nuestra comunidad ⚽',
-    intro: 'Son dos preguntas rápidas, anónimas y nos ayudan a mejorar EasyFutbol.',
+    title: 'Queremos conocerte un poco mejor ⚽',
+    intro: 'Dos preguntas rápidas y anónimas sobre ti como aficionado. Nos ayudan a entender mejor a la comunidad.',
     questions: [
       {
         id: 'aficion',
-        label: '¿Eres aficionado del Real Valladolid?',
+        label: '¿Eres de algún equipo?',
+        // Los ids son los de la primera versión de la encuesta (nunca se llegó a abrir):
+        // se mantienen para que app y servidor sigan siendo compatibles.
         options: [
-          { id: 'socio', label: 'Sí, soy socio o abonado' },
-          { id: 'aficionado', label: 'Sí, pero no soy socio' },
-          { id: 'de_lejos', label: 'Lo sigo de lejos' },
-          { id: 'no', label: 'No' },
+          { id: 'socio', label: 'Del Real Valladolid, y soy socio o abonado' },
+          { id: 'aficionado', label: 'Del Real Valladolid, sin abono' },
+          { id: 'de_lejos', label: 'De otro equipo' },
+          { id: 'no', label: 'De ninguno en especial' },
         ],
       },
       {
         id: 'estadio',
-        label: '¿Cuántas veces has ido al estadio Zorrilla esta temporada?',
+        label: '¿Cuántas veces has ido a ver fútbol al estadio esta temporada?',
         options: [
           { id: 'ninguna', label: 'Ninguna' },
           { id: '1_2', label: '1 o 2' },
-          { id: '3_5', label: '3 a 5' },
+          { id: '3_5', label: 'De 3 a 5' },
           { id: '6_mas', label: '6 o más' },
         ],
       },

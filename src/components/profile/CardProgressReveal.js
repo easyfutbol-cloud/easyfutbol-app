@@ -8,6 +8,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import PlayerCard from './PlayerCard';
+import RatingShareModal from './RatingShareCard';
 import { CARD_TIERS, POSITION_SHORT } from '../../utils/profileTheme';
 
 const TIER_NAMES = { bronze: 'BRONCE', silver: 'PLATA', gold: 'ORO', elite: 'ÉLITE' };
@@ -77,6 +78,7 @@ export default function CardProgressReveal({ visible, progress, name, avatarUrl,
   const [shownTier, setShownTier] = useState(startTier);
   const [phase, setPhase] = useState('intro'); // intro → counting → celebrate → done
   const [delta, setDelta] = useState(0);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const cardScale = useRef(new Animated.Value(0.6)).current;
   const cardOpacity = useRef(new Animated.Value(0)).current;
@@ -300,10 +302,17 @@ export default function CardProgressReveal({ visible, progress, name, avatarUrl,
           ))}
         </Animated.View>
 
-        <Pressable onPress={onClose} style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel="Seguir">
+        {kind !== 'static' ? (
+          <Pressable onPress={() => setShareOpen(true)} style={({ pressed }) => [styles.shareButton, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel="Compartir tu carta en Instagram">
+            <Text style={styles.shareButtonText}>📸  Compartir en Instagram</Text>
+          </Pressable>
+        ) : null}
+        <Pressable onPress={onClose} style={({ pressed }) => [kind !== 'static' ? styles.buttonAfterShare : styles.button, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel="Seguir">
           <Text style={styles.buttonText}>Seguir</Text>
         </Pressable>
       </View>
+      {/* Dentro del Modal de la carta: en iOS un Modal solo se abre encima de otro si va dentro. */}
+      <RatingShareModal visible={shareOpen} onClose={() => setShareOpen(false)} progress={progress} name={name} avatarUrl={avatarUrl} />
     </Modal>
   );
 }
@@ -337,4 +346,7 @@ const styles = StyleSheet.create({
   lineText: { flex: 1, color: '#fff', fontSize: 14, fontWeight: '700', lineHeight: 20 },
   button: { marginTop: 16, backgroundColor: '#FF5A00', borderRadius: 999, minHeight: 48, paddingHorizontal: 44, justifyContent: 'center' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '900' },
+  shareButton: { marginTop: 16, borderRadius: 999, minHeight: 48, paddingHorizontal: 30, justifyContent: 'center', backgroundColor: '#d62976' },
+  shareButtonText: { color: '#fff', fontSize: 16, fontWeight: '900' },
+  buttonAfterShare: { marginTop: 10, borderRadius: 999, minHeight: 44, paddingHorizontal: 44, justifyContent: 'center', borderWidth: 1, borderColor: '#3a3c44' },
 });

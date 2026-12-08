@@ -76,3 +76,17 @@ test('con la carta provisional dice cuántos partidos faltan', async () => {
   expect(allText(tree)).toContain('Juega 2 partidos más');
   await act(async () => tree.unmount());
 });
+
+test('compartir: titular solo cuando sube, y botón solo entonces', async () => {
+  const { ratingShareHeadline } = require('../src/components/profile/RatingShareCard');
+  expect(ratingShareHeadline(UP)).toBe('¡MI MEDIA SUBE!');
+  expect(ratingShareHeadline(TIER_UP)).toBe('¡SUBO A ORO!');
+  expect(ratingShareHeadline({ ...UP, unlocked: true })).toBe('¡ESTRENO MEDIA!');
+  expect(ratingShareHeadline(STATIC)).toBeNull();
+  const up = await play(UP);
+  expect(allText(up)).toContain('Compartir en Instagram');
+  await act(async () => up.unmount());
+  const flat = await play(STATIC);
+  expect(allText(flat)).not.toContain('Compartir en Instagram');
+  await act(async () => flat.unmount());
+});
