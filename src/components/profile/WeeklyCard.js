@@ -179,7 +179,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
   const art = theme.art ? WEEKLY_ART[theme.art] : null;
   const footerTop = art?.footerTop ?? 232;
   const clock = useLegendClock(legendary && animated);
-  const motif = useMemo(() => <Motif kind={theme.motif} colors={theme.motifColors} seed={theme.week * 7 + (theme.sede ? theme.sede.length : 0)} clock={clock} />, [theme, clock]);
+  const motif = useMemo(() => <Motif kind={theme.motif} colors={theme.motifColors} seed={(theme.week || theme.year) * 7 + (theme.sede ? theme.sede.length : 0)} clock={clock} />, [theme, clock]);
 
   return (
     <View style={[styles.shadow, { width, height, shadowColor: theme.rim[1] }]}>
@@ -284,7 +284,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
         {`${legendary && !art?.footerRibbon ? '★ ' : ''}${theme.label}${theme.label.length > 16 || art?.footerRibbon ? '' : ` · ${theme.year}`}${legendary && !art?.footerRibbon ? ' ★' : ''}`}
       </Text>
       <Text style={[styles.sub, { top: (footerTop + (art?.footerRibbon ? 13.5 : 14)) * u, fontSize: 6.5 * u, letterSpacing: 1.6 * u }]}>
-        {`${TIER_NAMES[card.tier] || ''} · ${card.matches_played} PJ · SEM ${theme.week}${art?.footerRibbon ? ` · ${theme.year}` : ''}`}
+        {`${TIER_NAMES[card.tier] || ''} · ${card.matches_played} PJ${theme.week ? ` · SEM ${theme.week}` : ''}${(art?.footerRibbon || !theme.week) && !art?.yearInArt ? ` · ${theme.year}` : ''}`}
       </Text>
     </View>
   );

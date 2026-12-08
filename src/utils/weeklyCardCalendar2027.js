@@ -105,3 +105,16 @@ export const LEVEL_NAMES = { legendary: 'Legendaria', event: 'Evento', theme: 'T
 export const WEEKLY_CARDS_2027 = WEEKS.flatMap(([week, dates, theme, bySede]) => (bySede
   ? Object.entries(bySede).map(([sede, value]) => ({ key: `2027-w${week}-${sede}`, year: 2027, week, dates, sede, ...value }))
   : [{ key: `2027-w${week}`, year: 2027, week, dates, sede: null, ...theme }]));
+
+/**
+ * Cartas especiales fuera del calendario semanal. `week` es null: el pie
+ * muestra el año en lugar de la semana.
+ * - Fin de año 2026: legendaria de bienvenida para todos los que han jugado
+ *   al menos un partido en 2026.
+ */
+export const SPECIAL_CARDS = [
+  {
+    key: '2026-fin-de-ano', year: 2026, week: null, dates: '31 dic 2026', sede: null,
+    ...t('Fin de año 2026', 'FIN DE AÑO', 'legendary', ['#2a2347', '#110e24', '#05040c'], GOLD, '#ffd56b', 'stars', ['#ffe08a', '#ffffff'], 'party-popper', { art: 'finDeAno' }),
+  },
+];

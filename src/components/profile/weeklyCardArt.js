@@ -7,6 +7,7 @@
 //   hideEmblem  no pintar el icono grande genérico
 //   footerTop   altura del pie (por defecto 232) si la ilustración necesita la punta
 //   footerRibbon  pintar el pie sobre una cinta (para separarlo de los datos)
+//   yearInArt   la ilustración ya muestra el año: el pie no lo repite
 // En las legendarias, back y rim reciben `clock` (Animated 0→1 en bucle, o null
 // si la carta va quieta) para mover sus piezas: ver legendMotion.
 //
@@ -15,8 +16,9 @@
 //   franja del pie y 218–262 a los lados del texto del pie (x < 58 y x > 142)
 //   fondo general  todo, siempre con poca opacidad
 import React from 'react';
-import { Circle, Ellipse, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
-import { AnimatedCircle, AnimatedPath, pulse, twinkle } from './legendMotion';
+import { Platform } from 'react-native';
+import { Circle, Ellipse, G, LinearGradient, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
+import { AnimatedCircle, AnimatedLine, AnimatedPath, pulse, twinkle } from './legendMotion';
 
 const star4 = (x, y, r, k = 0.28) => `M${x} ${y - r} L${x + r * k} ${y - r * k} L${x + r} ${y} L${x + r * k} ${y + r * k} L${x} ${y + r} L${x - r * k} ${y + r * k} L${x - r} ${y} L${x - r * k} ${y - r * k} Z`;
 
@@ -201,4 +203,108 @@ const cuesta = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta };
+// Fin de año: reloj dando las doce arriba, fuegos artificiales que estallan
+// (animados en la legendaria) y, en la punta, el año en dorado con letra de gala.
+const FIREWORKS = [
+  // [x, y, radio, fase, color]
+  [40, 60, 22, 0.05, '#ffd56b'],
+  [166, 126, 20, 0.38, '#ff8a3d'],
+  [34, 150, 17, 0.62, '#ffffff'],
+  [170, 44, 15, 0.8, '#ff9ee0'],
+];
+
+function Firework({ x, y, r, phase, color, clock }) {
+  const rays = 12;
+  if (!clock) {
+    return (
+      <G opacity={0.55}>
+        {Array.from({ length: rays }, (_, k) => {
+          const a = (k / rays) * Math.PI * 2;
+          return <Path key={k} d={`M${x + r * 0.35 * Math.cos(a)} ${y + r * 0.35 * Math.sin(a)} L${x + r * Math.cos(a)} ${y + r * Math.sin(a)}`} stroke={color} strokeWidth={1.3} strokeLinecap="round" />;
+        })}
+      </G>
+    );
+  }
+  // Estalla: los rayos crecen desde el centro y se apagan
+  const p = Math.min(phase, 0.7);
+  const grow = clock.interpolate({ inputRange: [0, p, p + 0.12, p + 0.3, 1], outputRange: [0.15, 0.15, 0.85, 1.1, 1.1] });
+  const fade = clock.interpolate({ inputRange: [0, p, p + 0.04, p + 0.2, p + 0.3, 1], outputRange: [0, 0, 1, 0.8, 0, 0] });
+  return Array.from({ length: rays }, (_, k) => {
+    const a = (k / rays) * Math.PI * 2;
+    const c = Math.cos(a); const s2 = Math.sin(a);
+    return (
+      <AnimatedLine
+        key={k}
+        x1={grow.interpolate({ inputRange: [0, 2], outputRange: [x, x + 2 * r * 0.55 * c] })}
+        y1={grow.interpolate({ inputRange: [0, 2], outputRange: [y, y + 2 * r * 0.55 * s2] })}
+        x2={grow.interpolate({ inputRange: [0, 2], outputRange: [x, x + 2 * r * c] })}
+        y2={grow.interpolate({ inputRange: [0, 2], outputRange: [y, y + 2 * r * s2] })}
+        stroke={color}
+        strokeWidth={1.3}
+        strokeLinecap="round"
+        opacity={fade}
+      />
+    );
+  });
+}
+
+// Tipografía de gala para el año: Didot en iOS (serif de alto contraste), serif en Android
+const GALA_FONT = Platform.select({ ios: 'Didot', default: 'serif' });
+
+const finDeAno = {
+  hideEmblem: true,
+  yearInArt: true, // el año ya va grande en la punta: no repetirlo en el pie
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <RadialGradient key="clockglow" id={`${id}-clockglow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ffd56b" stopOpacity="0.45" />
+      <Stop offset="1" stopColor="#ffd56b" stopOpacity="0" />
+    </RadialGradient>,
+    <LinearGradient key="gold" id={`${id}-goldtext`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#fff4bf" />
+      <Stop offset="0.5" stopColor="#f3c94e" />
+      <Stop offset="1" stopColor="#a8791a" />
+    </LinearGradient>,
+    <RadialGradient key="toast" id={`${id}-toast`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ffcf7a" stopOpacity="0.5" />
+      <Stop offset="1" stopColor="#ffcf7a" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  back: (id, clock) => (
+    <G>
+      {FIREWORKS.map(([x, y, r, phase, color], i) => <Firework key={i} x={x} y={y} r={r} phase={phase} color={color} clock={clock} />)}
+
+      {/* Reloj dando las doce, arriba en el centro */}
+      {clock
+        ? <AnimatedCircle cx={100} cy={34} r={pulse(clock, 18, 23, 2)} fill={`url(#${id}-clockglow)`} />
+        : <Circle cx={100} cy={34} r={20} fill={`url(#${id}-clockglow)`} />}
+      <Circle cx={100} cy={34} r={12} fill="#120e24" stroke="#ffd56b" strokeWidth={1.6} />
+      <Circle cx={100} cy={34} r={10.2} fill="none" stroke="#ffd56b" strokeWidth={0.3} opacity={0.6} />
+      {Array.from({ length: 12 }, (_, k) => {
+        const a = (k / 12) * Math.PI * 2 - Math.PI / 2;
+        const r1 = k % 3 === 0 ? 7.4 : 8.4;
+        return <Path key={k} d={`M${100 + r1 * Math.cos(a)} ${34 + r1 * Math.sin(a)} L${100 + 9.6 * Math.cos(a)} ${34 + 9.6 * Math.sin(a)}`} stroke="#ffd56b" strokeWidth={k % 3 === 0 ? 1 : 0.5} strokeLinecap="round" />;
+      })}
+      {/* Las dos agujas en las 12 */}
+      <Path d="M100 34 L100 25.4" stroke="#fff4bf" strokeWidth={1.3} strokeLinecap="round" />
+      <Path d="M100 34 L100 28.6" stroke="#ffd56b" strokeWidth={2} strokeLinecap="round" />
+      <Circle cx={100} cy={34} r={1.1} fill="#ffd56b" />
+    </G>
+  ),
+  over: (id, clock) => (
+    <G>
+      <Ellipse cx={100} cy={258} rx={58} ry={20} fill={`url(#${id}-toast)`} />
+      {/* El año en dorado, con letra de gala */}
+      <SvgText x={100} y={267} textAnchor="middle" fontFamily={GALA_FONT} fontWeight="700" fontSize={21} letterSpacing={1.5} fill={`url(#${id}-goldtext)`} stroke="#6b4b0f" strokeWidth={0.35}>2026</SvgText>
+      {/* Destellos a los lados */}
+      {[[66, 259, 0.2], [134, 259, 0.6]].map(([x, y, phase], i) => (
+        clock
+          ? <AnimatedPath key={i} d={star4(x, y, 3.6, 0.18)} fill="#fff4bf" opacity={twinkle(clock, phase, 0.25, 1, 0.3)} />
+          : <Path key={i} d={star4(x, y, 3, 0.18)} fill="#fff4bf" opacity={0.8} />
+      ))}
+    </G>
+  ),
+};
+
+export const WEEKLY_ART = { reyes, cuesta, finDeAno };

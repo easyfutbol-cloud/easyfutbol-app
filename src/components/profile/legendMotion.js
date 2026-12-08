@@ -4,7 +4,7 @@
 // anima propiedades de SVG (opacidad, radio, posición).
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing } from 'react-native';
-import { Circle, G, Path, Rect } from 'react-native-svg';
+import { Circle, G, Line, Path, Rect } from 'react-native-svg';
 
 export const CYCLE_MS = 6000;
 
@@ -12,6 +12,7 @@ export const AnimatedG = Animated.createAnimatedComponent(G);
 export const AnimatedPath = Animated.createAnimatedComponent(Path);
 export const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 export const AnimatedRect = Animated.createAnimatedComponent(Rect);
+export const AnimatedLine = Animated.createAnimatedComponent(Line);
 
 let clock = null;
 let users = 0;
