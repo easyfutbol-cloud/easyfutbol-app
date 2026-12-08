@@ -166,7 +166,7 @@ function LeagueToast({ top, onOpen }) {
           <Text style={styles.toastTitle} numberOfLines={1}>{item.title}</Text>
           <Text style={styles.toastBody} numberOfLines={2}>{item.body}</Text>
         </View>
-        <Pressable onPress={close} hitSlop={10}><Ionicons name="close" size={16} color={L.muted} /></Pressable>
+        <Pressable onPress={close} hitSlop={10} accessibilityRole="button" accessibilityLabel="Cerrar"><Ionicons name="close" size={16} color={L.muted} /></Pressable>
       </Pressable>
     </Animated.View>
   );

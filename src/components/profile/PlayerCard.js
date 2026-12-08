@@ -31,7 +31,8 @@ const STREAKS = ['M-20 200 L120 -20 L132 -20 L-8 200 Z', 'M30 230 L190 -20 L198 
 // compact: para tamaños pequeños como el 8 de la semana. Sin atributos, con la
 // foto y el nombre más grandes, porque ahí los atributos no se leerían.
 // renderAvatar(size): opcional, para fotos que no vienen del backend (p. ej. la liga).
-export default function PlayerCard({ card, name, nickname, avatarUrl, shirtNumber, width = 230, compact = false, subtitle, nameColor, renderAvatar, footerLabel, brandLabel = 'EASYFUTBOL' }) {
+// hideOverall: deja el hueco de la media vacío (la animación de subida pinta su propio número encima).
+export default function PlayerCard({ card, name, nickname, avatarUrl, shirtNumber, width = 230, compact = false, subtitle, nameColor, renderAvatar, footerLabel, brandLabel = 'EASYFUTBOL', hideOverall = false }) {
   if (!card) return null;
   const tier = CARD_TIERS[card.tier] || CARD_TIERS.bronze;
   const height = width * CARD_RATIO;
@@ -105,7 +106,7 @@ export default function PlayerCard({ card, name, nickname, avatarUrl, shirtNumbe
 
       {/* Media, posición y dorsal */}
       <View style={[styles.rating, compact ? { left: 20 * u, top: 44 * u } : { left: 24 * u, top: 34 * u }]}>
-        <Text style={[styles.overall, { fontSize: 46 * u, lineHeight: 50 * u }]}>{card.provisional ? '–' : card.overall}</Text>
+        <Text style={[styles.overall, { fontSize: 46 * u, lineHeight: 50 * u }, hideOverall && { opacity: 0 }]}>{card.provisional ? '–' : card.overall}</Text>
         <Text style={[styles.position, { fontSize: 16 * u }]}>{POSITION_SHORT[card.position] || 'JUG'}</Text>
         <View style={[styles.miniLine, { width: 28 * u, marginTop: 5 * u }]} />
       </View>

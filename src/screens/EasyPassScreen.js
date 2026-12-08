@@ -526,7 +526,7 @@ export default function EasyPassScreen() {
       </ScrollView>
       <Modal visible={giftOpen} transparent animationType="slide" onRequestClose={()=>setGiftOpen(false)}>
         <View style={styles.giftBackdrop}><View style={styles.giftSheet}>
-          <View style={styles.giftHeader}><View><Text style={styles.giftEyebrow}>REGALO ENTRE AMIGOS</Text><Text style={styles.giftTitle}>Regalar EasyPass</Text></View><TouchableOpacity style={styles.giftClose} onPress={()=>setGiftOpen(false)}><Ionicons name="close" color="#fff" size={22}/></TouchableOpacity></View>
+          <View style={styles.giftHeader}><View><Text style={styles.giftEyebrow}>REGALO ENTRE AMIGOS</Text><Text style={styles.giftTitle}>Regalar EasyPass</Text></View><TouchableOpacity style={styles.giftClose} onPress={()=>setGiftOpen(false)} accessibilityRole="button" accessibilityLabel="Cerrar regalo de EasyPass"><Ionicons name="close" color="#fff" size={22}/></TouchableOpacity></View>
           <Text style={styles.giftDescription}>Se enviarán desde tu saldo de {selectedLocationName}. El destinatario solo podrá usarlos en esa misma sede.</Text>
           <Text style={styles.giftLabel}>DESTINATARIO</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.friendChoices}>

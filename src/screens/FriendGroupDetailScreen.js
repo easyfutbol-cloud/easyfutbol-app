@@ -62,7 +62,7 @@ export default function FriendGroupDetailScreen({ navigation, route }) {
       <View style={styles.hero}>
         <View style={styles.groupAvatar}><Text style={styles.groupInitial}>{data.group.name.slice(0, 2).toUpperCase()}</Text></View>
         <View style={styles.heroCopy}><Text style={styles.eyebrow}>TU GRUPO HABITUAL</Text><Text style={styles.groupName}>{data.group.name}</Text><Text style={styles.memberCount}>{data.members.length} miembros</Text></View>
-        {canManage && <TouchableOpacity style={styles.iconButton} onPress={() => setEditOpen(true)}><Ionicons name="pencil" color="#fff" size={17} /></TouchableOpacity>}
+        {canManage && <TouchableOpacity style={styles.iconButton} onPress={() => setEditOpen(true)} accessibilityRole="button" accessibilityLabel="Editar grupo"><Ionicons name="pencil" color="#fff" size={17} /></TouchableOpacity>}
       </View>
 
       <View style={styles.statsRow}>
@@ -106,7 +106,7 @@ export default function FriendGroupDetailScreen({ navigation, route }) {
 }
 
 function Stat({ value, label }) { return <View style={styles.stat}><Text style={styles.statValue}>{Number(value || 0)}</Text><Text style={styles.statLabel}>{label}</Text></View>; }
-function SheetHeader({ title, onClose }) { return <View style={styles.sheetHeader}><Text style={styles.sheetTitle}>{title}</Text><TouchableOpacity onPress={onClose}><Ionicons name="close" color="#fff" size={26} /></TouchableOpacity></View>; }
+function SheetHeader({ title, onClose }) { return <View style={styles.sheetHeader}><Text style={styles.sheetTitle}>{title}</Text><TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={8}><Ionicons name="close" color="#fff" size={26} /></TouchableOpacity></View>; }
 
 const styles = StyleSheet.create({
   page:{flex:1,backgroundColor:'#0b0b0d'},loader:{marginTop:80},content:{padding:17,paddingBottom:110},

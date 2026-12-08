@@ -13,7 +13,6 @@ const ROUTE_TAB = {
   TournamentRules: 'home',
   Matchs: 'matches',
   Match: 'matches',
-  MyMatches: 'myMatches',
   MisPartidos: 'myMatches',
   PostMatchSummary: 'myMatches',
   Social: 'friends',

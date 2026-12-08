@@ -46,7 +46,7 @@ export default function WeeklyAwardsScreen({ navigation }) {
           eyebrow="CADA SEMANA"
           title="Gol y parada"
           description="Los ganadores del mejor gol y la mejor parada de cada semana."
-          action={<TouchableOpacity style={styles.back} onPress={() => navigation.goBack()}><Ionicons name="chevron-back" color="#fff" size={21} /></TouchableOpacity>}
+          action={<TouchableOpacity style={styles.back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Volver"><Ionicons name="chevron-back" color="#fff" size={21} /></TouchableOpacity>}
         />
         <View style={styles.tabs}>
           {AWARD_CATEGORIES.map((c) => (

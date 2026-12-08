@@ -9,6 +9,7 @@ import { api } from '../api/client';
 import { uploadForm } from '../api/upload';
 import ScreenHeader from '../components/ScreenHeader';
 import { resolveSocialAvatarUrl } from '../components/social/SocialComponents';
+import CardOutlook from '../components/profile/CardOutlook';
 import PlayerCard from '../components/profile/PlayerCard';
 import { DEFAULT_SECTIONS, FOOT_LABELS, POSITION_LABELS, PROFILE_ACCENTS, PROFILE_SECTIONS, SECTION_ORDER, accentFor } from '../utils/profileTheme';
 
@@ -46,6 +47,7 @@ export default function MyPublicProfileScreen({ navigation }) {
   const [photos, setPhotos] = useState([]);
   const [profileUser, setProfileUser] = useState(null);
   const [card, setCard] = useState(null);
+  const [cardOutlook, setCardOutlook] = useState(null);
   const [accent, setAccent] = useState('orange');
   const [sections, setSections] = useState(DEFAULT_SECTIONS);
   const [identity, setIdentity] = useState(EMPTY_IDENTITY);
@@ -73,6 +75,7 @@ export default function MyPublicProfileScreen({ navigation }) {
       setPhotos(d.photos || []);
       setProfileUser(d.user || null);
       setCard(d.card || null);
+      setCardOutlook(d.card_outlook || null);
       setAccent(d.user?.profile_accent || 'orange');
       setSections(d.sections || DEFAULT_SECTIONS);
       const loaded = {
@@ -366,6 +369,7 @@ export default function MyPublicProfileScreen({ navigation }) {
           <Text style={styles.sectionLabel}>Tu carta</Text>
           <Text style={styles.hint}>Se calcula sola con tus partidos y tu posición. Actívala en Secciones para que la vean los demás.</Text>
           <PlayerCard card={card} name={profileUser?.name} nickname={savedIdentity.nickname} avatarUrl={profileUser?.avatar_url} shirtNumber={savedIdentity.shirt_number} width={210} />
+          <CardOutlook outlook={cardOutlook} />
           <TouchableOpacity onPress={() => navigation.navigate('CardRatingInfo', { position: card.position })} style={styles.cardInfoLink} accessibilityRole="button">
             <Ionicons name="help-circle-outline" size={15} color={accentFor(accent).color} />
             <Text style={[styles.cardInfoText, { color: accentFor(accent).color }]}>¿Cómo se calcula la media?</Text>
@@ -440,7 +444,7 @@ export default function MyPublicProfileScreen({ navigation }) {
             {photos.map((photo) => (
               <View key={photo.id} style={styles.photoTile}>
                 <Image source={{ uri: resolveSocialAvatarUrl(photo.image_url) }} style={styles.photoTileImage} />
-                <TouchableOpacity style={styles.photoDeleteButton} onPress={() => deletePhoto(photo)}>
+                <TouchableOpacity style={styles.photoDeleteButton} onPress={() => deletePhoto(photo)} accessibilityRole="button" accessibilityLabel="Borrar foto" hitSlop={8}>
                   <Ionicons name="close" size={14} color="#fff" />
                 </TouchableOpacity>
               </View>

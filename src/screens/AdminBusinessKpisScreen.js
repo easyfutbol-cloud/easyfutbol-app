@@ -267,6 +267,70 @@ export function TractionTab({ data }) {
           sub={`${num(m.registrations)} registros · ${m.eligible_30d ? `${num(m.played_within_30d)} jugaron en 30 días` : 'plazo de 30 días sin cumplir'}`}
         />
       ))}
+
+      <NewPlayerFunnel funnel={data?.funnel} />
+    </>
+  );
+}
+
+/** Registro → compra → 1.er, 2.º y 3.er partido en los primeros días de cada cuenta. */
+export function NewPlayerFunnel({ funnel }) {
+  const overall = funnel?.overall;
+  const days = funnel?.window_days || 60;
+  if (!overall) return null;
+  const steps = [
+    ['Se registran', overall.registrations, 1],
+    ['Compran un EasyPass', overall.bought, overall.rate_bought],
+    ['Juegan 1 partido', overall.played_1, overall.rate_played_1],
+    ['Juegan 2 partidos', overall.played_2, overall.rate_played_2],
+    ['Juegan 3 partidos', overall.played_3, overall.rate_played_3],
+  ];
+  return (
+    <>
+      <SectionTitle
+        eyebrow="EMBUDO"
+        title={`El jugador nuevo en sus primeros ${days} días`}
+        hint={`Cuentas creadas en los últimos ${(funnel.monthly || []).length} meses que ya han cumplido ${days} días.`}
+      />
+      {overall.registrations ? (
+        <>
+          <View style={styles.card}>
+            {steps.map(([label, value, rate]) => (
+              <BarRow key={label} label={label} max={Math.max(1, overall.registrations)} segments={[{ value, color: ORANGE_LIGHT }]} text={num(value)} sub={pct(rate)} />
+            ))}
+          </View>
+          <View style={styles.kpiGrid}>
+            <KpiCard
+              icon="repeat-outline" label="Repiten tras el primero" value={pct(overall.repeat_rate)}
+              sub={`${num(overall.played_2)} de ${num(overall.played_1)} que jugaron`}
+              info={`De las cuentas nuevas que jugaron su primer partido, porcentaje que juega un segundo dentro de sus primeros ${days} días. Suele ser el paso donde más jugadores se pierden.`}
+            />
+            <KpiCard
+              icon="hourglass-outline" label="Días hasta el 1.er partido" value={num(overall.median_days_to_first, 0)}
+              sub={`Del 1.º al 2.º: ${num(overall.median_days_first_to_second, 0)} días`}
+              info="Mediana de días entre crear la cuenta y jugar el primer partido, y entre el primer y el segundo partido."
+            />
+            <KpiCard
+              icon="gift-outline" label="Juegan sin comprar" value={num(overall.played_without_buying)}
+              sub={`de ${num(overall.played_1)} que jugaron`}
+              info="Cuentas nuevas que jugaron sin haber comprado un EasyPass en ese plazo: con EasyPass regalados, de Plus o con una entrada que les asignó otro jugador."
+            />
+          </View>
+          <SectionTitle eyebrow="EMBUDO" title="Por mes de registro" hint="% que juega 1 partido · y cuántos de ellos repiten" />
+          {(funnel.monthly || []).filter((m) => m.registrations > 0).map((m) => (
+            <BarRow
+              key={m.month}
+              label={monthLabel(m.month)}
+              max={1}
+              segments={[{ value: m.rate_played_2 || 0, color: ORANGE_DARK }, { value: Math.max(0, (m.rate_played_1 || 0) - (m.rate_played_2 || 0)), color: ORANGE_LIGHT }]}
+              text={pct(m.rate_played_1)}
+              sub={`${num(m.registrations)} registros · repiten ${pct(m.repeat_rate)}`}
+            />
+          ))}
+        </>
+      ) : (
+        <Text style={styles.empty}>{`Aún no hay cuentas que hayan cumplido ${days} días.`}</Text>
+      )}
     </>
   );
 }

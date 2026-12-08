@@ -10,6 +10,7 @@ import { SocialAvatar, resolveSocialAvatarUrl } from '../components/social/Socia
 import ProfileShareModal, { FORM_COLORS, FORM_LETTER } from '../components/profile/ProfileShareCard';
 import PhotoGrid from '../components/profile/PhotoGrid';
 import { connectByFriendQr } from '../utils/friendQr';
+import CardOutlook from '../components/profile/CardOutlook';
 import PlayerCard from '../components/profile/PlayerCard';
 import HallOfFamePlaques from '../components/hallOfFame/HallOfFamePlaques';
 import WeeklyAwardsCard from '../components/weeklyAwards/WeeklyAwardsCard';
@@ -264,11 +265,11 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
     <View style={styles.cardWrap}>
       <PlayerCard card={card} name={data.user.name} nickname={publicData.user?.nickname} avatarUrl={data.user.avatar_url} shirtNumber={publicData.user?.shirt_number} />
     </View>
-    <Text style={styles.cardHint}>
+    {isOwner && publicData.card_outlook ? <CardOutlook outlook={publicData.card_outlook} /> : <Text style={styles.cardHint}>
       {card.provisional
         ? `${isOwner ? 'Juega' : 'Le faltan'} ${3 - card.matches_played} ${3 - card.matches_played === 1 ? 'partido' : 'partidos'} más para ${isOwner ? 'desbloquear tu' : 'tener su'} media`
         : `Calculada con goles, asistencias, paradas, victorias y MVPs de ${isOwner ? 'tus' : 'sus'} partidos`}
-    </Text>
+    </Text>}
     <TouchableOpacity onPress={() => navigation.navigate('CardRatingInfo', { position: card.position, isOwner })} style={styles.cardInfoLink} accessibilityRole="button">
       <Ionicons name="help-circle-outline" size={15} color={accent.color} />
       <Text style={[styles.cardInfoText, { color: accent.color }]}>¿Cómo se calcula la media?</Text>

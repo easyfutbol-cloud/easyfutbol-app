@@ -38,7 +38,7 @@ export function CitySheet({ visible, onClose, onSelect }) {
             <Text style={styles.title}>Ciudades</Text>
             <Text style={styles.subtitle}>Ojea la liga de otras ciudades. La estrella marca la tuya.</Text>
           </View>
-          <Pressable onPress={onClose} hitSlop={10} style={styles.close}><Ionicons name="close" size={18} color={L.soft} /></Pressable>
+          <Pressable onPress={onClose} hitSlop={10} style={styles.close} accessibilityRole="button" accessibilityLabel="Cerrar"><Ionicons name="close" size={18} color={L.soft} /></Pressable>
         </View>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.list}>
           {ordered.map((city) => {

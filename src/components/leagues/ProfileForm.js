@@ -24,7 +24,7 @@ export async function pickImage(aspect) {
 export function ImageField({ label, uri, onPick, onRemove, hint, wide, round }) {
   return (
     <View style={[styles.imageField, wide && { flex: 1.4 }]}>
-      <Pressable onPress={onPick} style={[styles.thumb, wide && styles.thumbWide, round && styles.thumbRound]}>
+      <Pressable onPress={onPick} style={[styles.thumb, wide && styles.thumbWide, round && styles.thumbRound]} accessibilityRole="button" accessibilityLabel={uri ? 'Cambiar imagen' : 'Elegir imagen'}>
         {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <Ionicons name="image-outline" size={20} color={L.subtle} />}
       </Pressable>
       <View style={{ flex: 1 }}>
