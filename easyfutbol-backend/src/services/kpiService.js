@@ -6,6 +6,7 @@ import { pool } from '../config/db.js';
 import {
   computeAcquisition,
   computeActivation,
+  computeNewPlayerFunnel,
   computeFillRate,
   computeMonetization,
   computeTraction,
@@ -142,10 +143,11 @@ export async function listMarketingSpend(db = pool) {
 
 export function getTractionKpis({ locationId = null, db = pool, now = new Date(), fresh = false } = {}) {
   return memo(`traction:${locationId || 0}`, async () => {
-    const [participations, users, matches] = await Promise.all([
+    const [participations, users, matches, passTransactions] = await Promise.all([
       fetchParticipations(db),
       fetchUsers(db),
       fetchMatchesForOccupancy(db),
+      fetchPassTransactions(db),
     ]);
     const traction = computeTraction({ participations, now, locationId });
     return {
@@ -153,6 +155,7 @@ export function getTractionKpis({ locationId = null, db = pool, now = new Date()
       ...traction,
       activation: computeActivation({ users, participations, now, locationId }),
       occupancy: computeFillRate({ matches, now, locationId }),
+      funnel: computeNewPlayerFunnel({ users, participations, passTransactions, now, locationId }),
     };
   }, { bypass: fresh });
 }

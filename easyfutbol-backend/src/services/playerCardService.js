@@ -120,8 +120,8 @@ export function cardTier(overall) {
   return 'bronze';
 }
 
-/** stats: lo que devuelve getSeasonStats. position: users.primary_position. */
-export function computePlayerCard(stats, position) {
+/** Valores de cada atributo y media sin redondear. */
+function scoreCard(stats, position) {
   const matches = Number(stats?.matches_played || 0);
   const perMatch = (value) => (matches ? Number(value || 0) / matches : 0);
   const values = {
@@ -137,7 +137,14 @@ export function computePlayerCard(stats, position) {
   const weights = def !== null ? WEIGHTS.defender_conceded : (WEIGHTS[position] || WEIGHTS.default);
   // La carta tiene seis huecos: en un defensa, DEF sustituye a PAR.
   const keys = def !== null ? BASE_ATTRIBUTES.map((key) => (key === 'par' ? 'def' : key)) : BASE_ATTRIBUTES;
-  const overall = Math.round(Object.entries(weights).reduce((sum, [key, weight]) => sum + values[key] * weight, 0));
+  const raw = Object.entries(weights).reduce((sum, [key, weight]) => sum + values[key] * weight, 0);
+  return { matches, values, keys, raw };
+}
+
+/** stats: lo que devuelve getSeasonStats. position: users.primary_position. */
+export function computePlayerCard(stats, position) {
+  const { matches, values, keys, raw } = scoreCard(stats, position);
+  const overall = Math.round(raw);
   return {
     overall,
     tier: cardTier(overall),
@@ -146,6 +153,139 @@ export function computePlayerCard(stats, position) {
     matches_played: matches,
     attributes: keys.map((key) => ({ key, label: ATTRIBUTE_LABELS[key], value: values[key] })),
   };
+}
+
+// --- la carta tras un partido: cuánto ha subido y qué falta para subir ---
+
+export const TIER_ORDER = ['bronze', 'silver', 'gold', 'elite'];
+export const TIER_THRESHOLDS = { silver: 60, gold: 72, elite: 84 };
+const TIER_LABELS = { bronze: 'Bronce', silver: 'Plata', gold: 'Oro', elite: 'Élite' };
+
+/** Totales crudos (como getSeasonTotals) → lo que espera computePlayerCard. */
+export function statsFromTotals(totals, defense = null) {
+  const wins = Number(totals?.wins || 0);
+  const decided = wins + Number(totals?.losses || 0) + Number(totals?.draws || 0);
+  return {
+    matches_played: Number(totals?.matches_played || 0),
+    goals: Number(totals?.goals || 0),
+    assists: Number(totals?.assists || 0),
+    saves: Number(totals?.saves || 0),
+    mvp_count: Number(totals?.mvp_count || 0),
+    win_rate: decided ? Math.round((wins / decided) * 100) : 0,
+    defense,
+  };
+}
+
+/** Suma (sign 1) o resta (sign -1) un partido a los totales. */
+export function applyMatch(totals, match, sign = 1) {
+  const add = (key, value) => Math.max(0, Number(totals?.[key] || 0) + sign * Number(value || 0));
+  return {
+    matches_played: add('matches_played', 1),
+    goals: add('goals', match.goals),
+    assists: add('assists', match.assists),
+    saves: add('saves', match.saves),
+    mvp_count: add('mvp_count', match.is_mvp ? 1 : 0),
+    wins: add('wins', match.result === 'win' ? 1 : 0),
+    losses: add('losses', match.result === 'loss' ? 1 : 0),
+    draws: add('draws', match.result === 'draw' ? 1 : 0),
+  };
+}
+
+function applyDefense(defense, conceded, sign = 1) {
+  if (!defense || conceded === null || conceded === undefined) return defense;
+  const matches = Number(defense.matches) + sign;
+  if (matches <= 0) return null;
+  return { ...defense, matches, conceded: Math.max(0, Number(defense.conceded) + sign * Number(conceded)) };
+}
+
+// Pistas para subir, de menos a más esfuerzo. Todas son en victoria: solo se
+// enseña lo que sube la media, nunca lo que la baja.
+const NEXT_STEP_SCENARIOS = {
+  forward: [
+    ['win', 'Gana tu próximo partido', {}],
+    ['win_goal', 'Gana y marca un gol', { goals: 1 }],
+    ['win_goal_assist', 'Gana, marca y asiste', { goals: 1, assists: 1 }],
+    ['win_two_goals', 'Gana y marca dos goles', { goals: 2 }],
+    ['win_mvp', 'Gana, marca dos y sé el MVP', { goals: 2, is_mvp: true }],
+  ],
+  midfielder: [
+    ['win', 'Gana tu próximo partido', {}],
+    ['win_assist', 'Gana y da una asistencia', { assists: 1 }],
+    ['win_goal_assist', 'Gana, marca y asiste', { goals: 1, assists: 1 }],
+    ['win_mvp', 'Gana, asiste y sé el MVP', { assists: 1, is_mvp: true }],
+  ],
+  goalkeeper: [
+    ['win', 'Gana tu próximo partido', {}],
+    ['win_saves', 'Gana con 5 paradas', { saves: 5 }],
+    ['win_more_saves', 'Gana con 8 paradas', { saves: 8 }],
+    ['win_mvp', 'Gana con 8 paradas y sé el MVP', { saves: 8, is_mvp: true }],
+  ],
+  default: [
+    ['win', 'Gana tu próximo partido', {}],
+    ['win_assist', 'Gana y da una asistencia', { assists: 1 }],
+    ['win_goal', 'Gana y marca un gol', { goals: 1 }],
+    ['win_mvp', 'Gana y sé el MVP', { goals: 1, is_mvp: true }],
+  ],
+};
+
+/** La primera forma (la más sencilla) de subir la media en el próximo partido, o null. */
+export function nextStepHint(totals, defense, position, currentOverall) {
+  const scenarios = NEXT_STEP_SCENARIOS[position] || NEXT_STEP_SCENARIOS.default;
+  // En defensa se supone que el equipo encaja lo que suele encajar: ni premio ni castigo.
+  const usualConceded = defense?.matches ? Number(defense.conceded) / Number(defense.matches) : null;
+  for (const [key, text, extra] of scenarios) {
+    const next = applyMatch(totals, { result: 'win', ...extra });
+    const overall = computePlayerCard(statsFromTotals(next, applyDefense(defense, usualConceded)), position).overall;
+    if (overall > currentOverall) return { key, text, overall };
+  }
+  return null;
+}
+
+/**
+ * Carta antes y después de un partido (el último que ha jugado) y qué le falta.
+ * Si la media no sube, "before" es igual que "after": la app nunca enseña una bajada.
+ */
+export function buildCardProgress({ totals, match, defense = null, concededThisMatch = null, position = null }) {
+  const afterStats = statsFromTotals(totals, defense);
+  const after = computePlayerCard(afterStats, position);
+  const beforeTotals = applyMatch(totals, match, -1);
+  const beforeCard = computePlayerCard(statsFromTotals(beforeTotals, applyDefense(defense, concededThisMatch, -1)), position);
+
+  const unlocked = beforeCard.provisional && !after.provisional;
+  const wentUp = !beforeCard.provisional && !after.provisional && after.overall > beforeCard.overall;
+  const tierUp = wentUp && TIER_ORDER.indexOf(after.tier) > TIER_ORDER.indexOf(beforeCard.tier);
+  const shownBefore = wentUp ? { overall: beforeCard.overall, tier: beforeCard.tier } : { overall: after.overall, tier: after.tier };
+
+  return {
+    before: { ...shownBefore, provisional: beforeCard.provisional },
+    after,
+    went_up: wentUp,
+    tier_up: tierUp,
+    unlocked,
+    ...cardOutlookFor(after, afterStats, { totals, defense, position }),
+  };
+}
+
+// Lo que le falta a una carta para subir: siempre en positivo.
+function cardOutlookFor(card, stats, { totals, defense, position }) {
+  const nextTier = TIER_ORDER[TIER_ORDER.indexOf(card.tier) + 1] || null;
+  const raw = scoreCard(stats, position).raw;
+  return {
+    // Cuánto llevas del siguiente punto de media (0-1): la media sube al pasar de x,5.
+    point_progress: card.provisional ? null : Math.round(Math.min(1, Math.max(0, raw - (card.overall - 0.5))) * 100) / 100,
+    next_tier: nextTier && !card.provisional
+      ? { tier: nextTier, label: TIER_LABELS[nextTier], at: TIER_THRESHOLDS[nextTier], points: TIER_THRESHOLDS[nextTier] - card.overall }
+      : null,
+    matches_to_card: card.provisional ? MIN_MATCHES_FOR_CARD - card.matches_played : 0,
+    hint: card.provisional ? null : nextStepHint(totals, defense, position, card.overall),
+  };
+}
+
+/** Qué le falta a tu carta de ahora para subir (para tu propio perfil). */
+export function buildCardOutlook({ totals, defense = null, position = null }) {
+  const stats = statsFromTotals(totals, defense);
+  const card = computePlayerCard(stats, position);
+  return { overall: card.overall, tier: card.tier, provisional: card.provisional, ...cardOutlookFor(card, stats, { totals, defense, position }) };
 }
 
 const LINEUP_CARD_POSITIONS = { portero: 'goalkeeper', defensa: 'defender', centrocampista: 'midfielder', delantero: 'forward' };

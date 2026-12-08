@@ -66,7 +66,7 @@ const SEASON_STATS_COLUMNS = `COUNT(*) AS matches_played, COALESCE(SUM(goals),0)
             COALESCE(SUM(saves),0) AS saves, COALESCE(SUM(is_mvp),0) AS mvp_count,
             COALESCE(SUM(result='win'),0) AS wins, COALESCE(SUM(result='loss'),0) AS losses, COALESCE(SUM(result='draw'),0) AS draws`;
 
-function seasonStatsFromRow(row) {
+export function seasonStatsFromRow(row) {
   const decided = Number(row.wins) + Number(row.losses) + Number(row.draws);
   return {
     matches_played: Number(row.matches_played),
@@ -76,6 +76,12 @@ function seasonStatsFromRow(row) {
     mvp_count: Number(row.mvp_count),
     win_rate: decided ? Math.round((Number(row.wins) / decided) * 100) : 0,
   };
+}
+
+/** Totales sin redondear (victorias, derrotas y empates por separado), para poder restar un partido. */
+export async function getSeasonTotals(db, userId) {
+  const [[row]] = await db.query(`SELECT ${SEASON_STATS_COLUMNS} FROM match_player_stats WHERE user_id=?`, [userId]);
+  return Object.fromEntries(Object.entries(row).map(([key, value]) => [key, Number(value || 0)]));
 }
 
 export async function getSeasonStats(db, userId) {

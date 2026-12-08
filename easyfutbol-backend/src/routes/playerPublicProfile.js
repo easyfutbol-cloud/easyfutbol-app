@@ -17,8 +17,8 @@ import { getPlayerReputation, publicReputation } from '../services/playerReputat
 import { equippedCosmetics } from '../services/engagementRules.js';
 import { getProfileShowcase, getProfileViews, recordProfileView } from '../services/profileShowcaseService.js';
 import { MIN_MATCHES_TO_REACT, getProfileReactions, isValidReaction, reactionFor } from '../services/profileReactionsService.js';
-import { computePlayerCard, getMonthlyEvolution, normalizeProfileCustomization, parseProfileSections } from '../services/playerCardService.js';
-import { ensureProfileSlug, getProfileStreak, getSeasonStats, getRecentForm, isValidSlug, profileShareUrl } from '../services/profileShareService.js';
+import { buildCardOutlook, computePlayerCard, getMonthlyEvolution, normalizeProfileCustomization, parseProfileSections } from '../services/playerCardService.js';
+import { ensureProfileSlug, getProfileStreak, getSeasonStats, getSeasonTotals, getRecentForm, isValidSlug, profileShareUrl } from '../services/profileShareService.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -124,6 +124,12 @@ router.get('/:userId', async (req, res) => {
     const views = isOwner ? await getProfileViews(pool, targetId) : undefined;
     // El dueño siempre ve su carta y su evolución (para decidir si las enseña).
     const card = isOwner || sections.includes('card') ? computePlayerCard(seasonStats, user.primary_position) : null;
+    // Solo para el dueño: qué le falta para subir (nunca lo que le baja).
+    const cardOutlook = isOwner
+      ? await getSeasonTotals(pool, targetId)
+        .then((totals) => buildCardOutlook({ totals, defense: seasonStats.defense, position: user.primary_position }))
+        .catch((error) => { console.error('[profile card outlook]', error?.message || error); return null; })
+      : undefined;
     const evolution = isOwner || sections.includes('evolution')
       ? await getMonthlyEvolution(pool, targetId, {
         show: {
@@ -148,6 +154,7 @@ router.get('/:userId', async (req, res) => {
       visible_stats: visibleStats,
       sections,
       card,
+      card_outlook: cardOutlook,
       evolution,
       all_stats: isOwner ? seasonStats : undefined,
       weekly_lineup: weeklyLineup,

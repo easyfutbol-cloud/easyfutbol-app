@@ -391,6 +391,90 @@ export function computeActivation({ users, participations, now = new Date(), mon
   };
 }
 
+// ---------- embudo del jugador nuevo ----------
+
+/**
+ * Qué parte de las cuentas nuevas llega a cada paso en sus primeros `windowDays` días:
+ * compra un EasyPass, juega su primer partido, el segundo y el tercero.
+ * Solo cuentan las cuentas que ya han cumplido ese plazo (las recientes aún pueden avanzar
+ * y no se dan por perdidas). La compra no es un paso obligatorio: se puede jugar con
+ * EasyPass regalados, de Plus o con una entrada que otro jugador te asigna, por eso
+ * también se cuenta quién jugó sin haber comprado.
+ */
+export function computeNewPlayerFunnel({ users, participations, passTransactions = [], now = new Date(), months = 6, windowDays = 60, locationId = null }) {
+  const nowTime = asTime(now);
+  const windowMs = windowDays * DAY_MS;
+  const timelines = buildPlayerTimelines(participations);
+  const monthKeyOf = makeMonthKeyer();
+  const seriesKeys = lastMonthKeys(new Date(nowTime - windowMs), months);
+  const firstPurchase = new Map();
+  for (const tx of passTransactions) {
+    if (tx.type !== 'purchase' || Number(tx.amount) <= 0) continue;
+    const time = asTime(tx.created_at);
+    const userId = Number(tx.user_id);
+    if (time === null || !userId) continue;
+    if (!firstPurchase.has(userId) || time < firstPurchase.get(userId)) firstPurchase.set(userId, time);
+  }
+
+  const empty = () => ({ registrations: 0, bought: 0, played1: 0, played2: 0, played3: 0, played_without_buying: 0, days_to_first: [], days_first_to_second: [] });
+  const byMonth = new Map(seriesKeys.map((key) => [key, empty()]));
+  for (const user of users) {
+    if (String(user.role || '').toLowerCase() === 'admin') continue;
+    if (locationId && locationIdFromSlug(user.preferred_location) !== Number(locationId)) continue;
+    const created = asTime(user.created_at);
+    if (created === null || nowTime - created < windowMs) continue;
+    const bucket = byMonth.get(monthKeyOf(created));
+    if (!bucket) continue;
+    const limit = created + windowMs;
+    bucket.registrations += 1;
+    const purchase = firstPurchase.get(Number(user.id));
+    const bought = purchase !== undefined && purchase <= limit;
+    if (bought) bucket.bought += 1;
+    const played = (timelines.get(Number(user.id)) || []).filter((entry) => entry.t >= created && entry.t <= limit);
+    if (played.length >= 1) {
+      bucket.played1 += 1;
+      bucket.days_to_first.push((played[0].t - created) / DAY_MS);
+      if (!bought) bucket.played_without_buying += 1;
+    }
+    if (played.length >= 2) {
+      bucket.played2 += 1;
+      bucket.days_first_to_second.push((played[1].t - played[0].t) / DAY_MS);
+    }
+    if (played.length >= 3) bucket.played3 += 1;
+  }
+
+  const summarize = (b) => ({
+    registrations: b.registrations,
+    bought: b.bought,
+    played_1: b.played1,
+    played_2: b.played2,
+    played_3: b.played3,
+    played_without_buying: b.played_without_buying,
+    rate_bought: round(ratio(b.bought, b.registrations)),
+    rate_played_1: round(ratio(b.played1, b.registrations)),
+    rate_played_2: round(ratio(b.played2, b.registrations)),
+    rate_played_3: round(ratio(b.played3, b.registrations)),
+    // De los que jugaron uno, cuántos repiten: el paso donde más jugadores se pierden.
+    repeat_rate: round(ratio(b.played2, b.played1)),
+    median_days_to_first: round(median(b.days_to_first), 1),
+    median_days_first_to_second: round(median(b.days_first_to_second), 1),
+  });
+
+  const total = empty();
+  for (const b of byMonth.values()) {
+    for (const key of ['registrations', 'bought', 'played1', 'played2', 'played3', 'played_without_buying']) total[key] += b[key];
+    total.days_to_first.push(...b.days_to_first);
+    total.days_first_to_second.push(...b.days_first_to_second);
+  }
+
+  return {
+    location_id: locationId,
+    window_days: windowDays,
+    monthly: seriesKeys.map((key) => ({ month: key, ...summarize(byMonth.get(key)) })),
+    overall: summarize(total),
+  };
+}
+
 // ---------- ocupación de los partidos ----------
 
 export function computeFillRate({ matches, now = new Date(), months = 12, locationId = null }) {

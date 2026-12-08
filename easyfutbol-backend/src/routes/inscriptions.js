@@ -10,6 +10,9 @@ import { getTeammateSuggestions } from '../services/teammateService.js';
 import { createSocialNotification } from '../services/socialService.js';
 import { addPlusFairPlayWarning, getPlusFairPlayStatus } from '../services/plusFairPlayService.js';
 import { activePlusSql } from '../services/subscriptionService.js';
+import { buildCardProgress } from '../services/playerCardService.js';
+import { getSeasonTotals } from '../services/profileShareService.js';
+import { concededInMatch, defenseOf, getDefenseIndex } from '../services/defenseService.js';
 import {
   getCancellationPolicy,
   hasMatchStarted,
@@ -163,6 +166,34 @@ router.get('/me/inscriptions', requireAuth, async (req, res) => {
   }
 });
 
+/**
+ * Tu carta antes y después de este partido. Solo si es tu último partido con
+ * acta: en uno antiguo "antes" mezclaría partidos posteriores.
+ */
+async function getCardProgress(db, { matchId, userId }) {
+  const [[row]] = await db.query(
+    `SELECT mps.goals, mps.assists, mps.saves, CAST(mps.is_mvp AS UNSIGNED) AS is_mvp, mps.result, m.starts_at,
+            (SELECT COUNT(*) FROM match_player_stats later JOIN matches lm ON lm.id = later.match_id
+             WHERE later.user_id = mps.user_id AND later.match_id <> mps.match_id
+               AND (lm.starts_at > m.starts_at OR (lm.starts_at = m.starts_at AND lm.id > m.id))) AS later_matches,
+            u.primary_position
+     FROM match_player_stats mps
+     JOIN matches m ON m.id = mps.match_id
+     JOIN users u ON u.id = mps.user_id
+     WHERE mps.match_id = ? AND mps.user_id = ? LIMIT 1`,
+    [matchId, userId]
+  );
+  if (!row || Number(row.later_matches) > 0) return null;
+  const [totals, defenseIndex] = await Promise.all([getSeasonTotals(db, userId), getDefenseIndex(db)]);
+  return buildCardProgress({
+    totals,
+    match: { goals: row.goals, assists: row.assists, saves: row.saves, is_mvp: Number(row.is_mvp) === 1, result: row.result },
+    defense: defenseOf(defenseIndex, userId),
+    concededThisMatch: concededInMatch(defenseIndex, userId, matchId),
+    position: row.primary_position || null,
+  });
+}
+
 // Ficha posterior al partido para cualquier jugador que haya participado.
 router.get('/matches/:id/post-match', requireAuth, async (req, res) => {
   try {
@@ -225,6 +256,12 @@ router.get('/matches/:id/post-match', requireAuth, async (req, res) => {
       console.error('[POST MATCH TEAMMATES]', error?.message || error);
       return [];
     });
+    const cardProgress = personal
+      ? await getCardProgress(pool, { matchId, userId: req.user.id }).catch((error) => {
+        console.error('[POST MATCH CARD]', error?.message || error);
+        return null;
+      })
+      : null;
     const [[feedbackRow]] = await pool.query(
       'SELECT 1 AS found FROM match_feedback WHERE match_id=? AND user_id=? LIMIT 1',
       [matchId, req.user.id]
@@ -237,6 +274,7 @@ router.get('/matches/:id/post-match', requireAuth, async (req, res) => {
         next_match: nextMatch,
         feedback_pending: !feedbackRow,
         suggested_friends: suggestedFriends,
+        card_progress: cardProgress,
       },
     });
   } catch (error) {

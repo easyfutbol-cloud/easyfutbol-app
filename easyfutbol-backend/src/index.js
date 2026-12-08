@@ -25,6 +25,7 @@ import playerPublicProfile from './routes/playerPublicProfile.js';
 import easypoints from './routes/easypoints.js';
 import publicProfileLink from './routes/publicProfileLink.js';
 import { startRevenueSyncScheduler } from './services/revenueSyncService.js';
+import { startPaymentReconciliationScheduler } from './services/paymentReconciliationService.js';
 import { getStripe } from './services/stripeClient.js';
 import popups from './routes/popups.js';
 import weeklyLineup from './routes/weeklyLineup.js';
@@ -57,6 +58,10 @@ import { startFriendLeagueScheduler } from './services/friendLeagueService.js';
 import adminOrganizers from './routes/adminOrganizers.js';
 import weeklyAwards from './routes/weeklyAwards.js';
 import adminWeeklyAwards from './routes/adminWeeklyAwards.js';
+import surveys from './routes/surveys.js';
+import adminSurveys from './routes/adminSurveys.js';
+import appErrors from './routes/appErrors.js';
+import { recordServerError } from './services/appErrorService.js';
 
 const app = express();
 // Detrás de nginx (un salto): sin esto req.ip es la de nginx y todos los usuarios
@@ -183,6 +188,8 @@ app.use('/api/weekly-lineup', weeklyLineup);
 app.use('/api/admin/popups', adminPopups);
 app.use('/api/admin/friend-leagues', adminFriendLeagues);
 app.use('/api/popups', popups);
+app.use('/api/admin/surveys', adminSurveys);
+app.use('/api/surveys', surveys);
 app.use('/', claimLink);
 app.use('/', publicProfileLink);
 app.use('/', leagueLink);
@@ -190,12 +197,27 @@ app.use('/api/player-profile', playerPublicProfile);
 app.use('/api/easypoints', easypoints);
 app.use('/api', retention);
 app.use('/api', featureUsage);
+app.use('/api', appErrors);
 app.use('/api/friend-leagues', friendLeagues);
 
 // estáticos para avatares
 app.use('/uploads', express.static('uploads'));
 
 app.get('/', (_req, res) => res.send('EasyFutbol Backend up'));
+
+// Errores que ninguna ruta capturó: se guardan en Panel → Errores de la app.
+// Una promesa rechazada sin capturar ya no tumba el servidor (antes pm2 lo reiniciaba
+// y se cortaban las peticiones en curso); un error síncrono sí, tras guardarlo.
+process.on('unhandledRejection', (reason) => {
+  console.error('[unhandledRejection]', reason);
+  recordServerError(reason instanceof Error ? reason : new Error(String(reason)));
+});
+process.on('uncaughtException', (error) => {
+  console.error('[uncaughtException]', error);
+  const exit = () => process.exit(1);
+  setTimeout(exit, 3000).unref();
+  recordServerError(error, { fatal: true }).finally(exit);
+});
 
 (async () => {
   try {
@@ -205,6 +227,7 @@ app.get('/', (_req, res) => res.send('EasyFutbol Backend up'));
       startMatchReminderScheduler();
       startUnclaimedTicketReminderScheduler();
       startRevenueSyncScheduler({ stripe: getStripe() });
+      startPaymentReconciliationScheduler({ stripe: getStripe() });
       startWaitlistScheduler();
       startScheduledMatchPublisher();
       startPushReceiptScheduler();

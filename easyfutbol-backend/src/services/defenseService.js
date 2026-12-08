@@ -34,6 +34,9 @@ export function buildDefenseIndex(goalRows, playerRows) {
   }
 
   const byUser = new Map();
+  // Goles encajados por jugador en cada partido que cuenta, para poder quitar uno
+  // (la carta "antes de este partido" tras el acta).
+  const byUserMatch = new Map();
   const counted = new Set();
   for (const { matchId, userId, against } of usable) {
     if (broken.has(matchId)) continue;
@@ -42,10 +45,11 @@ export function buildDefenseIndex(goalRows, playerRows) {
     entry.matches += 1;
     entry.conceded += against;
     byUser.set(userId, entry);
+    byUserMatch.set(`${userId}:${matchId}`, against);
   }
   let goals = 0;
   for (const id of counted) goals += scores.get(id).white + scores.get(id).black;
-  return { average: counted.size ? goals / (counted.size * 2) : 0, matches: counted.size, byUser };
+  return { average: counted.size ? goals / (counted.size * 2) : 0, matches: counted.size, byUser, byUserMatch };
 }
 
 async function loadIndex(db) {
@@ -81,7 +85,7 @@ export async function getDefenseIndex(db) {
     return index;
   } catch (error) {
     console.error('[defenseService]', error?.message || error);
-    return { average: 0, matches: 0, byUser: new Map() };
+    return { average: 0, matches: 0, byUser: new Map(), byUserMatch: new Map() };
   }
 }
 
@@ -89,4 +93,10 @@ export async function getDefenseIndex(db) {
 export function defenseOf(index, userId) {
   const entry = index.byUser.get(Number(userId));
   return entry ? { ...entry, average: index.average } : null;
+}
+
+/** Goles que encajó el equipo del jugador en ese partido, o null si el partido no cuenta para su defensa. */
+export function concededInMatch(index, userId, matchId) {
+  const value = index?.byUserMatch?.get(`${Number(userId)}:${Number(matchId)}`);
+  return value === undefined ? null : value;
 }
