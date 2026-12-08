@@ -48,7 +48,7 @@ function Motif({ kind, colors, seed, clock }) {
           : <Path key={i} d={d} fill={c(i)} opacity={base} />;
       });
     case 'snow':
-      return Array.from({ length: 34 }, (_, i) => <Circle key={i} cx={rnd() * 200} cy={10 + rnd() * 275} r={0.8 + rnd() * 2.4} fill={c(i)} opacity={0.35 + rnd() * 0.5} />);
+      return Array.from({ length: 40 }, (_, i) => <Circle key={i} cx={rnd() * 200} cy={10 + rnd() * 275} r={0.5 + rnd() * 1.3} fill={c(i)} opacity={0.3 + rnd() * 0.5} />);
     case 'confetti':
       return Array.from({ length: 30 }, (_, i) => {
         const x = rnd() * 200; const y = 10 + rnd() * 275;
@@ -234,7 +234,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
         {/* Cinta del pie: separa "TEMA · AÑO" de las estadísticas */}
         {art?.footerRibbon ? (
           <G>
-            <Path d={`M44 ${footerTop - 2.5} L156 ${footerTop - 2.5} L150 ${footerTop + 4.5} L156 ${footerTop + 11.5} L44 ${footerTop + 11.5} L50 ${footerTop + 4.5} Z`} fill="#0b0620" fillOpacity="0.85" stroke={theme.accent} strokeOpacity="0.8" strokeWidth="0.6" />
+            <Path d={`M44 ${footerTop - 2.5} L156 ${footerTop - 2.5} L150 ${footerTop + 4.5} L156 ${footerTop + 11.5} L44 ${footerTop + 11.5} L50 ${footerTop + 4.5} Z`} fill={theme.base[2]} fillOpacity="0.88" stroke={theme.accent} strokeOpacity="0.8" strokeWidth="0.6" />
             <Path d={`M52 ${footerTop - 0.8} L148 ${footerTop - 0.8}`} stroke={theme.accent} strokeOpacity="0.35" strokeWidth="0.4" />
           </G>
         ) : null}
@@ -280,11 +280,11 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
       </View>
 
       {/* Pie: tema y año; debajo, el rango que tenía esa semana */}
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.footer, { top: footerTop * u, left: (art?.footerRibbon ? 56 : 30) * u, right: (art?.footerRibbon ? 56 : 30) * u, fontSize: (art?.footerRibbon ? 7.5 : 8.5) * u, letterSpacing: (theme.label.length > 16 ? 0.8 : 1.4) * u, color: theme.accent }]}>
-        {`${legendary && !art?.footerRibbon ? '★ ' : ''}${theme.label}${theme.label.length > 16 ? '' : ` · ${theme.year}`}${legendary && !art?.footerRibbon ? ' ★' : ''}`}
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.footer, { top: footerTop * u, left: (art?.footerRibbon ? 56 : 30) * u, right: (art?.footerRibbon ? 56 : 30) * u, fontSize: 8.5 * u, letterSpacing: (theme.label.length > 16 ? 0.8 : 1.4) * u, color: theme.accent }]}>
+        {`${legendary && !art?.footerRibbon ? '★ ' : ''}${theme.label}${theme.label.length > 16 || art?.footerRibbon ? '' : ` · ${theme.year}`}${legendary && !art?.footerRibbon ? ' ★' : ''}`}
       </Text>
       <Text style={[styles.sub, { top: (footerTop + (art?.footerRibbon ? 13.5 : 14)) * u, fontSize: 6.5 * u, letterSpacing: 1.6 * u }]}>
-        {TIER_NAMES[card.tier] || ''} · {card.matches_played} PJ · SEM {theme.week}
+        {`${TIER_NAMES[card.tier] || ''} · ${card.matches_played} PJ · SEM ${theme.week}${art?.footerRibbon ? ` · ${theme.year}` : ''}`}
       </Text>
     </View>
   );

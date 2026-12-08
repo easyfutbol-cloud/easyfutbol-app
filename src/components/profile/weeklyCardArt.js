@@ -127,4 +127,78 @@ const reyes = {
   ),
 };
 
-export const WEEKLY_ART = { reyes };
+// Cuesta de enero: una cuesta nevada que sube por la punta del escudo y un
+// jugador subiéndola con el balón, con sus huellas detrás.
+const slopeY = (x) => 293 - x * 0.23; // la cuesta: sube hacia la derecha
+
+function Runner({ x, y, shirt, shorts, skin, socks, boots, hair }) {
+  // Jugador en carrera, de perfil hacia la derecha, inclinado hacia delante,
+  // con equipación: camiseta, pantalón largo hasta medio muslo, piernas al aire,
+  // medias hasta la rodilla y botas. Pies en (x, y).
+  return (
+    <G transform={`translate(${x} ${y}) scale(0.88)`}>
+      {/* Brazo de atrás */}
+      <Path d="M0.4 -17.6 L -2.6 -14.6 L -1.4 -12.2" stroke={skin} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      {/* Pierna de atrás: muslo, media y bota */}
+      <Path d="M-3.2 -8.2 L -0.8 -7.2 L -3.8 -3.4 L -5.8 -4.8 Z" fill={skin} />
+      <Path d="M-5.6 -4.9 L -3.9 -3.5 L -9 -5.2 L -9.6 -7 Z" fill={socks} />
+      <Path d="M-9.6 -7 L -9 -5.2 L -11.4 -5.5 C -11.9 -6.4 -11.2 -7.2 -9.6 -7 Z" fill={boots} />
+      {/* Pierna de delante */}
+      <Path d="M0.6 -8 L 3 -8.6 L 6.2 -5.2 L 4.2 -4 Z" fill={skin} />
+      <Path d="M4.1 -4.4 L 6.2 -5.1 L 5 -0.8 L 3.2 -0.8 Z" fill={socks} />
+      <Path d="M3 -1.2 L 5.2 -1.4 C 6.4 -1.3 7 -0.9 6.9 0 L 3 0 Z" fill={boots} />
+      {/* Pantalón: largo y con una pernera por pierna */}
+      <Path d="M-3.1 -11 L 3.3 -10.2 L 4.8 -6.4 L 1.6 -5.6 L 0.3 -7.6 L -2.4 -5 L -4.6 -6.6 Z" fill={shorts} />
+      {/* Camiseta */}
+      <Path d="M-1 -18.6 C 1 -19.4 3.6 -19 4.8 -17.6 L 3.3 -10 L -3 -10.8 Z" fill={shirt} />
+      {/* Brazo de delante, con la manga */}
+      <Path d="M3.6 -17.4 L 5.8 -14 L 8.2 -15.4" stroke={skin} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Path d="M2.6 -18.4 L 5 -17.8 L 5.6 -15.6 L 3.6 -15 Z" fill={shirt} />
+      {/* Cabeza con pelo */}
+      <Circle cx={3.3} cy={-21.1} r={2.3} fill={skin} />
+      <Path d="M1 -21.4 C 1 -23.6 3 -24.2 4.6 -23.6 C 5.4 -23.2 5.7 -22.6 5.6 -22 C 4.2 -22.6 2.6 -22 2 -20.4 Z" fill={hair} />
+    </G>
+  );
+}
+
+const cuesta = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="snow" id={`${id}-snow`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#f4f9ff" />
+      <Stop offset="1" stopColor="#8fb3d6" />
+    </LinearGradient>,
+    <RadialGradient key="moonlight" id={`${id}-moonlight`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#cfe3f5" stopOpacity="0.35" />
+      <Stop offset="1" stopColor="#cfe3f5" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  over: (id) => {
+    const runnerX = 108;
+    const ballX = 120;
+    return (
+      <G>
+        <Ellipse cx={110} cy={268} rx={70} ry={24} fill={`url(#${id}-moonlight)`} />
+        {/* Cuesta nevada con su borde iluminado */}
+        <Path d={`M0 ${slopeY(0)} L200 ${slopeY(200)} L200 290 L0 290 Z`} fill={`url(#${id}-snow)`} />
+        <Path d={`M0 ${slopeY(0)} L200 ${slopeY(200)}`} stroke="#ffffff" strokeWidth={0.8} opacity={0.9} />
+        {/* Huellas cuesta abajo */}
+        {[62, 71, 80, 89, 98].map((x, i) => (
+          <Ellipse key={x} cx={x} cy={slopeY(x) + (i % 2 ? 2.6 : 4.2)} rx={1.6} ry={0.8} fill="#6f93b8" opacity={0.55 + i * 0.06} rotation={-15} originX={x} originY={slopeY(x) + 3} />
+        ))}
+        {/* El jugador subiendo con el balón */}
+        {/* Monigote todo naranja (silueta lisa, sin ropa marcada) */}
+        <Runner x={runnerX} y={slopeY(runnerX) + 0.4} shirt="#ff5a00" shorts="#ff5a00" skin="#ff5a00" socks="#ff5a00" boots="#ff5a00" hair="#ff5a00" />
+        <Circle cx={ballX} cy={slopeY(ballX) - 2.4} r={2.6} fill="#ffffff" stroke="#0a1a2c" strokeWidth={0.6} />
+        <Path d={`M${ballX - 0.9} ${slopeY(ballX) - 3.2} L${ballX + 0.9} ${slopeY(ballX) - 3.2} L${ballX + 1.3} ${slopeY(ballX) - 1.9} L${ballX} ${slopeY(ballX) - 1.1} L${ballX - 1.3} ${slopeY(ballX) - 1.9} Z`} fill="#0a1a2c" />
+        {/* Banderín de la cima, arriba a la derecha */}
+        <Path d={`M152 ${slopeY(152)} L152 ${slopeY(152) - 10}`} stroke="#0a1a2c" strokeWidth={0.9} />
+        <Path d={`M152 ${slopeY(152) - 10} L145 ${slopeY(152) - 8} L152 ${slopeY(152) - 6} Z`} fill="#ff5a00" />
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta };
