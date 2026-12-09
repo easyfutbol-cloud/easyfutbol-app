@@ -1769,4 +1769,60 @@ const aniversario = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, finDeAno };
+// Noches de fútbol: noche de verano en azul pizarra. En la punta, una luna
+// creciente que es un balón, sobre una portería en silueta y estrellas.
+const MOON = { cx: 104, cy: 258.6, r: 8.2 };
+
+const nochesFutbol = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <RadialGradient key="moonGlow" id={`${id}-moonGlow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#e2e8f0" stopOpacity="0.4" />
+      <Stop offset="1" stopColor="#e2e8f0" stopOpacity="0" />
+    </RadialGradient>,
+    <RadialGradient key="moon" id={`${id}-moon`} cx="65%" cy="35%" r="75%">
+      <Stop offset="0" stopColor="#ffffff" />
+      <Stop offset="1" stopColor="#dbe3ee" />
+    </RadialGradient>,
+    <ClipPath key="moonClip" id={`${id}-moonClip`}><Circle cx={MOON.cx} cy={MOON.cy} r={MOON.r} /></ClipPath>,
+  ],
+  over: (id) => {
+    const { cx, cy, r } = MOON;
+    const g = 274;
+    const patch = (x, y, rad, rot) => `M${Array.from({ length: 5 }, (_, k) => {
+      const a = rot + (k / 5) * Math.PI * 2 - Math.PI / 2;
+      return `${(x + Math.cos(a) * rad).toFixed(2)} ${(y + Math.sin(a) * rad).toFixed(2)}`;
+    }).join(' L')} Z`;
+    return (
+      <G>
+        <Circle cx={cx} cy={cy} r={r * 2.4} fill={`url(#${id}-moonGlow)`} />
+        <G clipPath={`url(#${id}-moonClip)`}>
+          <Circle cx={cx} cy={cy} r={r} fill={`url(#${id}-moon)`} />
+          {/* Paneles del balón, como cráteres suaves */}
+          <Path d={patch(cx + 2.4, cy - 0.6, 2.4, 0.2)} fill="#94a3b8" />
+          <Path d={patch(cx + 6.6, cy - 5.6, 2, 0.7)} fill="#94a3b8" />
+          <Path d={patch(cx + 7.2, cy + 4.6, 2, -0.4)} fill="#94a3b8" />
+          <Path d={patch(cx + 0.6, cy + 6.8, 2, 0.1)} fill="#94a3b8" />
+          <Path d={patch(cx - 1.4, cy - 7, 2, 0.5)} fill="#94a3b8" />
+          {/* La sombra que la convierte en creciente */}
+          <Circle cx={cx - 5.2} cy={cy - 2.6} r={r * 0.94} fill="#0b1220" opacity={0.93} />
+        </G>
+        {/* Portería en silueta con su red */}
+        <G stroke="#cbd5e1" strokeLinecap="round" fill="none">
+          <Path d={`M80 ${g} L80 265 L95 265 L95 ${g}`} strokeWidth={0.9} />
+          <Path d={`M80 265 L83 263 L98 263 L95 265 M98 263 L98 ${g - 2} L95 ${g}`} strokeWidth={0.5} opacity={0.7} />
+          <Path d={`M83.75 265 L83.75 ${g} M87.5 265 L87.5 ${g} M91.25 265 L91.25 ${g} M80 268 L95 268 M80 271 L95 271`} strokeWidth={0.25} opacity={0.4} />
+        </G>
+        {/* Balón junto a la portería y el suelo */}
+        <Circle cx={113} cy={g - 2.2} r={2.2} fill="#ffffff" stroke="#020409" strokeWidth={0.45} />
+        <Path d={`M112.2 ${g - 2.9} L113.8 ${g - 2.9} L114.2 ${g - 1.8} L113 ${g - 1.1} L111.8 ${g - 1.8} Z`} fill="#020409" />
+        <Path d={`M74 ${g + 0.4} L126 ${g + 0.4}`} stroke="#94a3b8" strokeWidth={0.6} opacity={0.6} />
+        {[[86, 252, 1.4], [122, 254, 1.2], [92, 258.6, 0.8], [117, 264, 0.9], [78, 259, 0.9]].map(([x, y, rr]) => <Path key={x} d={star4(x, y, rr)} fill="#f8fafc" />)}
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, finDeAno };
