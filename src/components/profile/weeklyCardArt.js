@@ -1551,4 +1551,100 @@ const ultimaJornada = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, finDeAno };
+// Semana del fútbol (legendaria): noche de estadio. Dos torres de focos en las
+// esquinas barren la carta con su luz; en la punta, el balón brilla entre los
+// flashes de la grada.
+const FLOODS = [
+  { x: 27, y: 32, side: -1, phase: 0 },
+  { x: 173, y: 32, side: 1, phase: 0.5 },
+];
+const beamPath = (f, tx) => `M${f.x - 3} ${f.y + 3} L${(tx - 26).toFixed(2)} 236 L${(tx + 26).toFixed(2)} 236 L${f.x + 3} ${f.y + 3} Z`;
+const CROWD_FLASHES = [[72, 252, 0.05], [81, 262, 0.38], [126, 255, 0.2], [118, 266, 0.62], [66, 244, 0.78], [134, 246, 0.9], [88, 272, 0.52], [112, 273, 0.3]];
+
+function FootballBall({ cx, cy, r, id }) {
+  const pent = (x, y, rad, rot) => `M${Array.from({ length: 5 }, (_, k) => {
+    const a = rot + (k / 5) * Math.PI * 2 - Math.PI / 2;
+    return `${(x + Math.cos(a) * rad).toFixed(2)} ${(y + Math.sin(a) * rad).toFixed(2)}`;
+  }).join(' L')} Z`;
+  const inner = r * 0.3;
+  return (
+    <G>
+      <Circle cx={cx} cy={cy} r={r} fill={`url(#${id}-ball)`} />
+      <G clipPath={`url(#${id}-ballClip)`}>
+        <Path d={pent(cx, cy, inner, 0)} fill="#0b1a45" />
+        {Array.from({ length: 5 }, (_, k) => {
+          const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
+          const vx = cx + Math.cos(a) * inner; const vy = cy + Math.sin(a) * inner;
+          const ox = cx + Math.cos(a) * r * 0.98; const oy = cy + Math.sin(a) * r * 0.98;
+          const px = cx + Math.cos(a + Math.PI / 5) * r * 0.9; const py = cy + Math.sin(a + Math.PI / 5) * r * 0.9;
+          return (
+            <G key={k}>
+              <Path d={`M${vx.toFixed(2)} ${vy.toFixed(2)} L${(cx + Math.cos(a) * r * 0.66).toFixed(2)} ${(cy + Math.sin(a) * r * 0.66).toFixed(2)}`} stroke="#0b1a45" strokeWidth={0.45} />
+              <Path d={pent(px, py, r * 0.27, a + Math.PI / 5 + Math.PI)} fill="#0b1a45" />
+              <Path d={`M${(cx + Math.cos(a) * r * 0.62).toFixed(2)} ${(cy + Math.sin(a) * r * 0.62).toFixed(2)} L${ox.toFixed(2)} ${oy.toFixed(2)}`} stroke="#0b1a45" strokeWidth={0.35} opacity={0.5} />
+            </G>
+          );
+        })}
+      </G>
+      <Circle cx={cx} cy={cy} r={r} fill="none" stroke="#0b1a45" strokeWidth={0.5} />
+      <Ellipse cx={cx - r * 0.35} cy={cy - r * 0.42} rx={r * 0.32} ry={r * 0.18} fill="#ffffff" opacity={0.7} />
+    </G>
+  );
+}
+
+const semanaFutbol = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="beam" id={`${id}-beam`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#ffffff" stopOpacity="0.5" />
+      <Stop offset="1" stopColor="#bfdbfe" stopOpacity="0" />
+    </LinearGradient>,
+    <RadialGradient key="ball" id={`${id}-ball`} cx="40%" cy="35%" r="70%">
+      <Stop offset="0" stopColor="#ffffff" />
+      <Stop offset="1" stopColor="#c7d6ef" />
+    </RadialGradient>,
+    <RadialGradient key="halo" id={`${id}-halo`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#fde68a" stopOpacity="0.55" />
+      <Stop offset="0.5" stopColor="#bfdbfe" stopOpacity="0.18" />
+      <Stop offset="1" stopColor="#bfdbfe" stopOpacity="0" />
+    </RadialGradient>,
+    <ClipPath key="ballClip" id={`${id}-ballClip`}><Circle cx={100} cy={263.5} r={8.4} /></ClipPath>,
+  ],
+  back: (id, clock) => (
+    <G>
+      {FLOODS.map((f) => {
+        // Barre de un lado a otro y vuelve
+        const a = 100 + f.side * 50; const z = 100 - f.side * 10;
+        const beam = clock
+          ? <AnimatedPath d={clock.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: (f.phase ? [z, a, z, a, z] : [a, z, a, z, a]).map((tx) => beamPath(f, tx)) })} fill={`url(#${id}-beam)`} opacity={0.5} />
+          : <Path d={beamPath(f, 100 + f.side * 20)} fill={`url(#${id}-beam)`} opacity={0.5} />;
+        return (
+          <G key={f.x}>
+            {beam}
+            {/* Torre de focos */}
+            <Rect x={f.x - 6} y={f.y - 3} width={12} height={6} rx={1} fill="#0b1a45" stroke="#bfdbfe" strokeWidth={0.5} />
+            {[0, 1, 2].map((i) => [0, 1].map((j) => (
+              <Circle key={`${i}${j}`} cx={f.x - 3.8 + i * 3.8} cy={f.y - 1.3 + j * 2.6} r={1} fill="#ffffff" />
+            )))}
+          </G>
+        );
+      })}
+    </G>
+  ),
+  over: (id, clock) => (
+    <G>
+      {clock
+        ? <AnimatedCircle cx={100} cy={263.5} r={pulse(clock, 18, 22, 3)} fill={`url(#${id}-halo)`} />
+        : <Circle cx={100} cy={263.5} r={20} fill={`url(#${id}-halo)`} />}
+      {/* Flashes de la grada */}
+      {CROWD_FLASHES.map(([x, y, ph]) => (clock
+        ? <AnimatedPath key={x} d={star4(x, y, 2)} fill="#ffffff" opacity={twinkle(clock, ph, 0, 1, 0.14)} />
+        : <Path key={x} d={star4(x, y, 1.4)} fill="#ffffff" opacity={0.6} />))}
+      <FootballBall cx={100} cy={263.5} r={8.4} id={id} />
+    </G>
+  ),
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finDeAno };
