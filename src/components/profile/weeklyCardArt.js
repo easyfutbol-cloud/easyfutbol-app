@@ -888,4 +888,85 @@ const diaPadre = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, finDeAno };
+// Semana Santa (legendaria): granate y oro. Un arco ojival dorado enmarca la
+// carta y en la punta arde una fila de cirios; en la legendaria las llamas
+// titilan, el resplandor late y suben chispas de luz.
+const CANDLES = [
+  // [x, altura, fase]
+  [86, 10, 0.1],
+  [93, 14, 0.55],
+  [100, 18, 0.3],
+  [107, 14, 0.8],
+  [114, 10, 0.45],
+];
+const CANDLE_G = 274;
+// Llama con la punta en (x, y); lean: -1..1 hacia donde se inclina
+const flamePath = (x, y, lean, tall = 1) => {
+  const h = 6.2 * tall;
+  const tx = x + lean * 1.1;
+  return `M${tx.toFixed(2)} ${(y - h).toFixed(2)} C ${(x + 2.4).toFixed(2)} ${(y - h * 0.45).toFixed(2)} ${(x + 2.2).toFixed(2)} ${y.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} C ${(x - 2.2).toFixed(2)} ${y.toFixed(2)} ${(x - 2.4).toFixed(2)} ${(y - h * 0.45).toFixed(2)} ${tx.toFixed(2)} ${(y - h).toFixed(2)} Z`;
+};
+const EMBERS = Array.from({ length: 9 }, (_, i) => ({ x: 80 + ((i * 13.7) % 40), phase: (i * 0.29) % 1, drift: (i % 2 ? 1 : -1) * (2 + (i % 3)) }));
+
+const semanaSanta = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="wax" id={`${id}-wax`} x1="0" y1="0" x2="1" y2="0">
+      <Stop offset="0" stopColor="#d9c49a" />
+      <Stop offset="0.45" stopColor="#fbf3df" />
+      <Stop offset="1" stopColor="#bfa877" />
+    </LinearGradient>,
+    <LinearGradient key="flame" id={`${id}-flame`} x1="0" y1="1" x2="0" y2="0">
+      <Stop offset="0" stopColor="#ff7a1a" />
+      <Stop offset="0.45" stopColor="#ffd56b" />
+      <Stop offset="1" stopColor="#fff8e0" />
+    </LinearGradient>,
+    <RadialGradient key="halo" id={`${id}-halo`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ffc861" stopOpacity="0.55" />
+      <Stop offset="0.5" stopColor="#ff9a3d" stopOpacity="0.18" />
+      <Stop offset="1" stopColor="#ff9a3d" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  back: () => (
+    <G>
+      {/* Arco ojival, como la nave de una iglesia */}
+      <Path d="M15 246 L15 74 Q 15 30 100 10 Q 185 30 185 74 L185 246" stroke="#f0cf8a" strokeWidth={0.9} fill="none" opacity={0.45} />
+      <Path d="M20 246 L20 76 Q 20 36 100 17 Q 180 36 180 76 L180 246" stroke="#f0cf8a" strokeWidth={0.4} fill="none" opacity={0.35} />
+      <Path d={star4(100, 30, 3.2)} fill="#f0cf8a" opacity={0.7} />
+    </G>
+  ),
+  over: (id, clock) => (
+    <G>
+      {/* Resplandor de las velas */}
+      {clock
+        ? <AnimatedCircle cx={100} cy={256} r={pulse(clock, 24, 28, 3)} fill={`url(#${id}-halo)`} />
+        : <Circle cx={100} cy={256} r={26} fill={`url(#${id}-halo)`} />}
+      {/* Chispas que suben */}
+      {clock && EMBERS.map((e, i) => {
+        const cut = 1 - e.phase;
+        const y = clock.interpolate({ inputRange: [0, cut, Math.min(cut + 0.0001, 1), 1], outputRange: [262 - e.phase * 14, 248, 262, 262 - e.phase * 14] });
+        const op = clock.interpolate({ inputRange: [0, cut * 0.5, cut, Math.min(cut + 0.0001, 1), 1], outputRange: [0.9 - e.phase * 0.8, 0.6, 0, 0.9, 0.9 - e.phase * 0.8] });
+        return <AnimatedCircle key={i} cx={e.x} cy={y} r={0.7} fill="#ffe08a" opacity={op} />;
+      })}
+      {CANDLES.map(([x, h, ph]) => {
+        const top = CANDLE_G - h;
+        return (
+          <G key={x}>
+            {/* Cirio: cera con un goterón y la mecha */}
+            <Path d={`M${x - 2.2} ${CANDLE_G} L${x - 2.2} ${top + 1} Q ${x - 2.2} ${top} ${x - 1.2} ${top} L ${x + 1.2} ${top} Q ${x + 2.2} ${top} ${x + 2.2} ${top + 1} L${x + 2.2} ${CANDLE_G} Z`} fill={`url(#${id}-wax)`} />
+            <Path d={`M${x + 0.6} ${top} L${x + 0.6} ${top + 3.4} Q ${x + 1.3} ${top + 4.6} ${x + 2} ${top + 3.4} L${x + 2} ${top + 0.6}`} fill="#fbf3df" />
+            <Path d={`M${x} ${top} L${x} ${top - 1.2}`} stroke="#2a1a10" strokeWidth={0.5} />
+            {/* Llama */}
+            {clock
+              ? <AnimatedPath d={clock.interpolate({ inputRange: [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1].map((t) => t), outputRange: [0, 1, -0.6, 0.8, -1, 0.4, 0].map((l, k) => flamePath(x, top - 1, ((k + ph * 6) % 2 ? 1 : -1) * Math.abs(l), 0.9 + ((k + ph * 10) % 3) * 0.08)) })} fill={`url(#${id}-flame)`} opacity={twinkle(clock, ph * 0.7, 0.85, 1, 0.3)} />
+              : <Path d={flamePath(x, top - 1, 0.3)} fill={`url(#${id}-flame)`} />}
+          </G>
+        );
+      })}
+    </G>
+  ),
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, finDeAno };
