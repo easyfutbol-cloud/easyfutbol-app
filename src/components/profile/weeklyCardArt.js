@@ -17,8 +17,8 @@
 //   fondo general  todo, siempre con poca opacidad
 import React from 'react';
 import { Platform } from 'react-native';
-import { Circle, ClipPath, Ellipse, G, LinearGradient, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
-import { AnimatedCircle, AnimatedLine, AnimatedPath, pulse, twinkle } from './legendMotion';
+import { Circle, ClipPath, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import { AnimatedCircle, AnimatedLine, AnimatedPath, AnimatedRect, pulse, twinkle } from './legendMotion';
 
 const star4 = (x, y, r, k = 0.28) => `M${x} ${y - r} L${x + r * k} ${y - r * k} L${x + r} ${y} L${x + r * k} ${y + r * k} L${x} ${y + r} L${x - r * k} ${y + r * k} L${x - r} ${y} L${x - r * k} ${y - r * k} Z`;
 
@@ -444,4 +444,113 @@ const portero = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, finDeAno };
+// Carnaval (legendaria): serpentinas que ondean por los bordes, confeti que cae
+// revoloteando y, en la punta, el balón disfrazado con antifaz y pluma.
+const STREAMERS = [
+  // [x, y inicial, tramos, amplitud, color]
+  [17, 34, 6, 9, '#ffd23f'],
+  [183, 40, 6, 9, '#3ee0c8'],
+  [18, 152, 4, 8, '#ff5ab4'],
+  [182, 168, 4, 8, '#ffd23f'],
+];
+// sw: -1..1, cuánto se abre cada curva (para que ondeen)
+const streamerPath = ([x, y, n, amp], sw) => {
+  let d = `M${x} ${y}`;
+  for (let i = 0; i < n; i += 1) {
+    const side = i % 2 ? 1 : -1;
+    const a = amp * side * (1 + sw * side * 0.45);
+    const y0 = y + i * 18;
+    d += ` C ${(x + a).toFixed(2)} ${y0 + 5} ${(x + a).toFixed(2)} ${y0 + 13} ${x} ${y0 + 18}`;
+  }
+  return d;
+};
+
+const CONFETTI_COLORS = ['#ffd23f', '#3ee0c8', '#ff5ab4', '#7c5cff', '#ffffff'];
+const CONFETTI = Array.from({ length: 34 }, (_, i) => ({
+  x: 8 + ((i * 47.3) % 184),
+  phase: (i * 0.383) % 1,
+  w: 3.6 + (i % 3) * 1.1,
+  h: 6.5 + (i % 4) * 1.4,
+  sway: 3 + (i % 5),
+  color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+  rot: (i * 37) % 180,
+}));
+
+function Confetti({ clock }) {
+  return CONFETTI.map((c, i) => {
+    const y0 = c.phase * 310 - 12;
+    if (!clock) {
+      return <Rect key={i} x={c.x} y={y0} width={c.w} height={c.h} fill={c.color} opacity={0.8} rotation={c.rot} originX={c.x} originY={y0} />;
+    }
+    // Cae de arriba abajo una vez por ciclo (empezando en su fase), meciéndose
+    // a los lados y "girando" (la altura se encoge y crece como si diera vueltas).
+    const cut = 1 - c.phase;
+    const y = clock.interpolate({ inputRange: [0, cut, Math.min(cut + 0.0001, 1), 1], outputRange: [y0, 298, -12, y0] });
+    const x = clock.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [c.x, c.x + c.sway, c.x, c.x - c.sway, c.x] });
+    const h = clock.interpolate({ inputRange: [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1], outputRange: [c.h, c.h * 0.25, c.h, c.h * 0.25, c.h, c.h * 0.25, c.h, c.h * 0.25, c.h] });
+    return <AnimatedRect key={i} x={x} y={y} width={c.w} height={h} fill={c.color} opacity={0.85} />;
+  });
+}
+
+const carnaval = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="mask" id={`${id}-mask`} x1="0" y1="0" x2="1" y2="1">
+      <Stop offset="0" stopColor="#fff4bf" />
+      <Stop offset="0.5" stopColor="#f0b72f" />
+      <Stop offset="1" stopColor="#a8700f" />
+    </LinearGradient>,
+    <RadialGradient key="spot" id={`${id}-spot`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ff9ee0" stopOpacity="0.45" />
+      <Stop offset="1" stopColor="#ff9ee0" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  back: (id, clock) => (
+    <G>
+      <Confetti clock={clock} />
+      {STREAMERS.map((st) => {
+        const d = clock ? clock.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, 1, 0, -1, 0].map((sw) => streamerPath(st, sw)) }) : streamerPath(st, 0);
+        const P = clock ? AnimatedPath : Path;
+        return (
+          <G key={`${st[0]}-${st[1]}`}>
+            <P d={d} stroke="#000000" strokeWidth={2.4} fill="none" opacity={0.25} transform="translate(0.8 1)" />
+            <P d={d} stroke={st[4]} strokeWidth={1.8} fill="none" strokeLinecap="round" opacity={0.95} />
+          </G>
+        );
+      })}
+    </G>
+  ),
+  over: (id, clock) => {
+    const cx = 100; const cy = 262; const r = 10;
+    return (
+      <G>
+        <Ellipse cx={cx} cy={cy} rx={26} ry={16} fill={`url(#${id}-spot)`} />
+        {/* El balón */}
+        <Circle cx={cx} cy={cy} r={r} fill="#ffffff" stroke="#12041a" strokeWidth={0.7} />
+        <Path d={`M${cx - 2.6} ${cy + 3.6} L${cx + 2.6} ${cy + 3.6} L${cx + 3.6} ${cy + 7} L${cx} ${cy + 9.4} L${cx - 3.6} ${cy + 7} Z`} fill="#12041a" />
+        <Path d={`M${cx - 2.6} ${cy + 3.6} L${cx - 5} ${cy + 2} M${cx + 2.6} ${cy + 3.6} L${cx + 5} ${cy + 2} M${cx - 3.6} ${cy + 7} L${cx - 7.4} ${cy + 6.4} M${cx + 3.6} ${cy + 7} L${cx + 7.4} ${cy + 6.4}`} stroke="#12041a" strokeWidth={0.55} />
+        <Path d={`M${cx - 9.6} ${cy - 3} L${cx - 7.2} ${cy - 6.6} M${cx + 9.6} ${cy - 3} L${cx + 7.2} ${cy - 6.6} M${cx - 2.6} ${cy - 9.6} L${cx + 2.6} ${cy - 9.6}`} stroke="#12041a" strokeWidth={0.55} />
+        {/* Pluma, saliendo por detrás del antifaz */}
+        <Path d={`M${cx + 9} ${cy - 3} C ${cx + 12} ${cy - 10} ${cx + 16} ${cy - 15} ${cx + 22} ${cy - 17} C ${cx + 20} ${cy - 12} ${cx + 16} ${cy - 6} ${cx + 11} ${cy - 1.5} Z`} fill="#3ee0c8" stroke="#0f7d70" strokeWidth={0.4} />
+        <Path d={`M${cx + 10} ${cy - 2.4} C ${cx + 13} ${cy - 8} ${cx + 17} ${cy - 13} ${cx + 21.4} ${cy - 16.4}`} stroke="#0f7d70" strokeWidth={0.4} fill="none" />
+        <Path d={`M${cx + 9.4} ${cy - 2.6} C ${cx + 14} ${cy - 7} ${cx + 19} ${cy - 9} ${cx + 24} ${cy - 8.6} C ${cx + 20} ${cy - 5.6} ${cx + 15} ${cy - 3} ${cx + 10.6} ${cy - 1.4} Z`} fill="#ff5ab4" stroke="#a3216c" strokeWidth={0.4} />
+        {/* Antifaz dorado */}
+        <Path d={`M${cx - 14} ${cy - 3.4} C ${cx - 10} ${cy - 8.6} ${cx - 3} ${cy - 7.6} ${cx} ${cy - 4.4} C ${cx + 3} ${cy - 7.6} ${cx + 10} ${cy - 8.6} ${cx + 14} ${cy - 3.4} C ${cx + 13} ${cy + 2.6} ${cx + 6} ${cy + 3.6} ${cx + 2} ${cy} L${cx} ${cy - 1} L${cx - 2} ${cy} C ${cx - 6} ${cy + 3.6} ${cx - 13} ${cy + 2.6} ${cx - 14} ${cy - 3.4} Z`} fill={`url(#${id}-mask)`} stroke="#6b4508" strokeWidth={0.5} />
+        <Ellipse cx={cx - 6.4} cy={cy - 2.4} rx={3.4} ry={1.9} fill="#12041a" rotation={8} originX={cx - 6.4} originY={cy - 2.4} />
+        <Ellipse cx={cx + 6.4} cy={cy - 2.4} rx={3.4} ry={1.9} fill="#12041a" rotation={-8} originX={cx + 6.4} originY={cy - 2.4} />
+        {/* Brillitos del antifaz */}
+        {[[cx - 11, cy - 4.4], [cx, cy - 2.6], [cx + 11, cy - 4.4]].map(([x, y]) => <Circle key={x} cx={x} cy={y} r={0.7} fill="#ff5ab4" />)}
+        {/* Destellos del antifaz: parpadean en la legendaria */}
+        {[[cx - 10, cy - 9, 2.2, 0.1], [cx + 13.5, cy - 6, 1.6, 0.45], [cx - 15, cy + 1, 1.4, 0.7]].map(([x, y, r, ph]) => (
+          clock
+            ? <AnimatedPath key={x} d={star4(x, y, r)} fill="#ffffff" opacity={twinkle(clock, ph, 0.1, 1, 0.24)} />
+            : <Path key={x} d={star4(x, y, r)} fill="#ffffff" opacity={x === cx - 10 ? 1 : 0} />
+        ))}
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, finDeAno };
