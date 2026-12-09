@@ -1936,4 +1936,57 @@ const sanJuan = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, finDeAno };
+// Mundial femenino (Brasil 2027): verde y amarillo de la sede. En la punta, un
+// balón-mundo con meridianos sobre una bufanda de aficionada a rayas.
+const mundialFemenino = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <RadialGradient key="globe" id={`${id}-globe`} cx="38%" cy="32%" r="72%">
+      <Stop offset="0" stopColor="#ffffff" />
+      <Stop offset="1" stopColor="#cfe3f5" />
+    </RadialGradient>,
+    <RadialGradient key="glow" id={`${id}-glow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#fde047" stopOpacity="0.45" />
+      <Stop offset="1" stopColor="#fde047" stopOpacity="0" />
+    </RadialGradient>,
+    <ClipPath key="gclip" id={`${id}-gclip`}><Circle cx={100} cy={258.6} r={8.2} /></ClipPath>,
+  ],
+  over: (id) => {
+    const cx = 100; const cy = 258.6; const r = 8.2;
+    // Bufanda: franja curva bajo el balón con rayas verdes y amarillas
+    const top = (x) => 266.2 + ((x - 100) / 24) ** 2 * 3.4;
+    const seg = 8;
+    const stripes = Array.from({ length: seg }, (_, i) => {
+      const x0 = 76 + i * 6; const x1 = x0 + 6;
+      return <Path key={i} d={`M${x0} ${top(x0).toFixed(2)} L${x1} ${top(x1).toFixed(2)} L${x1} ${(top(x1) + 4).toFixed(2)} L${x0} ${(top(x0) + 4).toFixed(2)} Z`} fill={i % 2 ? '#facc15' : '#16a34a'} />;
+    });
+    const fringe = (x, y) => [0, 1.1, 2.2, 3.3].map((k) => <Path key={k} d={`M${x + k} ${y} L${x + k} ${y + 2.2}`} stroke="#facc15" strokeWidth={0.5} strokeLinecap="round" />);
+    return (
+      <G>
+        <Ellipse cx={100} cy={262} rx={30} ry={16} fill={`url(#${id}-glow)`} />
+        {/* Balón-mundo */}
+        <Circle cx={cx} cy={cy} r={r} fill={`url(#${id}-globe)`} />
+        <G clipPath={`url(#${id}-gclip)`} stroke="#1d4ed8" strokeWidth={0.45} fill="none" opacity={0.75}>
+          <Ellipse cx={cx} cy={cy} rx={r * 0.38} ry={r} />
+          <Ellipse cx={cx} cy={cy} rx={r * 0.78} ry={r} />
+          <Path d={`M${cx} ${cy - r} L${cx} ${cy + r}`} />
+          <Path d={`M${cx - r} ${cy} L${cx + r} ${cy}`} />
+          <Path d={`M${cx - r} ${cy - r * 0.5} Q ${cx} ${cy - r * 0.62} ${cx + r} ${cy - r * 0.5} M${cx - r} ${cy + r * 0.5} Q ${cx} ${cy + r * 0.38} ${cx + r} ${cy + r * 0.5}`} />
+        </G>
+        <Path d={`M${cx - 1.9} ${cy - 1.6} L${cx + 1.9} ${cy - 1.6} L${cx + 2.8} ${cy + 1.1} L${cx} ${cy + 3} L${cx - 2.8} ${cy + 1.1} Z`} fill="#15803d" />
+        <Circle cx={cx} cy={cy} r={r} fill="none" stroke="#0a3d1d" strokeWidth={0.5} />
+        <Ellipse cx={cx - 3} cy={cy - 4} rx={2.2} ry={1.2} fill="#ffffff" opacity={0.8} />
+        {/* Bufanda con flecos */}
+        {stripes}
+        <Path d={`M76 ${top(76).toFixed(2)} ${Array.from({ length: 17 }, (_, k) => { const x = 76 + k * 3; return `L${x} ${top(x).toFixed(2)}`; }).join(' ')}`} stroke="#0a3d1d" strokeWidth={0.3} fill="none" opacity={0.5} />
+        {fringe(76.2, top(76) + 4)}
+        {fringe(120.4, top(124) + 4)}
+        {[[82, 251, 1.5], [118, 250.5, 1.3], [124, 259, 1]].map(([x, y, rr]) => <Path key={x} d={star4(x, y, rr)} fill="#fef9c3" />)}
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, mundialFemenino, finDeAno };
