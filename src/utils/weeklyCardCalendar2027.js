@@ -44,7 +44,7 @@ const WEEKS = [
     asturias: t('Día del Libro', 'DÍA DEL LIBRO', 'event', ['#1e2f5c', '#0f1833', '#050914'], ['#fbeccb', '#c9a25a', '#f0d9a8', '#6b5326'], '#f0d9a8', 'none', [], 'book-open-variant', { art: 'diaLibro' }),
   }],
   [17, '26 abr–2 may', t('Día de la Madre', 'DÍA DE LA MADRE', 'event', ['#be3a7a', '#5e1739', '#1c0611'], ['#ffe0ef', '#f472b6', '#ffc2de', '#831843'], '#ffb3d6', 'petals', ['#ffc2de', '#ffffff'], 'flower-tulip', { art: 'diaMadre' })],
-  [18, '3–9 may', t('Semana del MVP', 'SEMANA DEL MVP', 'theme', ['#a16207', '#4d2e03', '#160d01'], GOLD, '#fde68a', 'stars', ['#fde68a'], 'star-circle')],
+  [18, '3–9 may', t('Semana del MVP', 'SEMANA DEL MVP', 'theme', ['#a16207', '#4d2e03', '#160d01'], GOLD, '#fde68a', 'stars', ['#fde68a'], 'star-circle', { art: 'semanaMvp' })],
   [19, '10–16 may', null, {
     valladolid: t('San Pedro Regalado', 'SAN PEDRO REGALADO', 'event', ['#7a1027', '#3a0712', '#110205'], GOLD, '#f7d58a', 'fireworks', ['#f7d58a', '#ff9a3d'], 'church'),
     asturias: t('Primavera en Asturias', 'PRIMAVERA', 'theme', ['#2f7d4a', '#163d24', '#06140b'], ['#e3ffe9', '#4fbf75', '#c2f2d1', '#1f5c35'], '#a6ecbd', 'petals', ['#fff4a3', '#ffffff'], 'flower'),

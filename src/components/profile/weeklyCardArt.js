@@ -1299,4 +1299,61 @@ const diaMadre = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, finDeAno };
+// Semana del MVP: en la punta, una copa dorada con una estrella grabada,
+// entre dos ramas de laurel, con destellos.
+const laurel = (side) => {
+  // Rama curva desde abajo hacia arriba, hojas alternas
+  const leaves = [];
+  for (let i = 0; i < 6; i += 1) {
+    const t = i / 5;
+        const x = 100 + side * (16.5 + t * 3);
+    const y = 274 - t * 20;
+    const rot = (side > 0 ? -25 - t * 30 : 205 + t * 30);
+    leaves.push(<Ellipse key={i} cx={x + side * 1.2} cy={y} rx={2.6} ry={1.05} fill="#d9a520" transform={`rotate(${rot} ${x + side * 1.2} ${y})`} />);
+    leaves.push(<Ellipse key={`i${i}`} cx={x - side * 1.4} cy={y - 0.8} rx={2.3} ry={0.95} fill="#b8861b" transform={`rotate(${-rot} ${x - side * 1.4} ${y - 0.8})`} />);
+  }
+  return leaves;
+};
+
+const semanaMvp = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="cup" id={`${id}-cup`} x1="0" y1="0" x2="1" y2="0">
+      <Stop offset="0" stopColor="#b8861b" />
+      <Stop offset="0.35" stopColor="#fff1b8" />
+      <Stop offset="0.6" stopColor="#f2c14e" />
+      <Stop offset="1" stopColor="#9a6a10" />
+    </LinearGradient>,
+    <RadialGradient key="glow" id={`${id}-glow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#fde68a" stopOpacity="0.5" />
+      <Stop offset="1" stopColor="#fde68a" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  over: (id) => (
+    <G>
+      <Ellipse cx={100} cy={263} rx={28} ry={17} fill={`url(#${id}-glow)`} />
+      {laurel(-1)}
+      {laurel(1)}
+      <G fill={`url(#${id}-cup)`} stroke="#6b4208" strokeWidth={0.4} strokeLinejoin="round">
+        {/* Asas */}
+        <Path d="M91.4 253.4 C 86 253.4 86.2 260.4 92.6 261.4" fill="none" stroke="#d9a520" strokeWidth={1.3} />
+        <Path d="M108.6 253.4 C 114 253.4 113.8 260.4 107.4 261.4" fill="none" stroke="#d9a520" strokeWidth={1.3} />
+        {/* Copa */}
+        <Path d="M90.6 251.6 L 109.4 251.6 C 109.4 259 106 263.6 100 264 C 94 263.6 90.6 259 90.6 251.6 Z" />
+        {/* Tallo y peana */}
+        <Path d="M98.6 264 L 101.4 264 L 101 268.2 L 99 268.2 Z" />
+        <Path d="M96.2 268.2 L 103.8 268.2 L 104.4 270 L 95.6 270 Z" />
+        <Path d="M94 270 L 106 270 L 106 273.4 L 94 273.4 Z" />
+      </G>
+      <Path d="M90.6 251.6 L 109.4 251.6" stroke="#fff1b8" strokeWidth={0.6} />
+      {/* Estrella grabada */}
+      <Path d="M100 254 L101.06 256.54 L103.8 256.76 L101.72 258.56 L102.35 261.24 L100 259.8 L97.65 261.24 L98.28 258.56 L96.2 256.76 L98.94 256.54 Z" fill="#7a4d08" />
+      <Path d="M96.4 271.7 L 103.6 271.7" stroke="#7a4d08" strokeWidth={0.5} />
+      {[[84, 252, 1.5], [117, 251.5, 1.3], [123, 266, 1.1]].map(([x, y, r]) => <Path key={x} d={star4(x, y, r)} fill="#fffbe6" />)}
+    </G>
+  ),
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, finDeAno };
