@@ -45,11 +45,11 @@ const WEEKS = [
   }],
   [17, '26 abr–2 may', t('Día de la Madre', 'DÍA DE LA MADRE', 'event', ['#be3a7a', '#5e1739', '#1c0611'], ['#ffe0ef', '#f472b6', '#ffc2de', '#831843'], '#ffb3d6', 'petals', ['#ffc2de', '#ffffff'], 'flower-tulip', { art: 'diaMadre' })],
   [18, '3–9 may', t('Semana del MVP', 'SEMANA DEL MVP', 'theme', ['#a16207', '#4d2e03', '#160d01'], GOLD, '#fde68a', 'stars', ['#fde68a'], 'star-circle', { art: 'semanaMvp' })],
-  [19, '10–16 may', null, {
+  [19, '10–16 may', t('Aniversario EasyFutbol', 'ANIVERSARIO · 2 AÑOS', 'legendary', ['#262626', '#0f0f0f', '#030303'], GOLD, '#ff9a3d', 'none', [], 'cake-variant', { art: 'aniversario' })],
+  [20, '17–23 may', null, {
     valladolid: t('San Pedro Regalado', 'SAN PEDRO REGALADO', 'event', ['#7a1027', '#3a0712', '#110205'], GOLD, '#f7d58a', 'fireworks', ['#f7d58a', '#ff9a3d'], 'church', { art: 'sanPedroRegalado' }),
-    asturias: t('Semana de la sidra', 'SEMANA DE LA SIDRA', 'theme', ['#5f7a14', '#2c3a08', '#0c1102'], ['#f3ffc4', '#a3c72d', '#e1f59a', '#4d6310'], '#e1f59a', 'none', [], 'glass-mug-variant', { art: 'sidra' }),
+    asturias: t('Última jornada', 'ÚLTIMA JORNADA', 'event', ['#2e2e33', '#151518', '#050506'], SILVER, '#e4e4e7', 'pitch', ['#e4e4e7'], 'flag-checkered', { art: 'ultimaJornada' }),
   }],
-  [20, '17–23 may', t('Última jornada', 'ÚLTIMA JORNADA', 'event', ['#2e2e33', '#151518', '#050506'], SILVER, '#e4e4e7', 'pitch', ['#e4e4e7'], 'flag-checkered', { art: 'ultimaJornada' })],
   [21, '24–30 may', t('Semana del fútbol', 'SEMANA DEL FÚTBOL', 'legendary', ['#1e3a8a', '#0b1a45', '#030714'], GOLD, '#fde68a', 'stars', ['#ffffff', '#bfdbfe'], 'soccer', { art: 'semanaFutbol' })],
   [22, '31 may–6 jun', t('Fin de curso', 'FIN DE CURSO', 'theme', ['#e2580f', '#7c2d12', '#1c0a03'], ['#ffedd5', '#fb923c', '#fed7aa', '#9a3412'], '#fde047', 'confetti', ['#fde047', '#ffffff', '#7dd3fc'], 'school', { art: 'finCurso' })],
   [23, '7–13 jun', t('Noches de fútbol', 'NOCHES DE FÚTBOL', 'theme', ['#1e293b', '#0b1220', '#020409'], ['#e2e8f0', '#64748b', '#cbd5e1', '#334155'], '#cbd5e1', 'spotlights', ['#ffffff'], 'stadium-variant')],
@@ -57,7 +57,10 @@ const WEEKS = [
   [25, '21–27 jun', t('San Juan', 'SAN JUAN', 'event', ['#b91c1c', '#5a0b0b', '#160202'], ['#ffe0b0', '#f97316', '#ffc27a', '#9a3412'], '#fdba74', 'flames', ['#ffb347', '#ff5a00'], 'fire')],
   [26, '28 jun–4 jul', t('Mundial femenino', 'MUNDIAL FEMENINO', 'event', ['#15803d', '#0a3d1d', '#021208'], ['#fef9c3', '#facc15', '#fef08a', '#854d0e'], '#fde047', 'pitch', ['#fde047'], 'earth')],
   [27, '5–11 jul', t('Verano · piscina', 'VERANO', 'theme', ['#0891b2', '#064a5c', '#021a21'], ['#d5fbff', '#22d3ee', '#a5f3fc', '#155e75'], '#a5f3fc', 'waves', ['#a5f3fc', '#ffffff'], 'pool')],
-  [28, '12–18 jul', t('Verano · chiringuito', 'VERANO', 'theme', ['#d97706', '#6b3a03', '#1c0f01'], ['#fff4cc', '#fbbf24', '#fde68a', '#92400e'], '#fde68a', 'sun', ['#fde68a'], 'palm-tree')],
+  [28, '12–18 jul', null, {
+    valladolid: t('Verano · chiringuito', 'VERANO', 'theme', ['#d97706', '#6b3a03', '#1c0f01'], ['#fff4cc', '#fbbf24', '#fde68a', '#92400e'], '#fde68a', 'sun', ['#fde68a'], 'palm-tree'),
+    asturias: t('Semana de la sidra', 'SEMANA DE LA SIDRA', 'theme', ['#5f7a14', '#2c3a08', '#0c1102'], ['#f3ffc4', '#a3c72d', '#e1f59a', '#4d6310'], '#e1f59a', 'none', [], 'glass-mug-variant', { art: 'sidra' }),
+  }],
   [29, '19–25 jul', t('Final del Mundial femenino', 'FINAL DEL MUNDIAL', 'event', ['#854d0e', '#3f2406', '#120a01'], GOLD, '#fde68a', 'rays', ['#fde68a'], 'trophy-variant')],
   [30, '26 jul–1 ago', t('Noches de agosto', 'NOCHES DE AGOSTO', 'theme', ['#6b21a8', '#2e0d4a', '#0c0316'], ['#f5d0fe', '#c026d3', '#f0abfc', '#701a75'], '#f0abfc', 'stars', ['#f0abfc', '#ffffff'], 'weather-sunset')],
   [31, '2–8 ago', t('Fútbol a la fresca', 'FÚTBOL A LA FRESCA', 'theme', ['#1e3a5f', '#0c1a2e', '#03080f'], ['#e0ecff', '#6b8fbf', '#c2d6f2', '#2c4466'], '#bcd4f5', 'moon', ['#fff4bf', '#ffffff'], 'weather-night')],

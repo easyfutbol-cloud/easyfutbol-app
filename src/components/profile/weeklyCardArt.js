@@ -476,8 +476,9 @@ const CONFETTI = Array.from({ length: 34 }, (_, i) => ({
   rot: (i * 37) % 180,
 }));
 
-function Confetti({ clock }) {
-  return CONFETTI.map((c, i) => {
+function Confetti({ clock, colors }) {
+  return CONFETTI.map((c0, i) => {
+    const c = colors ? { ...c0, color: colors[i % colors.length] } : c0;
     const y0 = c.phase * 310 - 12;
     if (!clock) {
       return <Rect key={i} x={c.x} y={y0} width={c.w} height={c.h} fill={c.color} opacity={0.8} rotation={c.rot} originX={c.x} originY={y0} />;
@@ -1695,4 +1696,77 @@ const finCurso = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, finDeAno };
+// Aniversario EasyFutbol (legendaria, 2 años): negro y oro con el naranja de
+// la marca. Un gran "2" de fondo, confeti naranja, blanco y dorado cayendo y,
+// en la punta, la tarta de dos pisos con un balón y dos velas encendidas.
+const ANNIV_CONFETTI = ['#ff5a00', '#ffffff', '#ffd56b', '#ff9a3d'];
+const ANNIV_CANDLES = [[96, 0.15], [104, 0.6]];
+
+const aniversario = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <RadialGradient key="brand" id={`${id}-brand`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ff5a00" stopOpacity="0.38" />
+      <Stop offset="1" stopColor="#ff5a00" stopOpacity="0" />
+    </RadialGradient>,
+    <LinearGradient key="two" id={`${id}-two`} x1="0" y1="0" x2="1" y2="1">
+      <Stop offset="0" stopColor="#ffd56b" stopOpacity="0.2" />
+      <Stop offset="1" stopColor="#ff5a00" stopOpacity="0.1" />
+    </LinearGradient>,
+    <LinearGradient key="sponge" id={`${id}-sponge`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#fff3e0" />
+      <Stop offset="1" stopColor="#e8c9a0" />
+    </LinearGradient>,
+    <LinearGradient key="flame" id={`${id}-flame`} x1="0" y1="1" x2="0" y2="0">
+      <Stop offset="0" stopColor="#ff5a00" />
+      <Stop offset="0.45" stopColor="#ffd56b" />
+      <Stop offset="1" stopColor="#fff8e0" />
+    </LinearGradient>,
+    <RadialGradient key="halo" id={`${id}-halo`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ffb36b" stopOpacity="0.5" />
+      <Stop offset="1" stopColor="#ff5a00" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  back: (id, clock) => (
+    <G>
+      <Circle cx={100} cy={150} r={120} fill={`url(#${id}-brand)`} />
+      {/* El gran 2 de los dos años */}
+      <SvgText x={100} y={232} textAnchor="middle" fontWeight="900" fontSize={230} fill={`url(#${id}-two)`}>2</SvgText>
+      <Confetti clock={clock} colors={ANNIV_CONFETTI} />
+    </G>
+  ),
+  over: (id, clock) => {
+    const g = 274;
+    return (
+      <G>
+        {clock
+          ? <AnimatedCircle cx={100} cy={258} r={pulse(clock, 22, 26, 3)} fill={`url(#${id}-halo)`} />
+          : <Circle cx={100} cy={258} r={24} fill={`url(#${id}-halo)`} />}
+        {/* Tarta: piso de abajo y piso de arriba, con glaseado naranja que gotea */}
+        <Path d={`M86 ${g} L86 266 L114 266 L114 ${g} Z`} fill={`url(#${id}-sponge)`} />
+        <Path d="M85.4 266.6 L 114.6 266.6 L 114.6 265 Q 114.6 264 113.6 264 L 86.4 264 Q 85.4 264 85.4 265 Z M88 266.6 Q 89 269.4 90 266.6 M95 266.6 Q 96 270 97 266.6 M104 266.6 Q 105 269 106 266.6 M110 266.6 Q 111 269.8 112 266.6" fill="#ff5a00" />
+        <Path d={`M91 264 L91 258.6 L109 258.6 L109 264 Z`} fill={`url(#${id}-sponge)`} />
+        <Path d="M90.4 259.6 L 109.6 259.6 L 109.6 258.4 Q 109.6 257.4 108.6 257.4 L 91.4 257.4 Q 90.4 257.4 90.4 258.4 Z M93 259.6 Q 94 262 95 259.6 M101 259.6 Q 102 262.4 103 259.6" fill="#ff5a00" />
+        <Path d={`M84 ${g} L116 ${g} L116 ${g + 1} L84 ${g + 1} Z`} fill="#d4a52c" />
+        {/* Balón en el frente de la tarta */}
+        <Circle cx={100} cy={270.2} r={2.4} fill="#ffffff" stroke="#0f0f0f" strokeWidth={0.45} />
+        <Path d="M99.1 269.4 L100.9 269.4 L101.3 270.6 L100 271.4 L98.7 270.6 Z" fill="#0f0f0f" />
+        {/* Dos velas */}
+        {ANNIV_CANDLES.map(([x, ph]) => (
+          <G key={x}>
+            <Path d={`M${x - 0.9} 257.4 L${x - 0.9} 252.2 L${x + 0.9} 252.2 L${x + 0.9} 257.4 Z`} fill="#ffffff" />
+            <Path d={`M${x - 0.9} 253.6 L${x + 0.9} 252.8 M${x - 0.9} 255.4 L${x + 0.9} 254.6 M${x - 0.9} 257.2 L${x + 0.9} 256.4`} stroke="#ff5a00" strokeWidth={0.5} />
+            <Path d={`M${x} 252.2 L${x} 251.4`} stroke="#2a1a10" strokeWidth={0.4} />
+            {clock
+              ? <AnimatedPath d={clock.interpolate({ inputRange: [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1], outputRange: [0, 1, -0.6, 0.8, -1, 0.4, 0].map((l, k) => flamePath(x, 251.4, ((k + ph * 6) % 2 ? 1 : -1) * Math.abs(l) * 0.6, 0.62 + ((k + ph * 10) % 3) * 0.05)) })} fill={`url(#${id}-flame)`} opacity={twinkle(clock, ph * 0.7, 0.85, 1, 0.3)} />
+              : <Path d={flamePath(x, 251.4, 0.2, 0.62)} fill={`url(#${id}-flame)`} />}
+          </G>
+        ))}
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, finDeAno };
