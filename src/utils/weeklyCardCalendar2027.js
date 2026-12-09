@@ -49,7 +49,7 @@ const WEEKS = [
     valladolid: t('San Pedro Regalado', 'SAN PEDRO REGALADO', 'event', ['#7a1027', '#3a0712', '#110205'], GOLD, '#f7d58a', 'fireworks', ['#f7d58a', '#ff9a3d'], 'church', { art: 'sanPedroRegalado' }),
     asturias: t('Semana de la sidra', 'SEMANA DE LA SIDRA', 'theme', ['#5f7a14', '#2c3a08', '#0c1102'], ['#f3ffc4', '#a3c72d', '#e1f59a', '#4d6310'], '#e1f59a', 'none', [], 'glass-mug-variant', { art: 'sidra' }),
   }],
-  [20, '17–23 may', t('Última jornada', 'ÚLTIMA JORNADA', 'event', ['#3f3f46', '#1c1c20', '#08080a'], SILVER, '#e4e4e7', 'pitch', ['#e4e4e7'], 'calendar-check')],
+  [20, '17–23 may', t('Última jornada', 'ÚLTIMA JORNADA', 'event', ['#2e2e33', '#151518', '#050506'], SILVER, '#e4e4e7', 'pitch', ['#e4e4e7'], 'flag-checkered', { art: 'ultimaJornada' })],
   [21, '24–30 may', t('Semana del fútbol', 'SEMANA DEL FÚTBOL', 'legendary', ['#1e3a8a', '#0b1a45', '#030714'], ['#ffffff', '#60a5fa', '#c7e1ff', '#1e40af'], '#bfdbfe', 'stars', ['#ffffff', '#bfdbfe'], 'trophy')],
   [22, '31 may–6 jun', t('Fin de curso', 'FIN DE CURSO', 'theme', ['#ca8a04', '#5c3d02', '#171001'], ['#fff7cc', '#eab308', '#fde68a', '#713f12'], '#fde047', 'confetti', ['#fde047', '#ffffff', '#fb923c'], 'school')],
   [23, '7–13 jun', t('Noches de fútbol', 'NOCHES DE FÚTBOL', 'theme', ['#1e293b', '#0b1220', '#020409'], ['#e2e8f0', '#64748b', '#cbd5e1', '#334155'], '#cbd5e1', 'spotlights', ['#ffffff'], 'stadium-variant')],

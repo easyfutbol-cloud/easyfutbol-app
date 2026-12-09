@@ -1488,4 +1488,67 @@ const sidra = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, finDeAno };
+// Última jornada: negro y plata; en la punta, la bandera a cuadros de meta
+// ondeando en su mástil, con el balón al pie.
+const FLAG = { x: 91, top: 249.6, w: 22, h: 12, cols: 6, rows: 4 };
+const flagWave = (x) => Math.sin(((x - FLAG.x) / FLAG.w) * Math.PI * 1.6) * 1.6 * ((x - FLAG.x) / FLAG.w + 0.15);
+
+const ultimaJornada = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="pole" id={`${id}-pole`} x1="0" y1="0" x2="1" y2="0">
+      <Stop offset="0" stopColor="#71717a" />
+      <Stop offset="0.5" stopColor="#ffffff" />
+      <Stop offset="1" stopColor="#52525b" />
+    </LinearGradient>,
+    <RadialGradient key="glow" id={`${id}-glow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#e4e4e7" stopOpacity="0.32" />
+      <Stop offset="1" stopColor="#e4e4e7" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  over: (id) => {
+    const g = 274;
+    const cw = FLAG.w / FLAG.cols; const ch = FLAG.h / FLAG.rows;
+    const end = FLAG.x + FLAG.w;
+    const cells = [];
+    for (let i = 0; i < FLAG.cols; i += 1) {
+      for (let j = 0; j < FLAG.rows; j += 1) {
+        const x0 = FLAG.x + i * cw; const x1 = x0 + cw;
+        const y = (x, k) => FLAG.top + k * ch + flagWave(x);
+        if ((i + j) % 2) continue; // las negras las pone la tela de fondo
+        cells.push(
+          <Path
+            key={`${i}-${j}`}
+            d={`M${x0.toFixed(2)} ${y(x0, j).toFixed(2)} L${x1.toFixed(2)} ${y(x1, j).toFixed(2)} L${x1.toFixed(2)} ${y(x1, j + 1).toFixed(2)} L${x0.toFixed(2)} ${y(x0, j + 1).toFixed(2)} Z`}
+            fill="#f4f4f5"
+          />,
+        );
+      }
+    }
+    // Sombra suave de los pliegues
+    const shade = Array.from({ length: 3 }, (_, k) => {
+      const x = FLAG.x + FLAG.w * (0.3 + k * 0.3);
+      return <Path key={k} d={`M${x} ${FLAG.top + flagWave(x)} L${x} ${FLAG.top + FLAG.h + flagWave(x)}`} stroke="#000000" strokeWidth={2.4} opacity={0.12} />;
+    });
+    return (
+      <G>
+        <Ellipse cx={100} cy={262} rx={28} ry={16} fill={`url(#${id}-glow)`} />
+        {/* Tela negra entera (mismo contorno ondulado) y encima las casillas blancas */}
+        <Path d={`M${FLAG.x} ${FLAG.top + flagWave(FLAG.x)} ${Array.from({ length: 12 }, (_, k) => { const x = FLAG.x + ((k + 1) / 12) * FLAG.w; return `L${x.toFixed(2)} ${(FLAG.top + flagWave(x)).toFixed(2)}`; }).join(' ')} ${Array.from({ length: 13 }, (_, k) => { const x = end - (k / 12) * FLAG.w; return `L${x.toFixed(2)} ${(FLAG.top + FLAG.h + flagWave(x)).toFixed(2)}`; }).join(' ')} Z`} fill="#111113" />
+        {cells}
+        {shade}
+        {/* Mástil */}
+        <Path d={`M${FLAG.x - 0.8} ${FLAG.top - 1} L${FLAG.x + 0.1} ${FLAG.top - 1} L${FLAG.x + 0.1} ${g} L${FLAG.x - 0.8} ${g} Z`} fill={`url(#${id}-pole)`} />
+        <Circle cx={FLAG.x - 0.35} cy={FLAG.top - 1.6} r={1.1} fill="#f4f4f5" />
+        {/* Balón al pie */}
+        <Circle cx={97} cy={g - 2.4} r={2.4} fill="#ffffff" stroke="#08080a" strokeWidth={0.5} />
+        <Path d={`M96.1 ${g - 3.2} L97.9 ${g - 3.2} L98.3 ${g - 2} L97 ${g - 1.2} L95.7 ${g - 2} Z`} fill="#08080a" />
+        <Path d={`M78 ${g + 0.4} L122 ${g + 0.4}`} stroke="#e4e4e7" strokeWidth={0.6} opacity={0.5} />
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, finDeAno };
