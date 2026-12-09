@@ -797,4 +797,46 @@ const regate = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, finDeAno };
+// 8M · Fútbol para todas: arriba, el lazo violeta del 8M; en la punta, la
+// jugadora (el monigote naranja con coleta) conduciendo el balón.
+const ochoM = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <RadialGradient key="glow" id={`${id}-glow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#c4a1ff" stopOpacity="0.5" />
+      <Stop offset="1" stopColor="#c4a1ff" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  back: (id) => (
+    <G>
+      <Circle cx={100} cy={33} r={15} fill={`url(#${id}-glow)`} />
+      {/* Lazo: dos colas que se cruzan bajo el bucle */}
+      <Path d="M94.6 47 L 103.2 33.4 C 106.4 28.4 104.6 21.6 100 21.6 C 95.4 21.6 93.6 28.4 96.8 33.4 L 105.4 47" stroke="#2a0d55" strokeWidth={4.4} fill="none" strokeLinejoin="round" />
+      <Path d="M94.6 47 L 103.2 33.4 C 106.4 28.4 104.6 21.6 100 21.6 C 95.4 21.6 93.6 28.4 96.8 33.4 L 105.4 47" stroke="#b98aff" strokeWidth={3.2} fill="none" strokeLinejoin="round" />
+      <Path d="M97.6 23.8 C 96.4 26 96.6 29 98 31.4" stroke="#ead9ff" strokeWidth={0.8} fill="none" strokeLinecap="round" />
+    </G>
+  ),
+  over: (id) => {
+    const x = 95; const g = 271;
+    const bx = 108; const by = g - 2.4;
+    return (
+      <G>
+        <Ellipse cx={100} cy={g - 6} rx={24} ry={14} fill={`url(#${id}-glow)`} />
+        {/* Coleta, por detrás de la cabeza (misma escala que el monigote) */}
+        <G transform={`translate(${x} ${g}) scale(0.88)`}>
+          <Path d="M2 -23 C -1.4 -24.2 -3.6 -22 -4.6 -19.4 C -3.6 -20.4 -2.2 -20.6 -1.2 -20.2 C -0.6 -21.6 0.6 -22.4 2 -22.2 Z" fill="#ff5a00" />
+          <Circle cx={1.4} cy={-22.6} r={0.9} fill="#ead9ff" />
+        </G>
+        <Runner x={x} y={g} shirt="#ff5a00" shorts="#ff5a00" skin="#ff5a00" socks="#ff5a00" boots="#ff5a00" hair="#ff5a00" />
+        <Circle cx={bx} cy={by} r={2.6} fill="#ffffff" stroke="#0f0420" strokeWidth={0.6} />
+        <Path d={`M${bx - 0.9} ${by - 0.8} L${bx + 0.9} ${by - 0.8} L${bx + 1.3} ${by + 0.5} L${bx} ${by + 1.3} L${bx - 1.3} ${by + 0.5} Z`} fill="#0f0420" />
+        <Path d={`M${x - 16} ${g + 0.4} L${x + 26} ${g + 0.4}`} stroke="#c4a1ff" strokeWidth={0.6} opacity={0.6} />
+        {[[x - 12, g - 14, 1.6], [x + 22, g - 12, 1.3]].map(([sx, sy, r]) => <Path key={sx} d={star4(sx, sy, r)} fill="#ead9ff" />)}
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, finDeAno };
