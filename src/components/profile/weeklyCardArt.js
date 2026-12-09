@@ -1825,4 +1825,52 @@ const nochesFutbol = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, finDeAno };
+// Semana del calor: amarillo de sol de mediodía; en la punta, el balón
+// sudando bajo ondas de calor junto a un termómetro que marca 40 grados.
+const semanaCalor = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <RadialGradient key="heat" id={`${id}-heat`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ff7a1a" stopOpacity="0.55" />
+      <Stop offset="1" stopColor="#ff7a1a" stopOpacity="0" />
+    </RadialGradient>,
+    <LinearGradient key="glass" id={`${id}-glass`} x1="0" y1="0" x2="1" y2="0">
+      <Stop offset="0" stopColor="#e5e7eb" />
+      <Stop offset="0.5" stopColor="#ffffff" />
+      <Stop offset="1" stopColor="#cbd5e1" />
+    </LinearGradient>,
+  ],
+  over: (id) => {
+    const g = 274;
+    const bx = 97; const by = g - 6.4; const r = 6.4;
+    const tx = 115.5;
+    return (
+      <G>
+        <Ellipse cx={100} cy={264} rx={28} ry={15} fill={`url(#${id}-heat)`} />
+        {/* Ondas de calor subiendo */}
+        {[-4.6, 0, 4.6].map((dx) => (
+          <Path key={dx} d={`M${bx + dx} ${by - r - 1.6} c -1.4 -1.2 1.4 -2.4 0 -3.6 c -1.4 -1.2 1.4 -2.4 0 -3.6`} stroke="#fff3c4" strokeWidth={0.7} fill="none" strokeLinecap="round" opacity={0.85} />
+        ))}
+        {/* Balón */}
+        <Circle cx={bx} cy={by} r={r} fill="#ffffff" stroke="#1a0d02" strokeWidth={0.6} />
+        <Path d={`M${bx - 2} ${by - 1.8} L${bx + 2} ${by - 1.8} L${bx + 3} ${by + 1.2} L${bx} ${by + 3.2} L${bx - 3} ${by + 1.2} Z`} fill="#1a0d02" />
+        <Path d={`M${bx - 2} ${by - 1.8} L${bx - 3.2} ${by - 5.2} M${bx + 2} ${by - 1.8} L${bx + 3.2} ${by - 5.2} M${bx + 3} ${by + 1.2} L${bx + 6.2} ${by + 1.8} M${bx - 3} ${by + 1.2} L${bx - 6.2} ${by + 1.8} M${bx} ${by + 3.2} L${bx} ${by + 6.3}`} stroke="#1a0d02" strokeWidth={0.5} />
+        {/* Gotas de sudor */}
+        {[[bx - r - 1.4, by - 2.6, 1], [bx + r + 0.8, by - 4.2, 0.85], [bx - r + 0.2, by + 3.4, 0.7]].map(([x, y, k]) => (
+          <Path key={x} d={`M${x} ${y - 2 * k} Q ${x + 1.3 * k} ${y - 0.2 * k} ${x} ${y + 0.9 * k} Q ${x - 1.3 * k} ${y - 0.2 * k} ${x} ${y - 2 * k} Z`} fill="#7dd3fc" stroke="#e0f2fe" strokeWidth={0.25} />
+        ))}
+        {/* Termómetro a tope */}
+        <Path d={`M${tx - 1.7} ${g - 4.4} L${tx - 1.7} 252.4 Q ${tx - 1.7} 250.6 ${tx} 250.6 Q ${tx + 1.7} 250.6 ${tx + 1.7} 252.4 L${tx + 1.7} ${g - 4.4} Z`} fill={`url(#${id}-glass)`} stroke="#7c2d12" strokeWidth={0.35} />
+        <Circle cx={tx} cy={g - 3} r={3} fill="#dc2626" stroke="#7c2d12" strokeWidth={0.35} />
+        <Path d={`M${tx - 0.75} ${g - 4} L${tx - 0.75} 252.2 L${tx + 0.75} 252.2 L${tx + 0.75} ${g - 4} Z`} fill="#dc2626" />
+        {[255, 258.5, 262, 265.5].map((y) => <Path key={y} d={`M${tx + 1.7} ${y} L${tx + 3} ${y}`} stroke="#7c2d12" strokeWidth={0.35} />)}
+        <SvgText x={tx + 3.4} y={254.2} fontWeight="900" fontSize={3.6} fill="#fff3c4">40°</SvgText>
+        <Path d={`M76 ${g + 0.4} L124 ${g + 0.4}`} stroke="#fff3c4" strokeWidth={0.6} opacity={0.6} />
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, finDeAno };
