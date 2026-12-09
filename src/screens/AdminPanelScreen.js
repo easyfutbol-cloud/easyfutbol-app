@@ -24,6 +24,7 @@ const SECTIONS = [
       { label: 'Organizadores', description: 'Quién gestiona cada partido', icon: 'person-circle-outline', route: 'AdminOrganizers' },
       { label: 'El 8 de la semana', description: 'Candidatos de la votación', icon: 'trophy-outline', route: 'AdminWeeklyLineup' },
       { label: 'Gol y parada de la semana', description: 'Ganadores, EasyPass y aviso', icon: 'ribbon-outline', route: 'AdminWeeklyAwards' },
+      { label: 'Cartas 2027', description: 'Diseños de las cartas semanales según se suben', icon: 'albums-outline', route: 'AdminWeeklyCards' },
     ],
   },
   {
