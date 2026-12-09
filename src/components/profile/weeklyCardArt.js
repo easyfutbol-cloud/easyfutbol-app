@@ -672,4 +672,67 @@ const semanaGol = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, finDeAno };
+// Semana de la asistencia: pizarra táctica en tiza (jugadores en círculos y
+// cruces, flechas de pase) y, en la punta, una bota dando el pase con su
+// trayectoria punteada.
+const CHALK = '#e6fffa';
+const chalkO = (x, y) => <Circle key={`o${x}`} cx={x} cy={y} r={5} stroke={CHALK} strokeWidth={1.1} fill="none" />;
+const chalkX = (x, y) => <Path key={`x${x}`} d={`M${x - 4} ${y - 4} L${x + 4} ${y + 4} M${x + 4} ${y - 4} L${x - 4} ${y + 4}`} stroke={CHALK} strokeWidth={1.1} strokeLinecap="round" />;
+const arrowHead = (x, y, deg, k = 1) => (
+  <Path key={`h${x}-${y}`} d="M0 0 L -4 -2.6 M0 0 L -4 2.6" stroke={CHALK} strokeWidth={1.1} strokeLinecap="round" transform={`translate(${x} ${y}) rotate(${deg}) scale(${k})`} />
+);
+
+const asistencia = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="sock" id={`${id}-sock`} x1="0" y1="1" x2="0" y2="0">
+      <Stop offset="0" stopColor="#ffffff" stopOpacity="1" />
+      <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+    </LinearGradient>,
+  ],
+  back: () => (
+    <G opacity={0.26}>
+      {/* Jugada: círculo pasa a círculo, que la pone al hueco donde llega el otro */}
+      {chalkO(30, 132)}
+      {chalkO(168, 112)}
+      {chalkX(52, 206)}
+      {chalkX(150, 200)}
+      <Path d="M36 128 C 70 100 120 96 161 110" stroke={CHALK} strokeWidth={1.1} strokeDasharray="3 2.4" fill="none" />
+      {arrowHead(161, 110, 18)}
+      <Path d="M166 119 C 160 150 136 166 104 176" stroke={CHALK} strokeWidth={1.1} strokeDasharray="3 2.4" fill="none" />
+      {arrowHead(104, 176, 162)}
+      {/* El desmarque: línea continua ondulada */}
+      <Path d="M30 140 C 34 156 24 168 34 182 C 42 192 70 186 96 178" stroke={CHALK} strokeWidth={1} fill="none" />
+    </G>
+  ),
+  over: (id) => {
+    const x = 88; const g = 272; // punta de la bota sobre el suelo
+    const bx = 106; const by = 267.5; // el balón
+    return (
+      <G>
+        {/* Trayectoria del pase */}
+        <Path d={`M${bx + 5.6} ${by - 2} Q ${bx + 20} ${by - 12} ${bx + 33} ${by - 11}`} stroke={CHALK} strokeWidth={1.1} strokeDasharray="2.4 2" fill="none" strokeLinecap="round" />
+        {arrowHead(bx + 33, by - 11, 4, 0.9)}
+        {/* Media que se desvanece hacia arriba */}
+        <Path d={`M${x - 10} ${g - 10} L${x - 3.4} ${g - 10} L${x - 2.6} ${g - 22} L${x - 9.6} ${g - 22} Z`} fill={`url(#${id}-sock)`} />
+        <Path d={`M${x - 10} ${g - 13.4} L${x - 3.2} ${g - 13.4}`} stroke="#ff5a00" strokeWidth={1.4} />
+        {/* Bota: naranja, con suela, tacos y cordones */}
+        <G transform={`translate(${x} ${g})`}>
+          <Path d="M-11 0 L 10.4 0 C 13 0 13.4 -2.4 11.2 -3.4 C 7.2 -4.8 3 -5.2 0 -6.4 L -3 -10.2 L -10.4 -10.2 C -11.8 -6.4 -11.8 -3 -11 0 Z" fill="#ff5a00" stroke="#4a1500" strokeWidth={0.6} />
+          <Path d="M-11 0 L 10.4 0 C 12 0 12.8 -0.8 12.4 -1.6 L -11.2 -1.6 Z" fill="#ffffff" />
+          <Path d="M-8.4 -4.4 C -3 -3.6 3 -2.6 9 -2.4" stroke="#ffffff" strokeWidth={0.9} fill="none" />
+          <Path d="M-2.4 -8.6 L -0.6 -7.4 M-1 -7.6 L 1 -6.6 M0.6 -6.6 L 2.8 -5.6" stroke="#ffffff" strokeWidth={0.6} strokeLinecap="round" />
+          {[-8, -4, 3, 7.6].map((sx) => <Path key={sx} d={`M${sx - 0.8} 0 L${sx + 0.8} 0 L${sx + 0.6} 1.4 L${sx - 0.6} 1.4 Z`} fill="#e6fffa" />)}
+        </G>
+        {/* El balón saliendo del pie */}
+        <Circle cx={bx} cy={by} r={5} fill="#ffffff" stroke="#021614" strokeWidth={0.6} />
+        <Path d={`M${bx - 1.5} ${by - 1.3} L${bx + 1.5} ${by - 1.3} L${bx + 2.3} ${by + 0.9} L${bx} ${by + 2.4} L${bx - 2.3} ${by + 0.9} Z`} fill="#021614" />
+        <Path d={`M${bx - 1.5} ${by - 1.3} L${bx - 2.3} ${by - 4} M${bx + 1.5} ${by - 1.3} L${bx + 2.3} ${by - 4} M${bx + 2.3} ${by + 0.9} L${bx + 4.8} ${by + 1.6} M${bx - 2.3} ${by + 0.9} L${bx - 4.8} ${by + 1.6} M${bx} ${by + 2.4} L${bx} ${by + 4.9}`} stroke="#021614" strokeWidth={0.45} />
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, finDeAno };
