@@ -26,7 +26,7 @@ const t = (title, label, level, base, rim, accent, motif, motifColors, icon, ext
 const WEEKS = [
   [1, '4–10 ene', t('Reyes', 'REYES', 'legendary', ['#4b2a8a', '#24124d', '#0c0618'], GOLD, '#ffd56b', 'stars', ['#ffe08a', '#ffffff'], 'crown', { art: 'reyes' })],
   [2, '11–17 ene', t('Cuesta de enero', 'CUESTA DE ENERO', 'theme', ['#24507a', '#102740', '#060d16'], ['#e6f2ff', '#7fa6c9', '#cfe3f5', '#3d5a75'], '#a9d2f5', 'snow', ['#ffffff', '#cfe3f5'], 'snowflake', { art: 'cuesta' })],
-  [3, '18–24 ene', t('Blue Monday', 'BLUE MONDAY', 'theme', ['#3a5bd9', '#152a6b', '#070d24'], ['#d6e0ff', '#5b74c9', '#b8c7ff', '#2a3a75'], '#9fb4ff', 'rays', ['#ffd56b'], 'weather-partly-cloudy')],
+  [3, '18–24 ene', t('Blue Monday', 'BLUE MONDAY', 'theme', ['#2d46b9', '#131f5c', '#05081c'], ['#e3e9ff', '#6f82d6', '#c3cefa', '#2a3a85'], '#ffb36b', 'none', [], 'umbrella', { art: 'blueMonday' })],
   [4, '25–31 ene', t('Semana del portero', 'SEMANA DEL PORTERO', 'theme', ['#1f7a3a', '#0d3b1c', '#04140a'], ['#d9ffe6', '#3fae6a', '#b6f0cb', '#1d5c35'], '#8ef0b0', 'net', ['#d9ffe6'], 'hand-back-left')],
   [5, '1–7 feb', t('Carnaval', 'CARNAVAL', 'event', ['#7a1f8a', '#3a0d47', '#12041a'], ['#ffd6f5', '#e04fb3', '#ffb0e6', '#7a1f6a'], '#ff9ee0', 'confetti', ['#ffd23f', '#3ee0c8', '#ff5ab4', '#7c5cff'], 'drama-masks')],
   [6, '8–14 feb', t('San Valentín', 'SAN VALENTÍN', 'event', ['#b0123c', '#5a0820', '#1a0309'], ['#ffd1dc', '#e8436a', '#ffb3c4', '#7a1530'], '#ff9fb5', 'hearts', ['#ff9fb5', '#ffd1dc'], 'heart')],

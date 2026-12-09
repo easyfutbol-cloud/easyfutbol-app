@@ -17,7 +17,7 @@
 //   fondo general  todo, siempre con poca opacidad
 import React from 'react';
 import { Platform } from 'react-native';
-import { Circle, Ellipse, G, LinearGradient, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
+import { Circle, ClipPath, Ellipse, G, LinearGradient, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { AnimatedCircle, AnimatedLine, AnimatedPath, pulse, twinkle } from './legendMotion';
 
 const star4 = (x, y, r, k = 0.28) => `M${x} ${y - r} L${x + r * k} ${y - r * k} L${x + r} ${y} L${x + r * k} ${y + r * k} L${x} ${y + r} L${x - r * k} ${y + r * k} L${x - r} ${y} L${x - r * k} ${y - r * k} Z`;
@@ -307,4 +307,76 @@ const finDeAno = {
   ),
 };
 
-export const WEEKLY_ART = { reyes, cuesta, finDeAno };
+// Blue Monday: llueve en toda la carta, menos debajo del paraguas. En la punta,
+// el monigote naranja se tapa con un paraguas que es medio balón.
+const UMB = { x: 99, g: 275.5 }; // pies del monigote
+const CANOPY = { cx: UMB.x + 2, cy: UMB.g - 20, r: 9.5 };
+const RAIN = Array.from({ length: 70 }, (_, i) => {
+  const x = (i * 37.7) % 200;
+  const y = (i * 61.3) % 290;
+  return [x, y, 5 + ((i * 7) % 5)];
+});
+const underUmbrella = (x, y) => Math.abs(x - CANOPY.cx) < CANOPY.r + 1.5 && y > CANOPY.cy - CANOPY.r - 1;
+
+const blueMonday = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <ClipPath key="canopy" id={`${id}-canopy`}>
+      <Path d={`M${CANOPY.cx - CANOPY.r} ${CANOPY.cy} A ${CANOPY.r} ${CANOPY.r} 0 0 1 ${CANOPY.cx + CANOPY.r} ${CANOPY.cy} Z`} />
+    </ClipPath>,
+    <RadialGradient key="lamp" id={`${id}-lamp`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ffb36b" stopOpacity="0.35" />
+      <Stop offset="1" stopColor="#ffb36b" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  back: () => (
+    <G>
+      {RAIN.filter(([x, y]) => y < 244).map(([x, y, l]) => (
+        <Path key={`${x}-${y}`} d={`M${x} ${y} L${x - l * 0.3} ${y + l}`} stroke="#b9c6ff" strokeWidth={0.7} strokeLinecap="round" opacity={0.35} />
+      ))}
+    </G>
+  ),
+  over: (id) => {
+    const { x, g } = UMB;
+    const { cx, cy, r } = CANOPY;
+    return (
+      <G>
+        {/* Un poco de luz cálida bajo el paraguas */}
+        <Ellipse cx={cx - 1} cy={g - 8} rx={16} ry={14} fill={`url(#${id}-lamp)`} />
+        {/* Lluvia en la punta, que no cae bajo el paraguas */}
+        {RAIN.map(([rx, ry, l], i) => [rx, 248 + (ry % 34), l * 0.8, i]).filter(([rx, ry]) => !underUmbrella(rx, ry) && !underUmbrella(rx - 2, ry + 5)).map(([rx, ry, l, i]) => (
+          <Path key={i} d={`M${rx} ${ry} L${rx - l * 0.3} ${ry + l}`} stroke="#d6e0ff" strokeWidth={0.6} strokeLinecap="round" opacity={0.6} />
+        ))}
+        {/* Ondas de las gotas en el suelo, fuera del paraguas */}
+        {[[82, g + 0.5], [121, g - 0.5], [90, g + 2.5]].map(([ox, oy]) => (
+          <Ellipse key={ox} cx={ox} cy={oy} rx={2.4} ry={0.7} stroke="#d6e0ff" strokeWidth={0.4} fill="none" opacity={0.55} />
+        ))}
+        {/* El monigote naranja */}
+        <G fill="#ff5a00" stroke="#ff5a00" strokeLinecap="round" strokeLinejoin="round">
+          <Path d={`M${x - 1.1} ${g - 6.5} L${x - 1.5} ${g}`} strokeWidth={1.8} fill="none" />
+          <Path d={`M${x + 1.1} ${g - 6.5} L${x + 1.7} ${g}`} strokeWidth={1.8} fill="none" />
+          <Path d={`M${x - 2.4} ${g - 13} L${x + 2.4} ${g - 13} L${x + 2} ${g - 6} L${x - 2} ${g - 6} Z`} strokeWidth={0.6} />
+          <Path d={`M${x - 2.1} ${g - 12.2} L${x - 3.1} ${g - 7.2}`} strokeWidth={1.3} fill="none" />
+          <Path d={`M${x + 2.1} ${g - 12.2} L${cx} ${g - 15.4}`} strokeWidth={1.3} fill="none" />
+          <Circle cx={x} cy={g - 15.8} r={2.2} stroke="none" />
+        </G>
+        {/* Paraguas: mango, varilla y medio balón */}
+        <Path d={`M${cx} ${cy} L${cx} ${g - 14} Q ${cx} ${g - 12.4} ${cx - 1.4} ${g - 12.8}`} stroke="#e8ecff" strokeWidth={0.6} fill="none" strokeLinecap="round" />
+        <G clipPath={`url(#${id}-canopy)`}>
+          <Circle cx={cx} cy={cy} r={r} fill="#ffffff" />
+          <Path d={`M${cx - 2.4} ${cy - 6.4} L${cx + 2.4} ${cy - 6.4} L${cx + 3.6} ${cy - 2.6} L${cx} ${cy - 0.2} L${cx - 3.6} ${cy - 2.6} Z`} fill="#141a33" />
+          <Path d={`M${cx - 9.5} ${cy - 3.6} L${cx - 6.2} ${cy - 4.4} L${cx - 5} ${cy - 0.6} L${cx - 9.5} ${cy + 1} Z`} fill="#141a33" />
+          <Path d={`M${cx + 9.5} ${cy - 3.6} L${cx + 6.2} ${cy - 4.4} L${cx + 5} ${cy - 0.6} L${cx + 9.5} ${cy + 1} Z`} fill="#141a33" />
+          <Path d={`M${cx - 2.4} ${cy - 6.4} L${cx - 4.6} ${cy - 8.6} M${cx + 2.4} ${cy - 6.4} L${cx + 4.6} ${cy - 8.6} M${cx - 3.6} ${cy - 2.6} L${cx - 6.2} ${cy - 4.4} M${cx + 3.6} ${cy - 2.6} L${cx + 6.2} ${cy - 4.4}`} stroke="#141a33" strokeWidth={0.5} />
+        </G>
+        {/* Borde de abajo en ondas, como las varillas de un paraguas */}
+        <Path d={`M${cx - r} ${cy} Q ${cx - r * 0.75} ${cy - 1.6} ${cx - r * 0.5} ${cy} Q ${cx - r * 0.25} ${cy - 1.6} ${cx} ${cy} Q ${cx + r * 0.25} ${cy - 1.6} ${cx + r * 0.5} ${cy} Q ${cx + r * 0.75} ${cy - 1.6} ${cx + r} ${cy}`} fill="#1d2a6b" stroke="#ffffff" strokeWidth={0.5} />
+        <Circle cx={cx} cy={cy - r} r={0.7} fill="#e8ecff" />
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, finDeAno };
