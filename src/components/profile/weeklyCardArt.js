@@ -379,4 +379,69 @@ const blueMonday = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, finDeAno };
+// Semana del portero: la carta es una portería (larguero y postes con la red
+// detrás) y en la punta dos guantes naranjas atrapan el balón.
+// Mano izquierda con guante, vista de frente, centrada en el balón (0, 0):
+// palma a la izquierda del balón, cuatro dedos abiertos hacia arriba y el
+// pulgar hacia el centro, tocando el del otro guante.
+const FINGERS = [
+  [-6.2, -4.6, -5.4, -14.2], // índice
+  [-9.4, -4.4, -10.4, -15], // corazón
+  [-12.4, -3.4, -14.8, -12.6], // anular
+  [-14.2, -0.8, -18.4, -7.8], // meñique
+  [-3.6, -2.6, -1.1, -9.2], // pulgar
+];
+
+function Glove({ flip }) {
+  const fingers = FINGERS.map(([x1, y1, x2, y2]) => `M${x1} ${y1} L${x2} ${y2}`).join(' ');
+  return (
+    <G transform={flip ? 'scale(-1 1)' : undefined}>
+      {/* Contorno oscuro y luego el guante naranja */}
+      <Path d={fingers} stroke="#3d1200" strokeWidth={4.4} strokeLinecap="round" fill="none" />
+      <Ellipse cx={-9} cy={1.5} rx={6.4} ry={7.4} fill="#3d1200" />
+      <Path d="M-15.6 6 L -3 6.6 L -3.6 14.2 L -14.6 13.6 Z" fill="#3d1200" />
+      <Path d={fingers} stroke="#ff5a00" strokeWidth={3.2} strokeLinecap="round" fill="none" />
+      <Ellipse cx={-9} cy={1.5} rx={5.8} ry={6.8} fill="#ff5a00" />
+      {/* Muñequera blanca con su banda */}
+      <Path d="M-15 6.6 L -3.6 7.2 L -4.1 13.6 L -14.2 13 Z" fill="#ff5a00" />
+      <Path d="M-14.8 8.6 L -3.8 9.2 L -3.9 11.2 L -14.6 10.6 Z" fill="#ffffff" />
+      {/* Brillo en los dedos */}
+      <Path d="M-5.9 -7 L -5.5 -12 M-9.7 -7 L -10.1 -12.6 M-12.9 -5.6 L -14.2 -10.4" stroke="#ffb07a" strokeWidth={0.7} strokeLinecap="round" />
+    </G>
+  );
+}
+
+const portero = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  back: () => (
+    <G>
+      {/* Fondo de la portería: la red se va hacia atrás */}
+      <Path d="M30 44 L170 44 L170 214 L30 214 Z" fill="#000000" opacity={0.18} />
+      <Path d="M17 30 L30 44 M183 30 L170 44 M17 240 L30 214 M183 240 L170 214 M30 44 L170 44 M30 44 L30 214 M170 44 L170 214" stroke="#d9ffe6" strokeWidth={0.6} opacity={0.35} />
+      {/* Larguero y postes */}
+      <Path d="M17 248 L17 30 L183 30 L183 248" stroke="#000000" strokeWidth={5} opacity={0.25} fill="none" transform="translate(1.2 1.6)" />
+      <Path d="M17 248 L17 30 L183 30 L183 248" stroke="#ffffff" strokeWidth={4} fill="none" strokeLinejoin="round" />
+      <Path d="M15.6 248 L15.6 28.6 L184.4 28.6 L184.4 248" stroke="#d9ffe6" strokeWidth={0.6} fill="none" opacity={0.8} />
+    </G>
+  ),
+  over: () => {
+    const cx = 100; const cy = 265;
+    return (
+      <G>
+        {/* Líneas de velocidad del balón que llega */}
+        <Path d="M58 250 L72 256 M56 260 L70 263 M142 250 L128 256 M144 260 L130 263" stroke="#d9ffe6" strokeWidth={0.7} strokeLinecap="round" opacity={0.55} />
+        <G transform={`translate(${cx} ${cy}) scale(1.08)`}>
+          <Glove />
+          <Glove flip />
+          <Circle r={7} fill="#ffffff" stroke="#04140a" strokeWidth={0.7} />
+          <Path d="M-2.1 -2.3 L2.1 -2.3 L3.3 1.4 L0 3.7 L-3.3 1.4 Z" fill="#04140a" />
+          <Path d="M-2.1 -2.3 L-3.1 -5.8 M2.1 -2.3 L3.1 -5.8 M3.3 1.4 L6.6 2.1 M0 3.7 L0 6.8 M-3.3 1.4 L-6.6 2.1" stroke="#04140a" strokeWidth={0.55} />
+        </G>
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, finDeAno };

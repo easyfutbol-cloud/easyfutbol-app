@@ -178,6 +178,12 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
   const glowStyle = { textShadowColor: theme.accent, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 };
   const art = theme.art ? WEEKLY_ART[theme.art] : null;
   const footerTop = art?.footerTop ?? 232;
+  // Pie: el tamaño se calcula para que el texto quepa entero también en la
+  // vitrina (adjustsFontSizeToFit falla con letterSpacing y lo cortaba).
+  const footerText = `${legendary && !art?.footerRibbon ? '★ ' : ''}${theme.label}${theme.label.length > 16 || art?.footerRibbon ? '' : ` · ${theme.year}`}${legendary && !art?.footerRibbon ? ' ★' : ''}`;
+  const footerSide = art?.footerRibbon ? 56 : 30;
+  const footerSpacing = theme.label.length > 16 ? 0.8 : 1.4;
+  const footerSize = Math.min(8.5, ((200 - footerSide * 2) / footerText.length - footerSpacing) / 0.74);
   const clock = useLegendClock(legendary && animated);
   const motif = useMemo(() => <Motif kind={theme.motif} colors={theme.motifColors} seed={(theme.week || theme.year) * 7 + (theme.sede ? theme.sede.length : 0)} clock={clock} />, [theme, clock]);
 
@@ -280,8 +286,8 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
       </View>
 
       {/* Pie: tema y año; debajo, el rango que tenía esa semana */}
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.footer, { top: footerTop * u, left: (art?.footerRibbon ? 56 : 30) * u, right: (art?.footerRibbon ? 56 : 30) * u, fontSize: 8.5 * u, letterSpacing: (theme.label.length > 16 ? 0.8 : 1.4) * u, color: theme.accent }]}>
-        {`${legendary && !art?.footerRibbon ? '★ ' : ''}${theme.label}${theme.label.length > 16 || art?.footerRibbon ? '' : ` · ${theme.year}`}${legendary && !art?.footerRibbon ? ' ★' : ''}`}
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.footer, { top: (footerTop + (footerSize < 8.5 ? (8.5 - footerSize) * 0.6 : 0)) * u, left: footerSide * u, right: footerSide * u, fontSize: footerSize * u, letterSpacing: footerSpacing * u, color: theme.accent }]}>
+        {footerText}
       </Text>
       <Text style={[styles.sub, { top: (footerTop + (art?.footerRibbon ? 13.5 : 14)) * u, fontSize: 6.5 * u, letterSpacing: 1.6 * u }]}>
         {`${TIER_NAMES[card.tier] || ''} · ${card.matches_played} PJ${theme.week ? ` · SEM ${theme.week}` : ''}${(art?.footerRibbon || !theme.week) && !art?.yearInArt ? ` · ${theme.year}` : ''}`}
