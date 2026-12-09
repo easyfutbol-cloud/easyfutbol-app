@@ -4,7 +4,13 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import { pool } from '../config/db.js';
 import { requireAuth, requireAdmin } from '../middlewares/auth.js';
-import { groupMatchReviews } from '../services/retentionRules.js';
+import {
+  COUNTED_ORGANIZER_SQL,
+  ORGANIZER_REASONS,
+  SYSTEMATIC_REVIEWERS_SQL,
+  groupMatchReviews,
+  organizerRatingCounts,
+} from '../services/retentionRules.js';
 
 const router = express.Router();
 
@@ -54,7 +60,8 @@ router.get('/me/match-feedback/pending', requireAuth, async (req, res) => {
 
 /**
  * POST /api/matches/:id/feedback
- * body { teams_balance?, organizer_rating?, field_rating?, comment?, dismissed? }
+ * body { teams_balance?, organizer_rating?, organizer_reason?, field_rating?, comment?, dismissed? }
+ * Con 1-2★ al organizador se pide motivo; sin él la nota se guarda pero no cuenta.
  */
 router.post('/matches/:id/feedback', requireAuth, feedbackLimiter, async (req, res) => {
   try {
@@ -66,7 +73,10 @@ router.post('/matches/:id/feedback', requireAuth, feedbackLimiter, async (req, r
     const organizer = rating(req.body?.organizer_rating);
     const field = rating(req.body?.field_rating);
     const comment = String(req.body?.comment || '').trim().slice(0, 500) || null;
-    if ((teams !== null && !TEAMS_VALUES.has(teams)) || organizer === undefined || field === undefined) {
+    const rawReason = req.body?.organizer_reason ?? null;
+    const reason = organizer !== null && organizer !== undefined && organizer <= 2 ? rawReason : null;
+    if ((teams !== null && !TEAMS_VALUES.has(teams)) || organizer === undefined || field === undefined
+      || (reason !== null && !Object.hasOwn(ORGANIZER_REASONS, reason))) {
       return res.status(400).json({ ok: false, msg: 'Valoración inválida' });
     }
     if (!dismissed && teams === null && organizer === null && field === null && !comment) {
@@ -83,11 +93,22 @@ router.post('/matches/:id/feedback', requireAuth, feedbackLimiter, async (req, r
     if (!access) return res.status(403).json({ ok: false, msg: 'Solo pueden valorar quienes jugaron el partido' });
 
     await pool.query(
-      `INSERT INTO match_feedback (match_id, user_id, teams_balance, organizer_rating, field_rating, comment, dismissed)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO match_feedback (match_id, user_id, teams_balance, organizer_rating, organizer_reason, organizer_counts,
+         field_rating, comment, dismissed)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE teams_balance = VALUES(teams_balance), organizer_rating = VALUES(organizer_rating),
+         organizer_reason = VALUES(organizer_reason), organizer_counts = VALUES(organizer_counts),
          field_rating = VALUES(field_rating), comment = VALUES(comment), dismissed = VALUES(dismissed)`,
-      [matchId, req.user.id, dismissed ? null : teams, dismissed ? null : organizer, dismissed ? null : field, dismissed ? null : comment, dismissed ? 1 : 0]
+      [
+        matchId, req.user.id,
+        dismissed ? null : teams,
+        dismissed ? null : organizer,
+        dismissed ? null : reason,
+        dismissed || organizerRatingCounts(organizer, reason, comment) ? 1 : 0,
+        dismissed ? null : field,
+        dismissed ? null : comment,
+        dismissed ? 1 : 0,
+      ]
     );
     return res.json({ ok: true });
   } catch (error) {
@@ -107,16 +128,29 @@ router.get('/admin/match-reviews', requireAuth, requireAdmin, async (req, res) =
     const [rows] = await pool.query(
       `SELECT mf.match_id, m.title AS match_title, m.starts_at, m.city, f.name AS field_name,
               mf.user_id, u.name AS user_name, u.avatar_url,
-              mf.teams_balance, mf.organizer_rating, mf.field_rating, mf.comment, mf.created_at
+              mf.teams_balance, mf.organizer_rating, mf.organizer_reason, mf.organizer_counts,
+              (sr.user_id IS NOT NULL) AS systematic,
+              mf.field_rating, mf.comment, mf.created_at
        FROM match_feedback mf
        JOIN matches m ON m.id = mf.match_id
        JOIN users u ON u.id = mf.user_id
        LEFT JOIN fields f ON f.id = m.field_id
+       LEFT JOIN (${SYSTEMATIC_REVIEWERS_SQL}) sr ON sr.user_id = mf.user_id
        WHERE mf.dismissed = 0 AND m.starts_at >= ?
        ORDER BY m.starts_at DESC, m.id DESC, mf.created_at DESC`,
       [since]
     );
-    return res.json({ ok: true, days, total: rows.length, matches: groupMatchReviews(rows) });
+    const systematic = new Map();
+    for (const row of rows) {
+      if (row.systematic) systematic.set(row.user_id, { user_id: row.user_id, user_name: row.user_name });
+    }
+    return res.json({
+      ok: true,
+      days,
+      total: rows.length,
+      systematic_reviewers: [...systematic.values()],
+      matches: groupMatchReviews(rows.map((row) => ({ ...row, systematic: Boolean(row.systematic) }))),
+    });
   } catch (error) {
     console.error('[GET /admin/match-reviews]', error);
     return res.status(500).json({ ok: false, msg: 'No se pudieron cargar las reseñas' });
@@ -131,12 +165,14 @@ router.get('/admin/retention', requireAuth, requireAdmin, async (req, res) => {
 
     const [[feedback]] = await pool.query(
       `SELECT COUNT(*) AS responses,
-              AVG(organizer_rating) AS organizer_avg,
-              AVG(field_rating) AS field_avg,
-              SUM(teams_balance = 'balanced') AS balanced,
-              SUM(teams_balance = 'so_so') AS so_so,
-              SUM(teams_balance = 'unbalanced') AS unbalanced
-       FROM match_feedback WHERE dismissed = 0 AND created_at >= ?`,
+              AVG(${COUNTED_ORGANIZER_SQL}) AS organizer_avg,
+              AVG(mf.field_rating) AS field_avg,
+              SUM(mf.teams_balance = 'balanced') AS balanced,
+              SUM(mf.teams_balance = 'so_so') AS so_so,
+              SUM(mf.teams_balance = 'unbalanced') AS unbalanced
+       FROM match_feedback mf
+       LEFT JOIN (${SYSTEMATIC_REVIEWERS_SQL}) sr ON sr.user_id = mf.user_id
+       WHERE mf.dismissed = 0 AND mf.created_at >= ?`,
       [since]
     );
     // Jugadores que podían valorar (jugaron en el periodo, ya terminado) para la tasa de respuesta.
@@ -148,9 +184,10 @@ router.get('/admin/retention', requireAuth, requireAdmin, async (req, res) => {
     );
     const [byField] = await pool.query(
       `SELECT COALESCE(f.name, 'Sin campo') AS field_name, COUNT(*) AS responses,
-              AVG(mf.field_rating) AS field_avg, AVG(mf.organizer_rating) AS organizer_avg,
+              AVG(mf.field_rating) AS field_avg, AVG(${COUNTED_ORGANIZER_SQL}) AS organizer_avg,
               SUM(mf.teams_balance = 'unbalanced') AS unbalanced
        FROM match_feedback mf JOIN matches m ON m.id = mf.match_id LEFT JOIN fields f ON f.id = m.field_id
+       LEFT JOIN (${SYSTEMATIC_REVIEWERS_SQL}) sr ON sr.user_id = mf.user_id
        WHERE mf.dismissed = 0 AND mf.created_at >= ?
        GROUP BY f.id, f.name ORDER BY responses DESC`,
       [since]
@@ -167,7 +204,7 @@ router.get('/admin/retention', requireAuth, requireAdmin, async (req, res) => {
     const [returnBySentiment] = await pool.query(
       `SELECT CASE
                 WHEN mf.teams_balance = 'unbalanced' THEN 'Equipos descompensados'
-                WHEN LEAST(COALESCE(mf.organizer_rating, 5), COALESCE(mf.field_rating, 5)) <= 2 THEN 'Organizador o campo ≤ 2★'
+                WHEN LEAST(COALESCE(${COUNTED_ORGANIZER_SQL}, 5), COALESCE(mf.field_rating, 5)) <= 2 THEN 'Organizador o campo ≤ 2★'
                 ELSE 'Buena experiencia'
               END AS bucket,
               COUNT(*) AS players,
@@ -178,6 +215,7 @@ router.get('/admin/retention', requireAuth, requireAdmin, async (req, res) => {
                   AND m2.starts_at <= DATE_ADD(m.starts_at, INTERVAL 14 DAY)
               )) AS returned
        FROM match_feedback mf JOIN matches m ON m.id = mf.match_id
+       LEFT JOIN (${SYSTEMATIC_REVIEWERS_SQL}) sr ON sr.user_id = mf.user_id
        WHERE mf.dismissed = 0 AND m.starts_at >= ? AND m.starts_at <= DATE_SUB(NOW(), INTERVAL 14 DAY)
        GROUP BY bucket`,
       [new Date(since.getTime() - 14 * 24 * 60 * 60 * 1000)]
