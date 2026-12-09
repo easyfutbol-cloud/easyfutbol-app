@@ -969,4 +969,72 @@ const semanaSanta = {
   ),
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, finDeAno };
+// Llega la primavera: en la punta, el balón sobre la hierba con margaritas y
+// un tulipán creciendo alrededor y una mariposa rosa.
+function Daisy({ x, y, r = 1.9 }) {
+  return (
+    <G>
+      {Array.from({ length: 8 }, (_, k) => {
+        const a = (k / 8) * Math.PI * 2;
+        return <Ellipse key={k} cx={x + Math.cos(a) * r} cy={y + Math.sin(a) * r} rx={r * 0.62} ry={r * 0.36} fill="#ffffff" rotation={(a * 180) / Math.PI} originX={x + Math.cos(a) * r} originY={y + Math.sin(a) * r} />;
+      })}
+      <Circle cx={x} cy={y} r={r * 0.55} fill="#fde047" />
+    </G>
+  );
+}
+
+const primavera = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="grass" id={`${id}-grass`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#9be86f" />
+      <Stop offset="1" stopColor="#3f8f3a" />
+    </LinearGradient>,
+    <RadialGradient key="sun" id={`${id}-sun`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#fff4a3" stopOpacity="0.45" />
+      <Stop offset="1" stopColor="#fff4a3" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  over: (id) => {
+    const g = 272;
+    const bx = 100; const by = g - 7.4;
+    // Hierba: briznas en punta a lo largo del suelo
+    let grass = `M66 ${g + 6}`;
+    for (let x = 66, i = 0; x <= 134; x += 2.6, i += 1) {
+      const h = 4 + ((i * 7) % 5);
+      grass += ` L${(x + 1.3).toFixed(1)} ${g - h} L${(x + 2.6).toFixed(1)} ${g}`;
+    }
+    grass += ` L134 ${g + 6} Z`;
+    return (
+      <G>
+        <Ellipse cx={100} cy={g - 10} rx={34} ry={18} fill={`url(#${id}-sun)`} />
+        {/* Tallos */}
+        <Path d={`M84 ${g} L84 ${g - 12} M90 ${g} L90.6 ${g - 8} M113 ${g} L112.4 ${g - 10} M119 ${g} L119 ${g - 14}`} stroke="#4fae3c" strokeWidth={0.7} />
+        <Path d={`M119 ${g - 6} C 121.6 ${g - 8} 122.4 ${g - 10} 122 ${g - 11.6} C 120.6 ${g - 10} 119.6 ${g - 8.6} 119 ${g - 6} Z`} fill="#4fae3c" />
+        {/* Tulipán */}
+        <Path d={`M116.6 ${g - 14} C 116.4 ${g - 18.6} 117.6 ${g - 19} 117.8 ${g - 19.2} L 119 ${g - 17} L 120.2 ${g - 19.2} C 120.4 ${g - 19} 121.6 ${g - 18.6} 121.4 ${g - 14} C 120.6 ${g - 12.8} 117.4 ${g - 12.8} 116.6 ${g - 14} Z`} fill="#ff6fae" stroke="#b8336f" strokeWidth={0.3} />
+        <Daisy x={84} y={g - 13.4} r={2.2} />
+        <Daisy x={90.6} y={g - 9} r={1.6} />
+        <Daisy x={112.4} y={g - 11} r={1.8} />
+        {/* El balón */}
+        <Circle cx={bx} cy={by} r={5.2} fill="#ffffff" stroke="#081707" strokeWidth={0.6} />
+        <Path d={`M${bx - 1.6} ${by - 1.4} L${bx + 1.6} ${by - 1.4} L${bx + 2.4} ${by + 0.9} L${bx} ${by + 2.5} L${bx - 2.4} ${by + 0.9} Z`} fill="#081707" />
+        <Path d={`M${bx - 1.6} ${by - 1.4} L${bx - 2.4} ${by - 4.2} M${bx + 1.6} ${by - 1.4} L${bx + 2.4} ${by - 4.2} M${bx + 2.4} ${by + 0.9} L${bx + 5} ${by + 1.6} M${bx - 2.4} ${by + 0.9} L${bx - 5} ${by + 1.6}`} stroke="#081707" strokeWidth={0.45} />
+        {/* Hierba por delante */}
+        <Path d={grass} fill={`url(#${id}-grass)`} />
+        {/* Mariposa */}
+        <G transform="translate(76 254) rotate(-14)">
+          <Ellipse cx={-2} cy={-1.4} rx={2.2} ry={1.8} fill="#ff9fd0" />
+          <Ellipse cx={2} cy={-1.4} rx={2.2} ry={1.8} fill="#ff9fd0" />
+          <Ellipse cx={-1.6} cy={1.3} rx={1.5} ry={1.2} fill="#ffc6e4" />
+          <Ellipse cx={1.6} cy={1.3} rx={1.5} ry={1.2} fill="#ffc6e4" />
+          <Path d="M0 -2.4 L0 2.4 M0 -2.4 L -1 -4 M0 -2.4 L 1 -4" stroke="#3a1028" strokeWidth={0.5} strokeLinecap="round" />
+        </G>
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, finDeAno };
