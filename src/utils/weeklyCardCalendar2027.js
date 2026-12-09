@@ -51,7 +51,7 @@ const WEEKS = [
   }],
   [20, '17–23 may', t('Última jornada', 'ÚLTIMA JORNADA', 'event', ['#2e2e33', '#151518', '#050506'], SILVER, '#e4e4e7', 'pitch', ['#e4e4e7'], 'flag-checkered', { art: 'ultimaJornada' })],
   [21, '24–30 may', t('Semana del fútbol', 'SEMANA DEL FÚTBOL', 'legendary', ['#1e3a8a', '#0b1a45', '#030714'], GOLD, '#fde68a', 'stars', ['#ffffff', '#bfdbfe'], 'soccer', { art: 'semanaFutbol' })],
-  [22, '31 may–6 jun', t('Fin de curso', 'FIN DE CURSO', 'theme', ['#ca8a04', '#5c3d02', '#171001'], ['#fff7cc', '#eab308', '#fde68a', '#713f12'], '#fde047', 'confetti', ['#fde047', '#ffffff', '#fb923c'], 'school')],
+  [22, '31 may–6 jun', t('Fin de curso', 'FIN DE CURSO', 'theme', ['#e2580f', '#7c2d12', '#1c0a03'], ['#ffedd5', '#fb923c', '#fed7aa', '#9a3412'], '#fde047', 'confetti', ['#fde047', '#ffffff', '#7dd3fc'], 'school', { art: 'finCurso' })],
   [23, '7–13 jun', t('Noches de fútbol', 'NOCHES DE FÚTBOL', 'theme', ['#1e293b', '#0b1220', '#020409'], ['#e2e8f0', '#64748b', '#cbd5e1', '#334155'], '#cbd5e1', 'spotlights', ['#ffffff'], 'stadium-variant')],
   [24, '14–20 jun', t('Semana del calor', 'SEMANA DEL CALOR', 'theme', ['#ea580c', '#7a2604', '#1f0901'], ['#ffe8b0', '#f59e0b', '#ffd27a', '#92400e'], '#fdba74', 'sun', ['#ffd27a'], 'white-balance-sunny')],
   [25, '21–27 jun', t('San Juan', 'SAN JUAN', 'event', ['#b91c1c', '#5a0b0b', '#160202'], ['#ffe0b0', '#f97316', '#ffc27a', '#9a3412'], '#fdba74', 'flames', ['#ffb347', '#ff5a00'], 'fire')],

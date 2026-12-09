@@ -1647,4 +1647,52 @@ const semanaFutbol = {
   ),
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finDeAno };
+// Fin de curso: naranja de atardecer de verano con confeti; en la punta, el
+// birrete lanzado al aire, el diploma con su lazo y el balón, que ya toca.
+const finCurso = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="paper" id={`${id}-paper`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#fffaf0" />
+      <Stop offset="0.5" stopColor="#f5e6c8" />
+      <Stop offset="1" stopColor="#d9c39a" />
+    </LinearGradient>,
+    <RadialGradient key="glow" id={`${id}-glow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#fde047" stopOpacity="0.4" />
+      <Stop offset="1" stopColor="#fde047" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  over: (id) => {
+    const g = 274;
+    return (
+      <G>
+        <Ellipse cx={100} cy={262} rx={30} ry={16} fill={`url(#${id}-glow)`} />
+        {/* Birrete volando, algo girado, con estelas */}
+        <Path d="M86.6 259.8 L 83.4 261.4 M87.6 262.6 L 84.6 264.4" stroke="#fde047" strokeWidth={0.6} strokeLinecap="round" opacity={0.7} />
+        <G transform="rotate(-12 100 256)">
+          <Path d="M93.4 256.6 L 93.4 260.6 Q 100 263.4 106.6 260.6 L 106.6 256.6 Z" fill="#141414" />
+          <Path d="M88 255 L 100 250 L 112 255 L 100 260 Z" fill="#1f1f1f" stroke="#3a3a3a" strokeWidth={0.4} strokeLinejoin="round" />
+          <Circle cx={100} cy={255} r={0.7} fill="#fde047" />
+          <Path d="M100 255 L 108.4 256.6 L 108.6 260.4" stroke="#fde047" strokeWidth={0.5} fill="none" strokeLinecap="round" />
+          <Path d="M107.7 260.2 L 109.5 260.2 L 109.9 263.4 L 107.3 263.4 Z" fill="#fde047" />
+        </G>
+        {/* Diploma enrollado con lazo rojo */}
+        <Path d={`M80.6 ${g - 5.6} L 94.4 ${g - 5.6} L 94.4 ${g - 1} L 80.6 ${g - 1} Z`} fill={`url(#${id}-paper)`} />
+        <Ellipse cx={80.6} cy={g - 3.3} rx={1.1} ry={2.3} fill="#d9c39a" />
+        <Ellipse cx={94.4} cy={g - 3.3} rx={1.1} ry={2.3} fill="#fffaf0" stroke="#d9c39a" strokeWidth={0.3} />
+        <Ellipse cx={94.4} cy={g - 3.3} rx={0.4} ry={1} fill="#d9c39a" />
+        <Path d={`M86.6 ${g - 5.6} L 88.4 ${g - 5.6} L 88.4 ${g - 1} L 86.6 ${g - 1} Z`} fill="#dc2626" />
+        <Path d={`M87.5 ${g - 1} L 86 ${g + 1.4} M87.5 ${g - 1} L 89.2 ${g + 1.2}`} stroke="#dc2626" strokeWidth={0.8} strokeLinecap="round" />
+        {/* Balón */}
+        <Circle cx={112} cy={g - 2.6} r={2.6} fill="#ffffff" stroke="#1c0a03" strokeWidth={0.5} />
+        <Path d={`M111.1 ${g - 3.4} L112.9 ${g - 3.4} L113.3 ${g - 2.2} L112 ${g - 1.3} L110.7 ${g - 2.2} Z`} fill="#1c0a03" />
+        <Path d={`M76 ${g + 0.4} L124 ${g + 0.4}`} stroke="#fed7aa" strokeWidth={0.6} opacity={0.6} />
+        {[[118, 252, 1.4], [82, 252, 1.2]].map(([x, y, r]) => <Path key={x} d={star4(x, y, r)} fill="#fff7cc" />)}
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, finDeAno };
