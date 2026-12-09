@@ -24,6 +24,7 @@ import {
 } from '../services/investorPackMetrics.js';
 import { ACTIONS_PARAMS, ACTIONS_SQL } from '../routes/featureUsage.js';
 import { ACTION_LABELS, FEATURES } from '../services/featureUsageRules.js';
+import { COUNTED_ORGANIZER_SQL, SYSTEMATIC_REVIEWERS_SQL } from '../services/retentionRules.js';
 
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=').slice(1).join('=');
 const parseEur = (v) => (v === undefined || v === '' ? null : Number(String(v).replace(',', '.')));
@@ -359,7 +360,7 @@ const EXTRA = [
   ['Comentarios en perfiles', `SELECT COUNT(*) AS v FROM player_profile_comments`],
   ['Visitas a perfiles (jugador-día)', `SELECT COUNT(*) AS v FROM profile_views`],
   ['Valoraciones de partidos', `SELECT COUNT(*) AS v FROM match_feedback WHERE dismissed = 0`],
-  ['Nota media al organizador (1-5)', `SELECT ROUND(AVG(organizer_rating),2) AS v FROM match_feedback WHERE dismissed = 0 AND organizer_rating IS NOT NULL`],
+  ['Nota media al organizador (1-5)', `SELECT ROUND(AVG(${COUNTED_ORGANIZER_SQL}),2) AS v FROM match_feedback mf LEFT JOIN (${SYSTEMATIC_REVIEWERS_SQL}) sr ON sr.user_id = mf.user_id WHERE mf.dismissed = 0`],
   ['Nota media al campo (1-5)', `SELECT ROUND(AVG(field_rating),2) AS v FROM match_feedback WHERE dismissed = 0 AND field_rating IS NOT NULL`],
   ['% valoraciones "equipos equilibrados"', `SELECT ROUND(AVG(teams_balance = 'balanced'),3) AS v FROM match_feedback WHERE dismissed = 0 AND teams_balance IS NOT NULL`],
   ['Entradas en lista de espera', `SELECT COUNT(*) AS v FROM match_waitlist`],

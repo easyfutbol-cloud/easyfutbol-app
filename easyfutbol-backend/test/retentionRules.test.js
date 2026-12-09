@@ -10,6 +10,8 @@ import {
   favoriteSlot,
   formatMatchWhen,
   groupMatchReviews,
+  isSystematicReviewer,
+  organizerRatingCounts,
   isSameSlot,
   isSendingHour,
   madridSlot,
@@ -105,4 +107,34 @@ test('groupMatchReviews agrupa por partido, respeta el orden e ignora preguntas 
   assert.equal(groups[1].organizer_avg, null);
   assert.equal(groups[1].field_name, 'La Herminia');
   assert.deepEqual(groupMatchReviews([]), []);
+});
+
+test('organizerRatingCounts pide motivo en 1-2★ y comentario si es "Otro"', () => {
+  assert.equal(organizerRatingCounts(null, null, null), true);
+  assert.equal(organizerRatingCounts(3, null, null), true);
+  assert.equal(organizerRatingCounts(1, null, null), false);
+  assert.equal(organizerRatingCounts(2, 'inventado', null), false);
+  assert.equal(organizerRatingCounts(1, 'late', null), true);
+  assert.equal(organizerRatingCounts(1, 'other', '  '), false);
+  assert.equal(organizerRatingCounts(1, 'other', 'No apareció'), true);
+});
+
+test('isSystematicReviewer: 5+ notas al organizador y 80 % o más de 1★', () => {
+  assert.equal(isSystematicReviewer([1, 1, 1, 1]), false);
+  assert.equal(isSystematicReviewer([1, 1, 1, 1, null, 1]), true);
+  assert.equal(isSystematicReviewer([1, 1, 1, 1, 5]), true);
+  assert.equal(isSystematicReviewer([1, 1, 1, 4, 5]), false);
+});
+
+test('groupMatchReviews no cuenta en la media las notas sin motivo ni las de valoradores sistemáticos', () => {
+  const base = { match_id: 7, match_title: 'Martes', starts_at: '2026-12-01', city: 'Valladolid', field_name: null, avatar_url: null, comment: null, created_at: '2026-12-02', teams_balance: null, field_rating: null };
+  const [group] = groupMatchReviews([
+    { ...base, user_id: 1, user_name: 'Ana', organizer_rating: 5, organizer_counts: 1, systematic: false },
+    { ...base, user_id: 32, user_name: 'Luis', organizer_rating: 1, organizer_reason: 'late', organizer_counts: 1, systematic: true },
+    { ...base, user_id: 3, user_name: 'Eva', organizer_rating: 2, organizer_counts: 0, systematic: false },
+    { ...base, user_id: 4, user_name: 'Pablo', organizer_rating: 2, organizer_reason: 'teams', organizer_counts: 1, systematic: false },
+  ]);
+  assert.deepEqual(group.reviews.map((review) => review.organizer_excluded), [null, 'systematic', 'no_reason', null]);
+  assert.equal(group.reviews[1].organizer_reason, 'late');
+  assert.equal(group.organizer_avg, 3.5);
 });

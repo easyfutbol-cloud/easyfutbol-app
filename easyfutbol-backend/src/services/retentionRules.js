@@ -152,9 +152,64 @@ const averageOf = (values) => {
   return rated.length ? Math.round((rated.reduce((sum, value) => sum + value, 0) / rated.length) * 10) / 10 : null;
 };
 
+// Motivos para una nota de 1-2★ al organizador.
+export const ORGANIZER_REASONS = {
+  late: 'Llegó tarde',
+  teams: 'Equipos mal hechos',
+  control: 'No controló el partido',
+  attitude: 'Mala actitud',
+  other: 'Otro',
+};
+export const LOW_ORGANIZER_RATING = 2;
+
+/**
+ * ¿Cuenta en las medias esta nota al organizador? Las de 1-2★ necesitan un
+ * motivo, y "Otro" además un comentario. Sin eso se guardan pero no cuentan.
+ */
+export function organizerRatingCounts(rating, reason, comment) {
+  if (rating === null || rating === undefined) return true;
+  if (Number(rating) > LOW_ORGANIZER_RATING) return true;
+  if (!Object.hasOwn(ORGANIZER_REASONS, reason || '')) return false;
+  return reason !== 'other' || Boolean(String(comment || '').trim());
+}
+
+// Valorador sistemático: al menos 5 notas al organizador y el 80 % o más de 1★.
+// Ninguna de sus notas al organizador cuenta en las medias; se siguen guardando.
+export const SYSTEMATIC_MIN_RATINGS = 5;
+export const SYSTEMATIC_ONE_STAR_SHARE = 0.8;
+
+export function isSystematicReviewer(ratings) {
+  const rated = ratings.filter((value) => value !== null && value !== undefined).map(Number);
+  if (rated.length < SYSTEMATIC_MIN_RATINGS) return false;
+  return rated.filter((value) => value === 1).length / rated.length >= SYSTEMATIC_ONE_STAR_SHARE;
+}
+
+// La misma regla en SQL, para unirla con LEFT JOIN por user_id.
+export const SYSTEMATIC_REVIEWERS_SQL = `
+  SELECT user_id FROM match_feedback
+  WHERE dismissed = 0 AND organizer_rating IS NOT NULL
+  GROUP BY user_id
+  HAVING COUNT(*) >= ${SYSTEMATIC_MIN_RATINGS} AND AVG(organizer_rating = 1) >= ${SYSTEMATIC_ONE_STAR_SHARE}`;
+
+/**
+ * Nota al organizador que cuenta en las medias, o NULL. Necesita la tabla
+ * con alias `mf` y la unión `LEFT JOIN (SYSTEMATIC_REVIEWERS_SQL) sr`.
+ */
+export const COUNTED_ORGANIZER_SQL =
+  'CASE WHEN mf.organizer_counts = 1 AND sr.user_id IS NULL THEN mf.organizer_rating END';
+
+/** Por qué una reseña no cuenta en la media del organizador, o null. */
+export function organizerExclusion(review) {
+  if (review.organizer_rating === null || review.organizer_rating === undefined) return null;
+  if (review.systematic) return 'systematic';
+  if (review.organizer_counts === 0 || review.organizer_counts === false) return 'no_reason';
+  return null;
+}
+
 /**
  * Agrupa por partido las filas de reseñas, ya ordenadas, conservando el orden.
- * Las medias ignoran las preguntas sin responder.
+ * Las medias ignoran las preguntas sin responder y las notas al organizador
+ * que no cuentan (1-2★ sin motivo o de un valorador sistemático).
  */
 export function groupMatchReviews(rows) {
   const matches = new Map();
@@ -174,6 +229,8 @@ export function groupMatchReviews(rows) {
       avatar_url: row.avatar_url,
       teams_balance: row.teams_balance,
       organizer_rating: row.organizer_rating,
+      organizer_reason: row.organizer_reason || null,
+      organizer_excluded: organizerExclusion(row),
       field_rating: row.field_rating,
       comment: row.comment,
       created_at: row.created_at,
@@ -181,7 +238,7 @@ export function groupMatchReviews(rows) {
   }
   return [...matches.values()].map((match) => ({
     ...match,
-    organizer_avg: averageOf(match.reviews.map((review) => review.organizer_rating)),
+    organizer_avg: averageOf(match.reviews.map((review) => (review.organizer_excluded ? null : review.organizer_rating))),
     field_avg: averageOf(match.reviews.map((review) => review.field_rating)),
     unbalanced: match.reviews.filter((review) => review.teams_balance === 'unbalanced').length,
   }));
