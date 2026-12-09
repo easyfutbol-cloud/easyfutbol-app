@@ -40,8 +40,8 @@ const WEEKS = [
   [14, '5–11 abr', t('Día del Deporte', 'DÍA DEL DEPORTE', 'event', ['#454b57', '#1f232b', '#08090c'], ['#ffffff', '#9aa1aa', '#e3e6ea', '#5d636b'], '#ffd23f', 'stripes', ['#22b8cf', '#ffd23f', '#ff5ab4'], 'medal', { art: 'diaDeporte' })],
   [15, '12–18 abr', t('Semana de la remontada', 'SEMANA DE LA REMONTADA', 'theme', ['#1f3326', '#101a13', '#040806'], ['#d1fae5', '#22c55e', '#a7f3d0', '#14532d'], '#86efac', 'none', [], 'trending-up', { art: 'remontada' })],
   [16, '19–25 abr', null, {
-    valladolid: t('Villalar · Día de Castilla y León', 'VILLALAR', 'event', ['#6b2177', '#330d3a', '#100413'], ['#f3d9ff', '#a64fc0', '#e0b5f0', '#5a1d69'], '#e3a6f5', 'stripes', ['#a64fc0'], 'castle'),
-    asturias: t('Día del Libro', 'DÍA DEL LIBRO', 'event', ['#7c4a1d', '#3a220c', '#120a03'], ['#f5e1c8', '#b07a42', '#e8c79c', '#5e3d1c'], '#f0c891', 'stripes', ['#b07a42'], 'book-open-variant'),
+    valladolid: t('Villalar · Día de Castilla y León', 'VILLALAR', 'event', ['#6b2177', '#330d3a', '#100413'], ['#f3d9ff', '#a64fc0', '#e0b5f0', '#5a1d69'], '#e3a6f5', 'stripes', ['#a64fc0'], 'castle', { art: 'villalar' }),
+    asturias: t('Día del Libro', 'DÍA DEL LIBRO', 'event', ['#1e2f5c', '#0f1833', '#050914'], ['#fbeccb', '#c9a25a', '#f0d9a8', '#6b5326'], '#f0d9a8', 'none', [], 'book-open-variant', { art: 'diaLibro' }),
   }],
   [17, '26 abr–2 may', t('Día de la Madre', 'DÍA DE LA MADRE', 'event', ['#be3a7a', '#5e1739', '#1c0611'], ['#ffe0ef', '#f472b6', '#ffc2de', '#831843'], '#ffb3d6', 'petals', ['#ffc2de', '#ffffff'], 'flower-tulip')],
   [18, '3–9 may', t('Semana del MVP', 'SEMANA DEL MVP', 'theme', ['#a16207', '#4d2e03', '#160d01'], GOLD, '#fde68a', 'stars', ['#fde68a'], 'star-circle')],

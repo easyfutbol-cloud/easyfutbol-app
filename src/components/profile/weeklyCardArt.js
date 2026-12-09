@@ -1146,4 +1146,114 @@ const remontada = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, finDeAno };
+// Villalar · Día de Castilla y León (Valladolid): morado del pendón y, en la
+// punta, un castillo dorado de tres torres con almenas, puerta y ventanas.
+const crenels = (x0, x1, y, h = 1.6) => {
+  // Almenas: dientes a lo largo de [x0, x1] con base en y
+  const n = Math.max(2, Math.round((x1 - x0) / 2.6));
+  const w = (x1 - x0) / (n * 2 - 1);
+  let d = `M${x0} ${y}`;
+  for (let i = 0; i < n; i += 1) {
+    const a = x0 + i * 2 * w;
+    d += ` L${a.toFixed(2)} ${y - h} L${(a + w).toFixed(2)} ${y - h} L${(a + w).toFixed(2)} ${y}`;
+  }
+  return `${d} L${x1} ${y}`;
+};
+
+const villalar = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="gold" id={`${id}-gold`} x1="0" y1="0" x2="1" y2="1">
+      <Stop offset="0" stopColor="#ffe8a3" />
+      <Stop offset="0.5" stopColor="#f2c14e" />
+      <Stop offset="1" stopColor="#b8861b" />
+    </LinearGradient>,
+    <RadialGradient key="glow" id={`${id}-glow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#e3a6f5" stopOpacity="0.45" />
+      <Stop offset="1" stopColor="#e3a6f5" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  over: (id) => {
+    const g = 273;
+    const body = `M86 ${g} L86 262 L114 262 L114 ${g} Z`;
+    const left = `M84 262 L84 254 L92 254 L92 262 Z`;
+    const mid = `M95 254 L95 249.5 L105 249.5 L105 254 Z`;
+    const right = `M108 262 L108 254 L116 254 L116 262 Z`;
+    const midBody = `M94 262 L94 254 L106 254 L106 262 Z`;
+    return (
+      <G>
+        <Ellipse cx={100} cy={262} rx={30} ry={16} fill={`url(#${id}-glow)`} />
+        <G fill={`url(#${id}-gold)`} stroke="#6b3d08" strokeWidth={0.4} strokeLinejoin="round">
+          <Path d={body} />
+          <Path d={left} />
+          <Path d={right} />
+          <Path d={midBody} />
+          <Path d={mid} />
+          <Path d={`${crenels(84, 92, 254)} Z`} />
+          <Path d={`${crenels(108, 116, 254)} Z`} />
+          <Path d={`${crenels(95, 105, 249.5)} Z`} />
+          <Path d={`${crenels(86, 114, 262, 1.4)} Z`} />
+        </G>
+        {/* Puerta y ventanas en morado */}
+        <Path d={`M97.4 ${g} L97.4 268 Q 100 264.4 102.6 268 L102.6 ${g} Z`} fill="#330d3a" />
+        <Path d="M87.4 257 L87.4 259.6 L88.6 259.6 L88.6 257 Q 88 256.2 87.4 257 Z M111.4 257 L111.4 259.6 L112.6 259.6 L112.6 257 Q 112 256.2 111.4 257 Z M99.2 255.6 L99.2 258.4 L100.8 258.4 L100.8 255.6 Q 100 254.6 99.2 255.6 Z" fill="#330d3a" />
+        <Path d={`M74 ${g + 0.4} L126 ${g + 0.4}`} stroke="#e3a6f5" strokeWidth={0.6} opacity={0.6} />
+        {[[76, 256, 1.6], [124, 258, 1.3]].map(([x, y, r]) => <Path key={x} d={star4(x, y, r)} fill="#ffe8a3" />)}
+      </G>
+    );
+  },
+};
+
+// Día del Libro (Asturias): azul tinta con oro de encuadernación y, en la
+// punta, un libro abierto cuyas páginas son un campo de fútbol.
+const diaLibro = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="pageL" id={`${id}-pageL`} x1="0" y1="0" x2="1" y2="0">
+      <Stop offset="0" stopColor="#2f8f46" />
+      <Stop offset="1" stopColor="#1f6b33" />
+    </LinearGradient>,
+    <LinearGradient key="pageR" id={`${id}-pageR`} x1="0" y1="0" x2="1" y2="0">
+      <Stop offset="0" stopColor="#1f6b33" />
+      <Stop offset="1" stopColor="#2f8f46" />
+    </LinearGradient>,
+    <RadialGradient key="glow" id={`${id}-glow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#f0d9a8" stopOpacity="0.4" />
+      <Stop offset="1" stopColor="#f0d9a8" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  over: (id) => {
+    // Páginas: arco suave hacia el lomo (100)
+    const pageL = 'M100 258.6 C 94 256 86 255.4 78.4 256.6 L 79.4 270.6 C 86.6 269.6 94 270.2 100 272.6 Z';
+    const pageR = 'M100 258.6 C 106 256 114 255.4 121.6 256.6 L 120.6 270.6 C 113.4 269.6 106 270.2 100 272.6 Z';
+    return (
+      <G>
+        <Ellipse cx={100} cy={263} rx={32} ry={16} fill={`url(#${id}-glow)`} />
+        {/* Tapas y canto de las hojas */}
+        <Path d="M100 260 C 93 257.2 84 256.8 76.6 258 L 77.6 273 C 85.6 272 93.6 272.6 100 275 C 106.4 272.6 114.4 272 122.4 273 L 123.4 258 C 116 256.8 107 257.2 100 260 Z" fill="#7a5410" />
+        <Path d="M79.4 271.6 C 86.6 270.6 94 271.2 100 273.6 C 106 271.2 113.4 270.6 120.6 271.6" stroke="#f5ecd6" strokeWidth={0.9} fill="none" />
+        {/* Páginas de césped */}
+        <Path d={pageL} fill={`url(#${id}-pageL)`} />
+        <Path d={pageR} fill={`url(#${id}-pageR)`} />
+        {/* Líneas del campo: banda, áreas, medio campo y círculo en el lomo */}
+        <G stroke="#ffffff" strokeWidth={0.45} fill="none" opacity={0.9}>
+          <Path d="M81 258.4 C 88 257.6 95 258.4 100 260.4 C 105 258.4 112 257.6 119 258.4 L 118.2 269 C 111.6 268.4 105 269 100 271 C 95 269 88.4 268.4 81.8 269 Z" />
+          <Path d="M81.4 261.2 L 86 261 L 86.4 266.4 L 81.8 266.6 M118.6 261.2 L 114 261 L 113.6 266.4 L 118.2 266.6" />
+          <Circle cx={100} cy={265.6} r={3.6} />
+        </G>
+        {/* El balón en el centro, sobre el lomo */}
+        <Circle cx={100} cy={265.6} r={2.2} fill="#ffffff" stroke="#050914" strokeWidth={0.4} />
+        <Path d="M99.2 265 L100.8 265 L101.2 266.1 L100 266.9 L98.8 266.1 Z" fill="#050914" />
+        {/* Cinta de marcapáginas */}
+        <Path d="M104 272 L 104 277 L 105.4 275.8 L 106.8 277 L 106.8 271.4" fill="#c0392b" />
+        {[[74, 254, 1.5], [126, 255, 1.3]].map(([x, y, r]) => <Path key={x} d={star4(x, y, r)} fill="#f0d9a8" />)}
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, finDeAno };
