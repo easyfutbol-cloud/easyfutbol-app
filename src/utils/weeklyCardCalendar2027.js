@@ -54,7 +54,7 @@ const WEEKS = [
   [22, '31 may–6 jun', t('Fin de curso', 'FIN DE CURSO', 'theme', ['#e2580f', '#7c2d12', '#1c0a03'], ['#ffedd5', '#fb923c', '#fed7aa', '#9a3412'], '#fde047', 'confetti', ['#fde047', '#ffffff', '#7dd3fc'], 'school', { art: 'finCurso' })],
   [23, '7–13 jun', t('Noches de fútbol', 'NOCHES DE FÚTBOL', 'theme', ['#1e293b', '#0b1220', '#020409'], ['#e2e8f0', '#64748b', '#cbd5e1', '#334155'], '#cbd5e1', 'stars', ['#ffffff', '#cbd5e1'], 'stadium-variant', { art: 'nochesFutbol' })],
   [24, '14–20 jun', t('Semana del calor', 'SEMANA DEL CALOR', 'theme', ['#f2b705', '#c2410c', '#2a0802'], ['#fff7cc', '#f59e0b', '#fde68a', '#9a3412'], '#fff3c4', 'sun', ['#fff3c4'], 'white-balance-sunny', { art: 'semanaCalor' })],
-  [25, '21–27 jun', t('San Juan', 'SAN JUAN', 'event', ['#b91c1c', '#5a0b0b', '#160202'], ['#ffe0b0', '#f97316', '#ffc27a', '#9a3412'], '#fdba74', 'flames', ['#ffb347', '#ff5a00'], 'fire')],
+  [25, '21–27 jun', t('San Juan', 'SAN JUAN', 'event', ['#3d1a3a', '#170a1c', '#05030a'], ['#ffe0b0', '#f97316', '#ffc27a', '#9a3412'], '#fdba74', 'none', [], 'fire', { art: 'sanJuan' })],
   [26, '28 jun–4 jul', t('Mundial femenino', 'MUNDIAL FEMENINO', 'event', ['#15803d', '#0a3d1d', '#021208'], ['#fef9c3', '#facc15', '#fef08a', '#854d0e'], '#fde047', 'pitch', ['#fde047'], 'earth')],
   [27, '5–11 jul', t('Verano · piscina', 'VERANO', 'theme', ['#0891b2', '#064a5c', '#021a21'], ['#d5fbff', '#22d3ee', '#a5f3fc', '#155e75'], '#a5f3fc', 'waves', ['#a5f3fc', '#ffffff'], 'pool')],
   [28, '12–18 jul', null, {

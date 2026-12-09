@@ -1873,4 +1873,67 @@ const semanaCalor = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, finDeAno };
+// San Juan: la noche de las hogueras. Cielo oscuro con estrellas, brasas que
+// flotan y el resplandor del fuego desde abajo; en la punta, la hoguera con el
+// balón saltándola, como se salta la noche de San Juan.
+const SJ_EMBERS = Array.from({ length: 16 }, (_, i) => ({ x: 22 + ((i * 53.7) % 156), y: 120 + ((i * 37.3) % 120), r: 0.6 + (i % 3) * 0.35 }));
+const SJ_STARS = [[30, 36], [62, 22], [150, 30], [176, 52], [118, 18], [44, 70], [168, 92]];
+const bonfireFlame = (x, base, w, h, lean = 0) => `M${x - w} ${base} C ${x - w * 1.1} ${base - h * 0.45} ${x - w * 0.2 + lean} ${base - h * 0.6} ${x + lean} ${base - h} C ${x + w * 0.35 + lean} ${base - h * 0.62} ${x + w * 1.1} ${base - h * 0.45} ${x + w} ${base} Z`;
+
+const sanJuan = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <RadialGradient key="glow" id={`${id}-glow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ff7a1a" stopOpacity="0.6" />
+      <Stop offset="0.6" stopColor="#ff5a00" stopOpacity="0.15" />
+      <Stop offset="1" stopColor="#ff5a00" stopOpacity="0" />
+    </RadialGradient>,
+    <LinearGradient key="fireOut" id={`${id}-fireOut`} x1="0" y1="1" x2="0" y2="0">
+      <Stop offset="0" stopColor="#e3340b" />
+      <Stop offset="1" stopColor="#ff8a1f" />
+    </LinearGradient>,
+    <LinearGradient key="fireIn" id={`${id}-fireIn`} x1="0" y1="1" x2="0" y2="0">
+      <Stop offset="0" stopColor="#ffb020" />
+      <Stop offset="1" stopColor="#fff2b3" />
+    </LinearGradient>,
+  ],
+  back: (id) => (
+    <G>
+      <Ellipse cx={100} cy={300} rx={150} ry={130} fill={`url(#${id}-glow)`} />
+      {SJ_STARS.map(([x, y]) => <Path key={`${x}-${y}`} d={star4(x, y, 1.3)} fill="#ffe0b0" opacity={0.7} />)}
+      {SJ_EMBERS.map((e) => <Circle key={`${e.x}-${e.y}`} cx={e.x} cy={e.y} r={e.r} fill="#ffb347" opacity={0.55} />)}
+    </G>
+  ),
+  over: (id) => {
+    const g = 274; const fx = 99;
+    return (
+      <G>
+        <Ellipse cx={fx} cy={265} rx={22} ry={13} fill={`url(#${id}-glow)`} />
+        {/* Trayectoria del balón saltando la hoguera */}
+        <Path d={`M79 ${g - 3} Q 95 243.6 115 255.4`} stroke="#ffe0b0" strokeWidth={0.6} strokeDasharray="1.4 1.6" fill="none" opacity={0.75} />
+        {/* Leños cruzados */}
+        <G>
+          <Path d={`M${fx - 11} ${g - 1.2} L${fx + 9} ${g - 5.4}`} stroke="#8a4a22" strokeWidth={3} strokeLinecap="round" />
+          <Path d={`M${fx - 9} ${g - 5.4} L${fx + 11} ${g - 1.2}`} stroke="#a65a2c" strokeWidth={3} strokeLinecap="round" />
+          <Circle cx={fx + 11} cy={g - 1.2} r={1.1} fill="#c98a52" />
+          <Circle cx={fx - 11} cy={g - 1.2} r={1.1} fill="#c98a52" />
+        </G>
+        {/* Llamas: capa exterior, media e interior */}
+        <Path d={bonfireFlame(fx - 5.4, g - 3.6, 4.4, 12, -1.2)} fill={`url(#${id}-fireOut)`} />
+        <Path d={bonfireFlame(fx + 5.6, g - 3.6, 4.2, 11, 1.4)} fill={`url(#${id}-fireOut)`} />
+        <Path d={bonfireFlame(fx, g - 3.4, 6.4, 17.4, 0.4)} fill={`url(#${id}-fireOut)`} />
+        <Path d={bonfireFlame(fx, g - 3.4, 4.2, 12, 0.2)} fill={`url(#${id}-fireIn)`} />
+        <Path d={bonfireFlame(fx + 0.2, g - 3.6, 2, 6.4)} fill="#fffbe6" />
+        {[[fx - 6, 256, 0.6], [fx + 7, 254.6, 0.5], [fx + 2.4, 252, 0.45], [fx - 2.6, 250.6, 0.4]].map(([x, y, r]) => <Circle key={x} cx={x} cy={y} r={r} fill="#ffd27a" />)}
+        {/* El balón, en pleno salto */}
+        <Circle cx={116.2} cy={256.2} r={2.6} fill="#ffffff" stroke="#160202" strokeWidth={0.5} />
+        <Path d="M115.3 255.4 L117.1 255.4 L117.5 256.6 L116.2 257.4 L114.9 256.6 Z" fill="#160202" />
+        <Path d={`M74 ${g + 0.4} L126 ${g + 0.4}`} stroke="#fdba74" strokeWidth={0.6} opacity={0.6} />
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, finDeAno };
