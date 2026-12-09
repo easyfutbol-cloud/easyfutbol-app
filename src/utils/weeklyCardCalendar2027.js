@@ -37,7 +37,7 @@ const WEEKS = [
   [11, '15–21 mar', t('Día del Padre', 'DÍA DEL PADRE', 'event', ['#9a5b2a', '#4a2810', '#160b04'], ['#fde7c3', '#c08a4a', '#f0cf9a', '#6b4220'], '#f5d3a1', 'pitch', ['#f5d3a1'], 'human-male-child', { art: 'diaPadre' })],
   [12, '22–28 mar', t('Semana Santa', 'SEMANA SANTA', 'legendary', ['#6b1020', '#33070f', '#100205'], GOLD, '#f0cf8a', 'rays', ['#f0cf8a'], 'candle', { art: 'semanaSanta' })],
   [13, '29 mar–4 abr', t('Llega la primavera', 'PRIMAVERA', 'theme', ['#67c25a', '#2c7a2a', '#0b2309'], ['#ffe3f1', '#7bc95a', '#ffc6e4', '#3a6e25'], '#ffb3d9', 'petals', ['#ffd1e8', '#fff4a3', '#ffffff'], 'flower', { art: 'primavera' })],
-  [14, '5–11 abr', t('Día del Deporte', 'DÍA DEL DEPORTE', 'event', ['#0e7490', '#06374a', '#021419'], ['#d0f6ff', '#22b8cf', '#a5ecf7', '#0b5466'], '#7fe3f2', 'stripes', ['#22b8cf', '#ffd23f', '#ff5ab4'], 'medal')],
+  [14, '5–11 abr', t('Día del Deporte', 'DÍA DEL DEPORTE', 'event', ['#454b57', '#1f232b', '#08090c'], ['#ffffff', '#9aa1aa', '#e3e6ea', '#5d636b'], '#ffd23f', 'stripes', ['#22b8cf', '#ffd23f', '#ff5ab4'], 'medal', { art: 'diaDeporte' })],
   [15, '12–18 abr', t('Semana de la remontada', 'SEMANA DE LA REMONTADA', 'theme', ['#14532d', '#2a1010', '#0b0303'], ['#d1fae5', '#22c55e', '#a7f3d0', '#14532d'], '#86efac', 'arrows', ['#22c55e'], 'trending-up')],
   [16, '19–25 abr', null, {
     valladolid: t('Villalar · Día de Castilla y León', 'VILLALAR', 'event', ['#6b2177', '#330d3a', '#100413'], ['#f3d9ff', '#a64fc0', '#e0b5f0', '#5a1d69'], '#e3a6f5', 'stripes', ['#a64fc0'], 'castle'),

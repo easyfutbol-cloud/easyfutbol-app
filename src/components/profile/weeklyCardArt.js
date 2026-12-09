@@ -1037,4 +1037,51 @@ const primavera = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, finDeAno };
+// Día del Deporte: grafito con franjas de colores; en la punta, una medalla de
+// oro con un balón en relieve, colgada de una cinta tricolor.
+const RIBBON_COLORS = ['#22b8cf', '#ffd23f', '#ff5ab4'];
+
+const diaDeporte = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <RadialGradient key="medal" id={`${id}-medal`} cx="38%" cy="32%" r="75%">
+      <Stop offset="0" stopColor="#fff4bf" />
+      <Stop offset="0.45" stopColor="#f0c040" />
+      <Stop offset="1" stopColor="#9a6a10" />
+    </RadialGradient>,
+    <RadialGradient key="shine" id={`${id}-shine`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ffe08a" stopOpacity="0.45" />
+      <Stop offset="1" stopColor="#ffe08a" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  over: (id) => {
+    const cx = 100; const cy = 265; const r = 8.6;
+    // Cada lado de la cinta: tres franjas paralelas que bajan hasta la medalla
+    const strap = (x0, x1, side) => RIBBON_COLORS.map((c, k) => {
+      const o = (k - 1) * 1.7 * side;
+      return <Path key={`${side}${k}`} d={`M${x0 + o - 0.9} 249.5 L${x0 + o + 0.9} 249.5 L${x1 + o * 0.6 + 0.9} ${cy - r + 1.4} L${x1 + o * 0.6 - 0.9} ${cy - r + 1.4} Z`} fill={c} />;
+    });
+    return (
+      <G>
+        <Circle cx={cx} cy={cy} r={22} fill={`url(#${id}-shine)`} />
+        {strap(91, 97.4, 1)}
+        {strap(109, 102.6, -1)}
+        {/* Anilla */}
+        <Circle cx={cx} cy={cy - r - 0.6} r={1.6} fill="none" stroke="#d4a52c" strokeWidth={0.9} />
+        {/* Medalla */}
+        <Circle cx={cx} cy={cy} r={r} fill={`url(#${id}-medal)`} stroke="#7a5410" strokeWidth={0.6} />
+        <Circle cx={cx} cy={cy} r={r - 1.6} fill="none" stroke="#fff4bf" strokeWidth={0.4} opacity={0.8} />
+        {/* Balón en relieve */}
+        <Circle cx={cx} cy={cy} r={4.2} fill="none" stroke="#8a6414" strokeWidth={0.6} />
+        <Path d={`M${cx - 1.3} ${cy - 1.1} L${cx + 1.3} ${cy - 1.1} L${cx + 1.9} ${cy + 0.8} L${cx} ${cy + 2} L${cx - 1.9} ${cy + 0.8} Z`} fill="#8a6414" />
+        <Path d={`M${cx - 1.3} ${cy - 1.1} L${cx - 2} ${cy - 3.6} M${cx + 1.3} ${cy - 1.1} L${cx + 2} ${cy - 3.6} M${cx + 1.9} ${cy + 0.8} L${cx + 4} ${cy + 1.4} M${cx - 1.9} ${cy + 0.8} L${cx - 4} ${cy + 1.4} M${cx} ${cy + 2} L${cx} ${cy + 4.2}`} stroke="#8a6414" strokeWidth={0.45} />
+        <Path d={star4(cx - 4.4, cy - 5, 1.8)} fill="#ffffff" />
+        <Path d={star4(cx + 12, cy + 3, 1.4)} fill="#ffe08a" />
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, finDeAno };
