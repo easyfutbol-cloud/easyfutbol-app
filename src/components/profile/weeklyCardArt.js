@@ -1256,4 +1256,47 @@ const diaLibro = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, finDeAno };
+// Día de la Madre: en la punta, la madre (con coleta) y su hijo, que le
+// regala un tulipán; corazón encima y el balón a los pies del pequeño.
+const diaMadre = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <RadialGradient key="glow" id={`${id}-glow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ffb3d6" stopOpacity="0.45" />
+      <Stop offset="1" stopColor="#ffb3d6" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  over: (id) => {
+    const g = 272;
+    const mom = 93; const kid = 107;
+    const mk = 22 / 22; const kk = 13.5 / 22;
+    const hand = [101.4, g - 12.2]; // donde se juntan las manos con el tulipán
+    return (
+      <G>
+        <Ellipse cx={100} cy={g - 8} rx={26} ry={15} fill={`url(#${id}-glow)`} />
+        {/* Coleta de la madre, por detrás de la cabeza */}
+        <Path d={`M${mom - 1.6} ${g - 22.6} C ${mom - 4.4} ${g - 23} ${mom - 5.4} ${g - 20.4} ${mom - 4.8} ${g - 17.6} C ${mom - 4.2} ${g - 19.2} ${mom - 3.2} ${g - 20} ${mom - 2} ${g - 20} Z`} fill="#ff5a00" />
+        <Circle cx={mom - 2} cy={g - 22.2} r={0.8} fill="#ffe0ef" />
+        <Standing x={mom} g={g} h={22} color="#ff5a00" arm="left" />
+        <Standing x={kid} g={g} h={13.5} color="#ff5a00" arm="right" />
+        {/* Brazos hacia el tulipán */}
+        <Path d={`M${mom + 2.8 * mk} ${g - 17 * mk} L ${hand[0] - 0.4} ${hand[1] - 0.2}`} stroke="#ff5a00" strokeWidth={1.6 * mk} strokeLinecap="round" />
+        <Path d={`M${kid - 2.8 * kk} ${g - 17 * kk} L ${hand[0] + 0.6} ${hand[1] + 0.4}`} stroke="#ff5a00" strokeWidth={1.2} strokeLinecap="round" />
+        {/* El tulipán */}
+        <Path d={`M${hand[0]} ${hand[1]} L ${hand[0] + 0.2} ${hand[1] - 5.2}`} stroke="#4fae3c" strokeWidth={0.6} />
+        <Path d={`M${hand[0] + 0.1} ${hand[1] - 2.4} C ${hand[0] + 1.8} ${hand[1] - 3} ${hand[0] + 2.4} ${hand[1] - 4.6} ${hand[0] + 2} ${hand[1] - 5.6} C ${hand[0] + 1} ${hand[1] - 4.6} ${hand[0] + 0.4} ${hand[1] - 3.6} ${hand[0] + 0.1} ${hand[1] - 2.4} Z`} fill="#4fae3c" />
+        <Path d={`M${hand[0] - 1.8} ${hand[1] - 5.4} C ${hand[0] - 2} ${hand[1] - 8.6} ${hand[0] - 1.2} ${hand[1] - 9} ${hand[0] - 1} ${hand[1] - 9.2} L ${hand[0] + 0.2} ${hand[1] - 7.6} L ${hand[0] + 1.4} ${hand[1] - 9.2} C ${hand[0] + 1.6} ${hand[1] - 9} ${hand[0] + 2.4} ${hand[1] - 8.6} ${hand[0] + 2.2} ${hand[1] - 5.4} C ${hand[0] + 1.4} ${hand[1] - 4.4} ${hand[0] - 1} ${hand[1] - 4.4} ${hand[0] - 1.8} ${hand[1] - 5.4} Z`} fill="#ffffff" stroke="#c2185b" strokeWidth={0.3} />
+        {/* El balón, a los pies del pequeño */}
+        <Circle cx={kid + 6} cy={g - 2.2} r={2.2} fill="#ffffff" stroke="#1c0611" strokeWidth={0.5} />
+        <Path d={`M${kid + 5.2} ${g - 2.9} L${kid + 6.8} ${g - 2.9} L${kid + 7.2} ${g - 1.8} L${kid + 6} ${g - 1.1} L${kid + 4.8} ${g - 1.8} Z`} fill="#1c0611" />
+        <Path d={`M${mom - 16} ${g + 0.4} L${kid + 18} ${g + 0.4}`} stroke="#ffb3d6" strokeWidth={0.6} opacity={0.6} />
+        {/* Corazón encima */}
+        <Path d={`M${hand[0] + 6} ${g - 21.2} C ${hand[0] + 4.6} ${g - 22.8} ${hand[0] + 2.8} ${g - 21.6} ${hand[0] + 4} ${g - 19.8} L ${hand[0] + 6} ${g - 17.8} L ${hand[0] + 8} ${g - 19.8} C ${hand[0] + 9.2} ${g - 21.6} ${hand[0] + 7.4} ${g - 22.8} ${hand[0] + 6} ${g - 21.2} Z`} fill="#ffe0ef" />
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, finDeAno };

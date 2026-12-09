@@ -43,7 +43,7 @@ const WEEKS = [
     valladolid: t('Villalar · Día de Castilla y León', 'VILLALAR', 'event', ['#6b2177', '#330d3a', '#100413'], ['#f3d9ff', '#a64fc0', '#e0b5f0', '#5a1d69'], '#e3a6f5', 'stripes', ['#a64fc0'], 'castle', { art: 'villalar' }),
     asturias: t('Día del Libro', 'DÍA DEL LIBRO', 'event', ['#1e2f5c', '#0f1833', '#050914'], ['#fbeccb', '#c9a25a', '#f0d9a8', '#6b5326'], '#f0d9a8', 'none', [], 'book-open-variant', { art: 'diaLibro' }),
   }],
-  [17, '26 abr–2 may', t('Día de la Madre', 'DÍA DE LA MADRE', 'event', ['#be3a7a', '#5e1739', '#1c0611'], ['#ffe0ef', '#f472b6', '#ffc2de', '#831843'], '#ffb3d6', 'petals', ['#ffc2de', '#ffffff'], 'flower-tulip')],
+  [17, '26 abr–2 may', t('Día de la Madre', 'DÍA DE LA MADRE', 'event', ['#be3a7a', '#5e1739', '#1c0611'], ['#ffe0ef', '#f472b6', '#ffc2de', '#831843'], '#ffb3d6', 'petals', ['#ffc2de', '#ffffff'], 'flower-tulip', { art: 'diaMadre' })],
   [18, '3–9 may', t('Semana del MVP', 'SEMANA DEL MVP', 'theme', ['#a16207', '#4d2e03', '#160d01'], GOLD, '#fde68a', 'stars', ['#fde68a'], 'star-circle')],
   [19, '10–16 may', null, {
     valladolid: t('San Pedro Regalado', 'SAN PEDRO REGALADO', 'event', ['#7a1027', '#3a0712', '#110205'], GOLD, '#f7d58a', 'fireworks', ['#f7d58a', '#ff9a3d'], 'church'),
