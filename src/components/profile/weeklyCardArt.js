@@ -839,4 +839,53 @@ const ochoM = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, finDeAno };
+// Día del Padre: tono cuero antiguo. En la punta, padre e hijo de la mano
+// (monigotes naranjas), con el balón a los pies del pequeño.
+function Standing({ x, g, h, color, arm = 'left' }) {
+  // Figura de pie, de frente. h = altura total; pies en (x, g). `arm` es el
+  // brazo que cuelga; el otro lo dibuja quien lo use (el de dar la mano).
+  const k = h / 22;
+  return (
+    <G transform={`translate(${x} ${g}) scale(${k})`} fill={color} stroke={color} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M-1.4 -9.4 L -1.8 0 M1.4 -9.4 L 1.8 0" strokeWidth={2.1} fill="none" />
+      <Path d="M-3 -18 L 3 -18 L 2.5 -9 L -2.5 -9 Z" strokeWidth={0.8} />
+      <Path d={arm === 'left' ? 'M-2.8 -17 L -4.2 -10.4' : 'M2.8 -17 L 4.2 -10.4'} strokeWidth={1.6} fill="none" />
+      <Circle cx={0} cy={-20.6} r={2.6} stroke="none" />
+    </G>
+  );
+}
+
+const diaPadre = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <RadialGradient key="glow" id={`${id}-glow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#f5d3a1" stopOpacity="0.4" />
+      <Stop offset="1" stopColor="#f5d3a1" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  over: (id) => {
+    const g = 272;
+    const dad = 93; const kid = 106;
+    const dk = 23 / 22; const kk = 14 / 22; // escalas
+    return (
+      <G>
+        <Ellipse cx={100} cy={g - 8} rx={26} ry={15} fill={`url(#${id}-glow)`} />
+        <Standing x={dad} g={g} h={23} color="#ff5a00" />
+        <Standing x={kid} g={g} h={14} color="#ff5a00" arm="right" />
+        {/* Las manos: el brazo del padre baja y el del niño sube hasta juntarse */}
+        <Path d={`M${dad + 2.8 * dk} ${g - 17 * dk} L ${dad + 6.6} ${g - 9.6}`} stroke="#ff5a00" strokeWidth={1.6 * dk} strokeLinecap="round" />
+        <Path d={`M${kid - 2.8 * kk} ${g - 17 * kk} L ${dad + 6.8} ${g - 9.4}`} stroke="#ff5a00" strokeWidth={1.6 * kk + 0.2} strokeLinecap="round" />
+        {/* El balón, a los pies del pequeño */}
+        <Circle cx={kid + 6} cy={g - 2.2} r={2.2} fill="#ffffff" stroke="#160b04" strokeWidth={0.5} />
+        <Path d={`M${kid + 5.2} ${g - 2.9} L${kid + 6.8} ${g - 2.9} L${kid + 7.2} ${g - 1.8} L${kid + 6} ${g - 1.1} L${kid + 4.8} ${g - 1.8} Z`} fill="#160b04" />
+        <Path d={`M${dad - 16} ${g + 0.4} L${kid + 18} ${g + 0.4}`} stroke="#f5d3a1" strokeWidth={0.6} opacity={0.6} />
+        {/* Un corazoncito entre los dos */}
+        <Path d={`M100 ${g - 24} C 98.6 ${g - 25.6} 96.8 ${g - 24.4} 98 ${g - 22.6} L 100 ${g - 20.6} L 102 ${g - 22.6} C 103.2 ${g - 24.4} 101.4 ${g - 25.6} 100 ${g - 24} Z`} fill="#f5d3a1" />
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, finDeAno };

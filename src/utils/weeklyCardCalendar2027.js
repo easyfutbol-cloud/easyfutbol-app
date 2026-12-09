@@ -34,7 +34,7 @@ const WEEKS = [
   [8, '22–28 feb', t('Semana de la asistencia', 'SEMANA DE LA ASISTENCIA', 'theme', ['#0d9488', '#064e46', '#021614'], ['#ccfbf1', '#14b8a6', '#99f6e4', '#0f5f56'], '#5eead4', 'none', [], 'shoe-cleat', { art: 'asistencia' })],
   [9, '1–7 mar', t('Semana del regate', 'SEMANA DEL REGATE', 'theme', ['#2e2e2e', '#151515', '#050505'], ['#fff8b0', '#facc15', '#fde68a', '#a16207'], '#facc15', 'none', [], 'run-fast', { art: 'regate' })],
   [10, '8–14 mar', t('8M · Fútbol para todas', '8M · FÚTBOL PARA TODAS', 'event', ['#6d28d9', '#33106b', '#0f0420'], ['#ead9ff', '#9b5cf6', '#d4b8ff', '#4c1d95'], '#c4a1ff', 'petals', ['#d4b8ff', '#ffffff'], 'human-female', { art: 'ochoM' })],
-  [11, '15–21 mar', t('Día del Padre', 'DÍA DEL PADRE', 'event', ['#166b4a', '#0a3424', '#03120c'], ['#d6f5e6', '#34a874', '#a8e6c9', '#1a5a3d'], '#86e0b5', 'pitch', ['#d6f5e6'], 'human-male-child')],
+  [11, '15–21 mar', t('Día del Padre', 'DÍA DEL PADRE', 'event', ['#9a5b2a', '#4a2810', '#160b04'], ['#fde7c3', '#c08a4a', '#f0cf9a', '#6b4220'], '#f5d3a1', 'pitch', ['#f5d3a1'], 'human-male-child', { art: 'diaPadre' })],
   [12, '22–28 mar', t('Semana Santa', 'SEMANA SANTA', 'legendary', ['#6b1020', '#33070f', '#100205'], GOLD, '#f0cf8a', 'rays', ['#f0cf8a'], 'candle')],
   [13, '29 mar–4 abr', t('Llega la primavera', 'PRIMAVERA', 'theme', ['#3f8f3a', '#1c4719', '#081707'], ['#eaffd6', '#7bc95a', '#cff2b3', '#3a6e25'], '#b8f08f', 'petals', ['#ffd1e8', '#fff4a3', '#ffffff'], 'flower')],
   [14, '5–11 abr', t('Día del Deporte', 'DÍA DEL DEPORTE', 'event', ['#0e7490', '#06374a', '#021419'], ['#d0f6ff', '#22b8cf', '#a5ecf7', '#0b5466'], '#7fe3f2', 'stripes', ['#22b8cf', '#ffd23f', '#ff5ab4'], 'medal')],
