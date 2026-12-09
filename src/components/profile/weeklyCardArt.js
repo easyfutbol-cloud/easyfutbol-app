@@ -735,4 +735,66 @@ const asistencia = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, finDeAno };
+// Semana del regate: negro y amarillo neón. Detrás, la traza de un regate en
+// zigzag entre conos; en la punta, un caño: el balón pasa entre las piernas
+// de un rival.
+const NEON = '#facc15';
+const CONES = [[24, 150], [178, 196]];
+
+const regate = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="trail" id={`${id}-trail`} x1="0" y1="0" x2="1" y2="0">
+      <Stop offset="0" stopColor={NEON} stopOpacity="0" />
+      <Stop offset="1" stopColor={NEON} stopOpacity="0.95" />
+    </LinearGradient>,
+    <LinearGradient key="leg" id={`${id}-leg`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#3a3a3a" stopOpacity="0" />
+      <Stop offset="0.35" stopColor="#3a3a3a" />
+      <Stop offset="1" stopColor="#2a2a2a" />
+    </LinearGradient>,
+  ],
+  back: () => (
+    <G>
+      {/* Traza del regate: brillo y línea */}
+      <Path d="M100 92 C 20 110 10 140 40 156 C 80 170 196 170 166 200 C 150 214 120 220 100 226" stroke={NEON} strokeWidth={4} fill="none" opacity={0.08} />
+      <Path d="M100 92 C 20 110 10 140 40 156 C 80 170 196 170 166 200 C 150 214 120 220 100 226" stroke={NEON} strokeWidth={1} fill="none" strokeDasharray="5 3" opacity={0.35} />
+      {CONES.map(([x, y]) => (
+        <G key={x} opacity={0.75}>
+          <Path d={`M${x - 4} ${y + 3} L${x} ${y - 7} L${x + 4} ${y + 3} Z`} fill={NEON} />
+          <Path d={`M${x - 2.6} ${y - 1.2} L${x + 2.6} ${y - 1.2}`} stroke="#141414" strokeWidth={1} />
+          <Path d={`M${x - 6} ${y + 3} L${x + 6} ${y + 3}`} stroke={NEON} strokeWidth={1.2} strokeLinecap="round" />
+        </G>
+      ))}
+    </G>
+  ),
+  over: (id) => {
+    const g = 272;
+    const bx = 100; const by = g - 4.2;
+    return (
+      <G>
+        {/* El rival: pantalón y piernas abiertas */}
+        <Path d={`M91 249 L 109 249 L 111 256 L 102.4 256 L 100 253 L 97.6 256 L 89 256 Z`} fill="#4a4a4a" />
+        <Path d={`M90 255.4 L 96.8 255.4 L 92.6 ${g - 7} L 86.6 ${g - 7} Z M110 255.4 L 103.2 255.4 L 107.4 ${g - 7} L 113.4 ${g - 7} Z`} fill="#6b6b6b" />
+        {/* Medias y botas */}
+        <Path d={`M86.6 ${g - 7.4} L 92.6 ${g - 7.4} L 92.2 ${g - 2.4} L 86.8 ${g - 2.4} Z M113.4 ${g - 7.4} L 107.4 ${g - 7.4} L 107.8 ${g - 2.4} L 113.2 ${g - 2.4} Z`} fill="#8a8a8a" />
+        <Path d={`M92.4 ${g - 2.6} L 84 ${g - 2.6} C 82.2 ${g - 2.4} 82 ${g} 83.6 ${g} L 92.6 ${g} Z M107.6 ${g - 2.6} L 116 ${g - 2.6} C 117.8 ${g - 2.4} 118 ${g} 116.4 ${g} L 107.4 ${g} Z`} fill="#1f1f1f" stroke="#9a9a9a" strokeWidth={0.35} />
+        {/* Luz de borde neón por dentro de las piernas */}
+        <Path d={`M96.8 255.6 L 92.6 ${g - 7.2} M103.2 255.6 L 107.4 ${g - 7.2}`} stroke={NEON} strokeWidth={0.6} opacity={0.85} />
+        {/* Estela del caño, de izquierda a derecha por debajo */}
+        <Path d={`M62 ${by - 2.4} L ${bx} ${by - 3.6} L ${bx} ${by + 3.6} L 62 ${by + 2.4} Z`} fill={`url(#${id}-trail)`} />
+        <Path d={`M54 ${by - 5} L 70 ${by - 5} M50 ${by + 5.2} L 66 ${by + 5.2}`} stroke={NEON} strokeWidth={0.7} strokeLinecap="round" opacity={0.6} />
+        {/* El balón */}
+        <Circle cx={bx} cy={by} r={4} fill="#ffffff" stroke="#050505" strokeWidth={0.5} />
+        <Path d={`M${bx - 1.2} ${by - 1} L${bx + 1.2} ${by - 1} L${bx + 1.8} ${by + 0.7} L${bx} ${by + 1.9} L${bx - 1.8} ${by + 0.7} Z`} fill="#050505" />
+        <Path d={`M${bx - 1.2} ${by - 1} L${bx - 1.8} ${by - 3.2} M${bx + 1.2} ${by - 1} L${bx + 1.8} ${by - 3.2} M${bx + 1.8} ${by + 0.7} L${bx + 3.8} ${by + 1.3} M${bx - 1.8} ${by + 0.7} L${bx - 3.8} ${by + 1.3}`} stroke="#050505" strokeWidth={0.4} />
+        {/* Destello del caño */}
+        <Path d={star4(bx + 9, by - 6, 2.2)} fill={NEON} />
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, finDeAno };
