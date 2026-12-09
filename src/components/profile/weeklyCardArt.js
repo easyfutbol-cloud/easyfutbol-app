@@ -612,4 +612,64 @@ const sanValentin = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, finDeAno };
+// Semana del gol: golazo por la escuadra. En la punta, una portería de frente
+// con el balón entrando por la esquina de arriba y la red que se abomba.
+const GOAL = { l: 79, r: 121, top: 252, g: 272 };
+
+const semanaGol = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="trail" id={`${id}-trail`} x1="0" y1="1" x2="1" y2="0">
+      <Stop offset="0" stopColor="#ffd2b0" stopOpacity="0" />
+      <Stop offset="0.6" stopColor="#ffd2b0" stopOpacity="0.55" />
+      <Stop offset="1" stopColor="#ffffff" stopOpacity="0.95" />
+    </LinearGradient>,
+    <RadialGradient key="bulge" id={`${id}-bulge`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ffffff" stopOpacity="0.4" />
+      <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  over: (id) => {
+    const { l, r, top, g } = GOAL;
+    const bx = r - 6; const by = top + 6; // el balón, en la escuadra
+    // Red: rejilla que se curva alrededor del balón (abombada)
+    const push = (x, y) => {
+      const dx = x - bx; const dy = y - by; const d = Math.hypot(dx, dy) || 1;
+      const k = Math.max(0, 1 - d / 16) * 3.2;
+      return [x + (dx / d) * k, y + (dy / d) * k];
+    };
+    const lines = [];
+    for (let x = l + 4; x < r; x += 4) {
+      const pts = Array.from({ length: 8 }, (_, i) => push(x, top + 1 + (i * (g - top - 1)) / 7));
+      lines.push(`M${pts.map(([px, py]) => `${px.toFixed(2)} ${py.toFixed(2)}`).join(' L')}`);
+    }
+    for (let y = top + 3.5; y < g; y += 3.5) {
+      const pts = Array.from({ length: 10 }, (_, i) => push(l + 2 + (i * (r - l - 4)) / 9, y));
+      lines.push(`M${pts.map(([px, py]) => `${px.toFixed(2)} ${py.toFixed(2)}`).join(' L')}`);
+    }
+    return (
+      <G>
+        {/* Fondo de la portería y red */}
+        <Path d={`M${l} ${top} L${r} ${top} L${r} ${g} L${l} ${g} Z`} fill="#000000" opacity={0.3} />
+        <Path d={lines.join(' ')} stroke="#ffd2b0" strokeWidth={0.4} opacity={0.6} fill="none" />
+        <Circle cx={bx} cy={by} r={10} fill={`url(#${id}-bulge)`} />
+        {/* Estela del disparo, desde fuera abajo a la izquierda */}
+        <Path d={`M${l - 26} ${g - 4} L${bx - 1} ${by - 4.4} L${bx + 1} ${by + 4} Z`} fill={`url(#${id}-trail)`} />
+        {/* Postes y larguero */}
+        <Path d={`M${l} ${g + 1} L${l} ${top} L${r} ${top} L${r} ${g + 2}`} stroke="#ffffff" strokeWidth={2.2} fill="none" strokeLinejoin="round" />
+        {/* El balón */}
+        <Circle cx={bx} cy={by} r={5} fill="#ffffff" stroke="#160702" strokeWidth={0.6} />
+        <Path d={`M${bx - 1.5} ${by - 1.3} L${bx + 1.5} ${by - 1.3} L${bx + 2.3} ${by + 0.9} L${bx} ${by + 2.4} L${bx - 2.3} ${by + 0.9} Z`} fill="#160702" />
+        <Path d={`M${bx - 1.5} ${by - 1.3} L${bx - 2.3} ${by - 4} M${bx + 1.5} ${by - 1.3} L${bx + 2.3} ${by - 4} M${bx + 2.3} ${by + 0.9} L${bx + 4.8} ${by + 1.6} M${bx - 2.3} ${by + 0.9} L${bx - 4.8} ${by + 1.6} M${bx} ${by + 2.4} L${bx} ${by + 4.9}`} stroke="#160702" strokeWidth={0.45} />
+        {/* Líneas de impacto */}
+        <Path d={`M${bx + 7.6} ${by - 2} L${bx + 11.4} ${by - 3.6} M${bx + 7.8} ${by + 2.4} L${bx + 11.6} ${by + 3.4}`} stroke="#ffffff" strokeWidth={0.8} strokeLinecap="round" />
+        {/* Césped */}
+        <Path d={`M${l - 22} ${g + 1.5} L${r + 22} ${g + 1.5}`} stroke="#ffb07a" strokeWidth={0.6} opacity={0.6} />
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, finDeAno };
