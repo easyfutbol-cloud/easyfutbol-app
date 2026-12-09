@@ -56,7 +56,7 @@ const WEEKS = [
   [24, '14–20 jun', t('Semana del calor', 'SEMANA DEL CALOR', 'theme', ['#f2b705', '#c2410c', '#2a0802'], ['#fff7cc', '#f59e0b', '#fde68a', '#9a3412'], '#fff3c4', 'sun', ['#fff3c4'], 'white-balance-sunny', { art: 'semanaCalor' })],
   [25, '21–27 jun', t('San Juan', 'SAN JUAN', 'event', ['#3d1a3a', '#170a1c', '#05030a'], ['#ffe0b0', '#f97316', '#ffc27a', '#9a3412'], '#fdba74', 'none', [], 'fire', { art: 'sanJuan' })],
   [26, '28 jun–4 jul', t('Mundial femenino', 'MUNDIAL FEMENINO', 'event', ['#15803d', '#0a3d1d', '#021208'], ['#fef9c3', '#facc15', '#fef08a', '#854d0e'], '#fde047', 'pitch', ['#fde047'], 'earth', { art: 'mundialFemenino' })],
-  [27, '5–11 jul', t('Verano · piscina', 'VERANO', 'theme', ['#0891b2', '#064a5c', '#021a21'], ['#d5fbff', '#22d3ee', '#a5f3fc', '#155e75'], '#a5f3fc', 'waves', ['#a5f3fc', '#ffffff'], 'pool')],
+  [27, '5–11 jul', t('Verano · piscina', 'VERANO', 'theme', ['#0891b2', '#064a5c', '#021a21'], ['#d5fbff', '#22d3ee', '#a5f3fc', '#155e75'], '#a5f3fc', 'waves', ['#a5f3fc', '#ffffff'], 'pool', { art: 'piscina' })],
   [28, '12–18 jul', null, {
     valladolid: t('Verano · chiringuito', 'VERANO', 'theme', ['#d97706', '#6b3a03', '#1c0f01'], ['#fff4cc', '#fbbf24', '#fde68a', '#92400e'], '#fde68a', 'sun', ['#fde68a'], 'palm-tree'),
     asturias: t('Semana de la sidra', 'SEMANA DE LA SIDRA', 'theme', ['#5f7a14', '#2c3a08', '#0c1102'], ['#f3ffc4', '#a3c72d', '#e1f59a', '#4d6310'], '#e1f59a', 'none', [], 'glass-mug-variant', { art: 'sidra' }),

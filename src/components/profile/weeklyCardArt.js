@@ -1989,4 +1989,57 @@ const mundialFemenino = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, mundialFemenino, finDeAno };
+// Verano · piscina: agua turquesa. En la punta, la piscina con su escalerilla,
+// un flotador a rayas y el balón flotando medio hundido.
+const piscina = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="water" id={`${id}-water`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#67e8f9" stopOpacity="0.95" />
+      <Stop offset="1" stopColor="#0e7490" stopOpacity="0.9" />
+    </LinearGradient>,
+    <ClipPath key="ballTop" id={`${id}-ballTop`}><Rect x={90} y={250} width={20} height={11.2} /></ClipPath>,
+    <ClipPath key="ringTop" id={`${id}-ringTop`}><Rect x={70} y={250} width={30} height={12.4} /></ClipPath>,
+  ],
+  over: (id) => {
+    const w = 262; // nivel del agua
+    const surf = `M78 ${w} Q 81 ${w - 1.2} 84 ${w} T 90 ${w} T 96 ${w} T 102 ${w} T 108 ${w} T 114 ${w} T 120 ${w} T 123 ${w - 0.6}`;
+    const bx = 101; const by = 259.2; const r = 5;
+    const rx = 87.4; const ry = 261.6;
+    const ringSeg = Array.from({ length: 8 }, (_, i) => {
+      const a0 = (i / 8) * Math.PI * 2; const a1 = ((i + 1) / 8) * Math.PI * 2;
+      const pt = (a, R) => `${(rx + R * Math.cos(a)).toFixed(2)} ${(ry + R * 0.42 * Math.sin(a)).toFixed(2)}`;
+      return <Path key={i} d={`M${pt(a0, 7)} L${pt(a1, 7)} L${pt(a1, 3.4)} L${pt(a0, 3.4)} Z`} fill={i % 2 ? '#ffffff' : '#ff5a00'} />;
+    });
+    return (
+      <G>
+        {/* Agua y reflejos bajo la superficie */}
+        <Path d={`${surf} L119 272 Q 101 282 82 272 Z`} fill={`url(#${id}-water)`} />
+        {[[86, 267, 6], [98, 272, 8], [108, 267.4, 5]].map(([x, y, l]) => (
+          <Path key={x} d={`M${x} ${y} q ${l / 4} -1.2 ${l / 2} 0 t ${l / 2} 0`} stroke="#ecfeff" strokeWidth={0.5} fill="none" opacity={0.7} />
+        ))}
+        {/* Flotador */}
+        <G clipPath={`url(#${id}-ringTop)`}>{ringSeg}</G>
+        <Ellipse cx={rx} cy={ry} rx={7} ry={2.94} fill="none" stroke="#7c2d12" strokeWidth={0.35} />
+        {/* Balón medio hundido */}
+        <G clipPath={`url(#${id}-ballTop)`}>
+          <Circle cx={bx} cy={by} r={r} fill="#ffffff" stroke="#021a21" strokeWidth={0.5} />
+          <Path d={`M${bx - 1.7} ${by - 1.5} L${bx + 1.7} ${by - 1.5} L${bx + 2.6} ${by + 1} L${bx} ${by + 2.7} L${bx - 2.6} ${by + 1} Z`} fill="#021a21" />
+          <Path d={`M${bx - 1.7} ${by - 1.5} L${bx - 2.7} ${by - 4.5} M${bx + 1.7} ${by - 1.5} L${bx + 2.7} ${by - 4.5} M${bx + 2.6} ${by + 1} L${bx + 5.4} ${by + 1.5} M${bx - 2.6} ${by + 1} L${bx - 5.4} ${by + 1.5}`} stroke="#021a21" strokeWidth={0.45} />
+        </G>
+        <Path d={`M${bx - r} ${w + 0.6} q 1.5 -0.9 3 0 M${bx + r - 3} ${w + 0.6} q 1.5 -0.9 3 0`} stroke="#ecfeff" strokeWidth={0.45} fill="none" />
+        <Path d={surf} stroke="#ecfeff" strokeWidth={0.7} fill="none" />
+        {/* Escalerilla */}
+        {[113, 117.6].map((x) => (
+          <Path key={x} d={`M${x} 271 L${x} ${w - 8.4} Q ${x} ${w - 13} ${x - 3.4} ${w - 13} Q ${x - 6.4} ${w - 13} ${x - 6.4} ${w - 9.6}`} stroke="#e2e8f0" strokeWidth={0.9} fill="none" strokeLinecap="round" />
+        ))}
+        {[265.4, 269].map((y) => <Path key={y} d={`M113 ${y} L117.6 ${y}`} stroke="#cbd5e1" strokeWidth={0.7} opacity={0.8} />)}
+        {[[80, 253, 1.3], [124, 252, 1.1], [92, 250, 0.9]].map(([x, y, rr]) => <Path key={x} d={star4(x, y, rr)} fill="#ffffff" />)}
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, mundialFemenino, piscina, finDeAno };
