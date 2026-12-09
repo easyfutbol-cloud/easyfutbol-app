@@ -1356,4 +1356,136 @@ const semanaMvp = {
   ),
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, finDeAno };
+// San Pedro Regalado (Valladolid): granate de fiestas; en la punta, una torre
+// de campanario dorada bajo dos palmeras de fuegos artificiales.
+const firework = (cx, cy, r, color, n = 12) => Array.from({ length: n }, (_, i) => {
+  const a = (i / n) * Math.PI * 2;
+  const x1 = cx + Math.cos(a) * r * 0.35; const y1 = cy + Math.sin(a) * r * 0.35;
+  const x2 = cx + Math.cos(a) * r; const y2 = cy + Math.sin(a) * r;
+  return (
+    <G key={i}>
+      <Path d={`M${x1.toFixed(2)} ${y1.toFixed(2)} L${x2.toFixed(2)} ${y2.toFixed(2)}`} stroke={color} strokeWidth={0.55} strokeLinecap="round" />
+      <Circle cx={x2 + Math.cos(a) * 0.9} cy={y2 + Math.sin(a) * 0.9} r={0.45} fill={color} />
+    </G>
+  );
+});
+
+const sanPedroRegalado = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="gold" id={`${id}-gold`} x1="0" y1="0" x2="1" y2="1">
+      <Stop offset="0" stopColor="#ffe8a3" />
+      <Stop offset="0.5" stopColor="#f2c14e" />
+      <Stop offset="1" stopColor="#b8861b" />
+    </LinearGradient>,
+    <RadialGradient key="glow" id={`${id}-glow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ff9a3d" stopOpacity="0.4" />
+      <Stop offset="1" stopColor="#ff9a3d" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  over: (id) => {
+    const g = 274;
+    return (
+      <G>
+        <Ellipse cx={100} cy={260} rx={30} ry={16} fill={`url(#${id}-glow)`} />
+        {firework(84, 257, 6, '#f7d58a')}
+        {firework(116.5, 255.5, 5.2, '#ff9a3d', 10)}
+        {/* Torre: cuerpo, cuerpo de campanas, chapitel y cruz-veleta */}
+        <G fill={`url(#${id}-gold)`} stroke="#6b3d08" strokeWidth={0.4} strokeLinejoin="round">
+          <Path d={`M95.4 ${g} L95.4 262 L104.6 262 L104.6 ${g} Z`} />
+          <Path d="M94.6 262 L105.4 262 L105.4 260.6 L94.6 260.6 Z" />
+          <Path d="M96.4 260.6 L96.4 254.4 L103.6 254.4 L103.6 260.6 Z" />
+          <Path d="M95.8 254.4 L104.2 254.4 L104.2 253.2 L95.8 253.2 Z" />
+          <Path d="M96.8 253.2 L100 247.6 L103.2 253.2 Z" />
+        </G>
+        <Path d="M100 247.6 L100 245.4 M99 246.4 L101 246.4" stroke="#f2c14e" strokeWidth={0.5} strokeLinecap="round" />
+        {/* Vano de campana, ventana y puerta */}
+        <Path d="M98.6 260 L98.6 257 Q 100 255.2 101.4 257 L101.4 260 Z" fill="#3a0712" />
+        <Circle cx={100} cy={258.6} r={0.7} fill="#f2c14e" />
+        <Path d="M99.3 267 L99.3 265.2 Q 100 264.2 100.7 265.2 L100.7 267 Z" fill="#3a0712" />
+        <Path d={`M98.2 ${g} L98.2 270.6 Q 100 268.6 101.8 270.6 L101.8 ${g} Z`} fill="#3a0712" />
+        <Path d={`M76 ${g + 0.4} L124 ${g + 0.4}`} stroke="#f7d58a" strokeWidth={0.6} opacity={0.6} />
+      </G>
+    );
+  },
+};
+
+// Semana de la sidra (Asturias): verde manzana; en la punta, el escanciado:
+// la botella en alto, el chorro cayendo y el vaso inclinado, con la sidra
+// rompiendo contra la pared de abajo del vaso; balón al lado.
+const SIDRA_TILT = (-22 * Math.PI) / 180; // la boca del vaso mira arriba a la derecha
+const SIDRA_PIVOT = [105.2, 273];
+const sidraRot = ([x, y]) => {
+  const dx = x - SIDRA_PIVOT[0]; const dy = y - SIDRA_PIVOT[1];
+  return [SIDRA_PIVOT[0] + dx * Math.cos(SIDRA_TILT) - dy * Math.sin(SIDRA_TILT), SIDRA_PIVOT[1] + dx * Math.sin(SIDRA_TILT) + dy * Math.cos(SIDRA_TILT)];
+};
+// Esquinas: arriba izq., arriba der., abajo der., abajo izq. (levantado: va en la mano)
+const GLASS = [[96, 262], [106, 262], [105.2, 273], [96.8, 273]].map(sidraRot).map(([x, y]) => [x, y - 2.6]);
+const GLASS_D = `M${GLASS.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(' L')} Z`;
+// La pared izquierda queda por debajo y mira hacia arriba: ahí rompe el chorro
+const SIDRA_HIT = (() => {
+  const [a, b] = [GLASS[0], GLASS[3]]; const k = 0.6;
+  return [a[0] + (b[0] - a[0]) * k + 0.6, a[1] + (b[1] - a[1]) * k - 0.2];
+})();
+const SIDRA_MOUTH = [104, 254]; // boca de la botella
+const SIDRA_LEVEL = 268.4; // la superficie de la sidra queda horizontal
+
+const sidra = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="bottle" id={`${id}-bottle`} x1="0" y1="0" x2="1" y2="0">
+      <Stop offset="0" stopColor="#0f3d1c" />
+      <Stop offset="0.4" stopColor="#3f8a4a" />
+      <Stop offset="1" stopColor="#0a2a13" />
+    </LinearGradient>,
+    <LinearGradient key="cider" id={`${id}-cider`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#ffd970" />
+      <Stop offset="1" stopColor="#d99a1e" />
+    </LinearGradient>,
+    <RadialGradient key="glow" id={`${id}-glow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#e1f59a" stopOpacity="0.4" />
+      <Stop offset="1" stopColor="#e1f59a" stopOpacity="0" />
+    </RadialGradient>,
+    <ClipPath key="glass" id={`${id}-glass`}><Path d={GLASS_D} /></ClipPath>,
+  ],
+  over: (id) => {
+    const g = 274;
+    // Botella en alto a la derecha, con la boca hacia abajo a la izquierda
+    const bottle = 'M-2.4 0 L 2.4 0 L 2.4 -9 Q 2.4 -11.4 1 -12.6 L 0.8 -15.6 L -0.8 -15.6 L -1 -12.6 Q -2.4 -11.4 -2.4 -9 Z';
+    const [mx, my] = SIDRA_MOUTH;
+    const [hx, hy] = SIDRA_HIT;
+    return (
+      <G>
+        <Ellipse cx={102} cy={262} rx={30} ry={16} fill={`url(#${id}-glow)`} />
+        <G transform={`translate(${mx} ${my}) rotate(-106) translate(0 12.48) scale(0.8)`}>
+          <Path d={bottle} fill={`url(#${id}-bottle)`} stroke="#04140a" strokeWidth={0.4} />
+          <Path d="M-2.4 -2.6 L 2.4 -2.6 L 2.4 -6.6 L -2.4 -6.6 Z" fill="#f5ecd6" opacity={0.9} />
+          <Path d="M-0.8 -15.6 L 0.8 -15.6 L 0.8 -14.6 L -0.8 -14.6 Z" fill="#c9b27a" />
+        </G>
+        {/* Vaso inclinado: cristal, sidra con la superficie horizontal y espuma */}
+        <Path d={GLASS_D} fill="#ffffff" opacity={0.16} />
+        <G clipPath={`url(#${id}-glass)`}>
+          <Rect x={88} y={SIDRA_LEVEL} width={24} height={10} fill={`url(#${id}-cider)`} />
+          <Path d={`M88 ${SIDRA_LEVEL + 0.2} Q 93 ${SIDRA_LEVEL - 2} 98 ${SIDRA_LEVEL - 0.6} Q 103 ${SIDRA_LEVEL - 1.6} 112 ${SIDRA_LEVEL + 0.2} L112 ${SIDRA_LEVEL + 1} L88 ${SIDRA_LEVEL + 1} Z`} fill="#fff8e1" />
+          {/* Tras romper, la sidra resbala por la pared hasta el líquido */}
+          <Path d={`M${hx} ${hy} L ${hx + 1} ${SIDRA_LEVEL}`} stroke="#ffe7a0" strokeWidth={0.8} strokeLinecap="round" />
+        </G>
+        <Path d={GLASS_D} fill="none" stroke="#f5ecd6" strokeWidth={0.45} strokeLinejoin="round" />
+        {/* Chorro: sale de la botella y cae dentro del vaso */}
+        <Path d={`M${mx} ${my} C ${mx - 3.4} ${my + 0.9} ${hx + 2.4} ${hy - 9} ${hx} ${hy}`} stroke={`url(#${id}-cider)`} strokeWidth={0.9} fill="none" strokeLinecap="round" />
+        {/* Rompe: salpicaduras alrededor del impacto */}
+        {[[1.4, -1.4, 0.45], [2.4, -0.2, 0.35], [0.6, -2.4, 0.3], [2, -2.6, 0.28]].map(([dx, dy, r]) => <Circle key={`${dx}${dy}`} cx={hx + dx} cy={hy + dy} r={r} fill="#ffd970" />)}
+        {/* Balón */}
+        <Circle cx={116} cy={g - 2.4} r={2.4} fill="#ffffff" stroke="#0c1102" strokeWidth={0.5} />
+        <Path d={`M115.1 ${g - 3.2} L116.9 ${g - 3.2} L117.3 ${g - 2} L116 ${g - 1.2} L114.7 ${g - 2} Z`} fill="#0c1102" />
+        <Path d={`M78 ${g + 0.4} L122 ${g + 0.4}`} stroke="#e1f59a" strokeWidth={0.6} opacity={0.6} />
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, finDeAno };

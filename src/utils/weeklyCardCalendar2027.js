@@ -46,8 +46,8 @@ const WEEKS = [
   [17, '26 abr–2 may', t('Día de la Madre', 'DÍA DE LA MADRE', 'event', ['#be3a7a', '#5e1739', '#1c0611'], ['#ffe0ef', '#f472b6', '#ffc2de', '#831843'], '#ffb3d6', 'petals', ['#ffc2de', '#ffffff'], 'flower-tulip', { art: 'diaMadre' })],
   [18, '3–9 may', t('Semana del MVP', 'SEMANA DEL MVP', 'theme', ['#a16207', '#4d2e03', '#160d01'], GOLD, '#fde68a', 'stars', ['#fde68a'], 'star-circle', { art: 'semanaMvp' })],
   [19, '10–16 may', null, {
-    valladolid: t('San Pedro Regalado', 'SAN PEDRO REGALADO', 'event', ['#7a1027', '#3a0712', '#110205'], GOLD, '#f7d58a', 'fireworks', ['#f7d58a', '#ff9a3d'], 'church'),
-    asturias: t('Primavera en Asturias', 'PRIMAVERA', 'theme', ['#2f7d4a', '#163d24', '#06140b'], ['#e3ffe9', '#4fbf75', '#c2f2d1', '#1f5c35'], '#a6ecbd', 'petals', ['#fff4a3', '#ffffff'], 'flower'),
+    valladolid: t('San Pedro Regalado', 'SAN PEDRO REGALADO', 'event', ['#7a1027', '#3a0712', '#110205'], GOLD, '#f7d58a', 'fireworks', ['#f7d58a', '#ff9a3d'], 'church', { art: 'sanPedroRegalado' }),
+    asturias: t('Semana de la sidra', 'SEMANA DE LA SIDRA', 'theme', ['#5f7a14', '#2c3a08', '#0c1102'], ['#f3ffc4', '#a3c72d', '#e1f59a', '#4d6310'], '#e1f59a', 'none', [], 'glass-mug-variant', { art: 'sidra' }),
   }],
   [20, '17–23 may', t('Última jornada', 'ÚLTIMA JORNADA', 'event', ['#3f3f46', '#1c1c20', '#08080a'], SILVER, '#e4e4e7', 'pitch', ['#e4e4e7'], 'calendar-check')],
   [21, '24–30 may', t('Semana del fútbol', 'SEMANA DEL FÚTBOL', 'legendary', ['#1e3a8a', '#0b1a45', '#030714'], ['#ffffff', '#60a5fa', '#c7e1ff', '#1e40af'], '#bfdbfe', 'stars', ['#ffffff', '#bfdbfe'], 'trophy')],
