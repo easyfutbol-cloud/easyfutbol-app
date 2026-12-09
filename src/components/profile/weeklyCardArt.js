@@ -553,4 +553,63 @@ const carnaval = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, finDeAno };
+// San Valentín: en la punta, un corazón que es un balón (blanco con sus
+// pentágonos) atravesado por la flecha dorada de Cupido.
+const HEART = { cx: 100, cy: 261, s: 13 };
+const heartPath = ({ cx, cy, s: k }) => `M${cx} ${cy + k * 0.9} C ${cx - k * 1.35} ${cy + k * 0.05} ${cx - k * 0.95} ${cy - k * 0.95} ${cx} ${cy - k * 0.38} C ${cx + k * 0.95} ${cy - k * 0.95} ${cx + k * 1.35} ${cy + k * 0.05} ${cx} ${cy + k * 0.9} Z`;
+
+const sanValentin = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <ClipPath key="heart" id={`${id}-heart`}>
+      <Path d={heartPath(HEART)} />
+    </ClipPath>,
+    <LinearGradient key="arrow" id={`${id}-arrow`} x1="0" y1="0" x2="1" y2="0">
+      <Stop offset="0" stopColor="#a8700f" />
+      <Stop offset="0.5" stopColor="#ffe08a" />
+      <Stop offset="1" stopColor="#d4a52c" />
+    </LinearGradient>,
+    <RadialGradient key="glow" id={`${id}-glow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ff9fb5" stopOpacity="0.5" />
+      <Stop offset="1" stopColor="#ff9fb5" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  over: (id) => {
+    const { cx, cy } = HEART;
+    // La flecha va de abajo a la izquierda a arriba a la derecha
+    const a = [cx - 26, cy + 8]; const b2 = [cx + 26, cy - 8];
+    const ang = Math.atan2(b2[1] - a[1], b2[0] - a[0]);
+    const deg = (ang * 180) / Math.PI;
+    return (
+      <G>
+        <Ellipse cx={cx} cy={cy} rx={30} ry={18} fill={`url(#${id}-glow)`} />
+        {/* Flecha: varilla y plumas (por detrás del corazón) */}
+        <Path d={`M${a[0]} ${a[1]} L${b2[0]} ${b2[1]}`} stroke={`url(#${id}-arrow)`} strokeWidth={1.4} strokeLinecap="round" />
+        <G transform={`translate(${a[0]} ${a[1]}) rotate(${deg})`}>
+          <Path d="M0 0 L 7 0 L 4.6 -3.4 L -2.4 -3.4 Z M0 0 L 7 0 L 4.6 3.4 L -2.4 3.4 Z" fill="#ff5a7a" stroke="#7a1530" strokeWidth={0.4} />
+        </G>
+        {/* El corazón-balón */}
+        <Path d={heartPath(HEART)} fill="#ffffff" />
+        <G clipPath={`url(#${id}-heart)`}>
+          <Path d={`M${cx - 2.6} ${cy - 1.6} L${cx + 2.6} ${cy - 1.6} L${cx + 4} ${cy + 2.6} L${cx} ${cy + 5.4} L${cx - 4} ${cy + 2.6} Z`} fill="#1a0309" />
+          <Path d={`M${cx - 2.6} ${cy - 1.6} L${cx - 4} ${cy - 5.4} M${cx + 2.6} ${cy - 1.6} L${cx + 4} ${cy - 5.4} M${cx + 4} ${cy + 2.6} L${cx + 8.4} ${cy + 3.4} M${cx - 4} ${cy + 2.6} L${cx - 8.4} ${cy + 3.4} M${cx} ${cy + 5.4} L${cx} ${cy + 10}`} stroke="#1a0309" strokeWidth={0.6} />
+          <Path d={`M${cx - 12} ${cy - 6} L${cx - 8} ${cy - 8} L${cx - 5.6} ${cy - 5} L${cx - 8.2} ${cy - 1.2} L${cx - 12.6} ${cy - 2} Z`} fill="#1a0309" />
+          <Path d={`M${cx + 12} ${cy - 6} L${cx + 8} ${cy - 8} L${cx + 5.6} ${cy - 5} L${cx + 8.2} ${cy - 1.2} L${cx + 12.6} ${cy - 2} Z`} fill="#1a0309" />
+          {/* Brillo */}
+          <Ellipse cx={cx - 6} cy={cy - 6.4} rx={3} ry={1.6} fill="#ffffff" opacity={0.9} rotation={-30} originX={cx - 6} originY={cy - 6.4} />
+        </G>
+        <Path d={heartPath(HEART)} fill="none" stroke="#5a0820" strokeWidth={0.8} />
+        {/* Punta de la flecha, saliendo por delante */}
+        <Path d={`M${cx + 12} ${cy - 3.7} L${b2[0]} ${b2[1]}`} stroke={`url(#${id}-arrow)`} strokeWidth={1.4} strokeLinecap="round" />
+        <G transform={`translate(${b2[0]} ${b2[1]}) rotate(${deg})`}>
+          <Path d="M3.6 0 L -2.4 -2.8 L -1.2 0 L -2.4 2.8 Z" fill="#ffe08a" stroke="#8a6414" strokeWidth={0.4} />
+        </G>
+        {[[cx - 20, cy - 9, 1.8], [cx + 21, cy + 5, 1.4]].map(([x, y, r]) => <Path key={x} d={star4(x, y, r)} fill="#ffd1dc" />)}
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, finDeAno };

@@ -29,7 +29,7 @@ const WEEKS = [
   [3, '18–24 ene', t('Blue Monday', 'BLUE MONDAY', 'theme', ['#2d46b9', '#131f5c', '#05081c'], ['#e3e9ff', '#6f82d6', '#c3cefa', '#2a3a85'], '#ffb36b', 'none', [], 'umbrella', { art: 'blueMonday' })],
   [4, '25–31 ene', t('Semana del portero', 'SEMANA DEL PORTERO', 'theme', ['#1f7a3a', '#0d3b1c', '#04140a'], ['#d9ffe6', '#3fae6a', '#b6f0cb', '#1d5c35'], '#8ef0b0', 'net', ['#d9ffe6'], 'hand-back-left', { art: 'portero' })],
   [5, '1–7 feb', t('Carnaval', 'CARNAVAL', 'legendary', ['#7a1f8a', '#3a0d47', '#12041a'], GOLD, '#ff9ee0', 'none', [], 'drama-masks', { art: 'carnaval' })],
-  [6, '8–14 feb', t('San Valentín', 'SAN VALENTÍN', 'event', ['#b0123c', '#5a0820', '#1a0309'], ['#ffd1dc', '#e8436a', '#ffb3c4', '#7a1530'], '#ff9fb5', 'hearts', ['#ff9fb5', '#ffd1dc'], 'heart')],
+  [6, '8–14 feb', t('San Valentín', 'SAN VALENTÍN', 'event', ['#b0123c', '#5a0820', '#1a0309'], ['#ffd1dc', '#e8436a', '#ffb3c4', '#7a1530'], '#ff9fb5', 'hearts', ['#ff9fb5', '#ffd1dc'], 'heart', { art: 'sanValentin' })],
   [7, '15–21 feb', t('Semana del gol', 'SEMANA DEL GOL', 'theme', ['#c2410c', '#5c1d05', '#160702'], ORANGE, '#ffb07a', 'net', ['#ffd2b0'], 'soccer')],
   [8, '22–28 feb', t('Semana de la asistencia', 'SEMANA DE LA ASISTENCIA', 'theme', ['#1d4ed8', '#0b2266', '#030a1f'], ['#cfe0ff', '#3b82f6', '#a9c8ff', '#1e3a8a'], '#93c5fd', 'arrows', ['#93c5fd'], 'shoe-cleat')],
   [9, '1–7 mar', t('Semana del barro', 'SEMANA DEL BARRO', 'theme', ['#6b4a2b', '#33220f', '#110b04'], ['#e8d3b5', '#8a6a43', '#d2b58c', '#4a3520'], '#d9b98c', 'mud', ['#8a6a43', '#4a3520'], 'water')],
