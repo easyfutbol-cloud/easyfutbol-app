@@ -38,7 +38,7 @@ const WEEKS = [
   [12, '22–28 mar', t('Semana Santa', 'SEMANA SANTA', 'legendary', ['#6b1020', '#33070f', '#100205'], GOLD, '#f0cf8a', 'rays', ['#f0cf8a'], 'candle', { art: 'semanaSanta' })],
   [13, '29 mar–4 abr', t('Llega la primavera', 'PRIMAVERA', 'theme', ['#67c25a', '#2c7a2a', '#0b2309'], ['#ffe3f1', '#7bc95a', '#ffc6e4', '#3a6e25'], '#ffb3d9', 'petals', ['#ffd1e8', '#fff4a3', '#ffffff'], 'flower', { art: 'primavera' })],
   [14, '5–11 abr', t('Día del Deporte', 'DÍA DEL DEPORTE', 'event', ['#454b57', '#1f232b', '#08090c'], ['#ffffff', '#9aa1aa', '#e3e6ea', '#5d636b'], '#ffd23f', 'stripes', ['#22b8cf', '#ffd23f', '#ff5ab4'], 'medal', { art: 'diaDeporte' })],
-  [15, '12–18 abr', t('Semana de la remontada', 'SEMANA DE LA REMONTADA', 'theme', ['#14532d', '#2a1010', '#0b0303'], ['#d1fae5', '#22c55e', '#a7f3d0', '#14532d'], '#86efac', 'arrows', ['#22c55e'], 'trending-up')],
+  [15, '12–18 abr', t('Semana de la remontada', 'SEMANA DE LA REMONTADA', 'theme', ['#1f3326', '#101a13', '#040806'], ['#d1fae5', '#22c55e', '#a7f3d0', '#14532d'], '#86efac', 'none', [], 'trending-up', { art: 'remontada' })],
   [16, '19–25 abr', null, {
     valladolid: t('Villalar · Día de Castilla y León', 'VILLALAR', 'event', ['#6b2177', '#330d3a', '#100413'], ['#f3d9ff', '#a64fc0', '#e0b5f0', '#5a1d69'], '#e3a6f5', 'stripes', ['#a64fc0'], 'castle'),
     asturias: t('Día del Libro', 'DÍA DEL LIBRO', 'event', ['#7c4a1d', '#3a220c', '#120a03'], ['#f5e1c8', '#b07a42', '#e8c79c', '#5e3d1c'], '#f0c891', 'stripes', ['#b07a42'], 'book-open-variant'),

@@ -1084,4 +1084,66 @@ const diaDeporte = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, finDeAno };
+// Semana de la remontada: una gráfica que cae en rojo y sube en verde cruzando
+// la carta; en la punta, el marcador final 3–2.
+const LED_FONT = Platform.select({ ios: 'Menlo', default: 'monospace' });
+const COMEBACK = 'M10 196 L 28 214 L 44 232 L 62 212 L 82 222 L 104 176 L 122 186 L 146 124 L 162 132 L 186 64';
+// Punta de flecha alineada con el último tramo (162,132)→(186,64)
+const COMEBACK_HEAD = (() => {
+  const [ax, ay, bx, by] = [162, 132, 186, 64];
+  const ang = Math.atan2(ay - by, ax - bx); // hacia atrás
+  const wing = (d) => `${(bx + Math.cos(ang + d) * 8).toFixed(2)} ${(by + Math.sin(ang + d) * 8).toFixed(2)}`;
+  return `M${wing(0.5)} L${bx} ${by} L${wing(-0.5)}`;
+})();
+
+const remontada = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="line" id={`${id}-line`} x1="0" y1="1" x2="1" y2="0">
+      <Stop offset="0" stopColor="#ef4444" />
+      <Stop offset="0.35" stopColor="#f59e0b" />
+      <Stop offset="0.6" stopColor="#4ade80" />
+      <Stop offset="1" stopColor="#86efac" />
+    </LinearGradient>,
+    <RadialGradient key="red" id={`${id}-red`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ef4444" stopOpacity="0.35" />
+      <Stop offset="1" stopColor="#ef4444" stopOpacity="0" />
+    </RadialGradient>,
+    <RadialGradient key="green" id={`${id}-green`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#4ade80" stopOpacity="0.35" />
+      <Stop offset="1" stopColor="#4ade80" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  back: (id) => (
+    <G>
+      <Circle cx={30} cy={236} r={60} fill={`url(#${id}-red)`} />
+      <Circle cx={178} cy={60} r={70} fill={`url(#${id}-green)`} />
+      {/* Rejilla de gráfica */}
+      <Path d="M0 90 L200 90 M0 140 L200 140 M0 190 L200 190 M50 0 L50 290 M100 0 L100 290 M150 0 L150 290" stroke="#ffffff" strokeWidth={0.4} opacity={0.08} />
+      {/* La gráfica: brillo y línea */}
+      <Path d={COMEBACK} stroke={`url(#${id}-line)`} strokeWidth={5} fill="none" strokeLinejoin="round" opacity={0.12} />
+      <Path d={COMEBACK} stroke={`url(#${id}-line)`} strokeWidth={1.5} fill="none" strokeLinejoin="round" strokeLinecap="round" opacity={0.55} />
+      <Path d={COMEBACK_HEAD} stroke="#86efac" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.85} />
+      <Circle cx={44} cy={232} r={2} fill="#ef4444" />
+    </G>
+  ),
+  over: () => {
+    const x0 = 78; const x1 = 122; const y0 = 250.5; const y1 = 270;
+    return (
+      <G>
+        {/* Marcador */}
+        <Path d={`M${x0 + 3} ${y0} L${x1 - 3} ${y0} Q ${x1} ${y0} ${x1} ${y0 + 3} L${x1} ${y1 - 3} Q ${x1} ${y1} ${x1 - 3} ${y1} L${x0 + 3} ${y1} Q ${x0} ${y1} ${x0} ${y1 - 3} L${x0} ${y0 + 3} Q ${x0} ${y0} ${x0 + 3} ${y0} Z`} fill="#030604" stroke="#86efac" strokeWidth={0.7} />
+        <SvgText x={100} y={y0 + 5.6} textAnchor="middle" fontFamily={LED_FONT} fontWeight="700" fontSize={3.6} letterSpacing={1.2} fill="#9ca3af">FINAL</SvgText>
+        <SvgText x={89.5} y={y1 - 3} textAnchor="middle" fontFamily={LED_FONT} fontWeight="700" fontSize={11} fill="#4ade80">3</SvgText>
+        <SvgText x={100} y={y1 - 4.2} textAnchor="middle" fontFamily={LED_FONT} fontWeight="700" fontSize={7} fill="#6b7280">-</SvgText>
+        <SvgText x={110.5} y={y1 - 3} textAnchor="middle" fontFamily={LED_FONT} fontWeight="700" fontSize={11} fill="#ef4444">2</SvgText>
+        {/* Flechita de subida junto al 3 */}
+        <Path d={`M${x0 - 5} ${y1 - 4} L${x0 - 5} ${y0 + 4} M${x0 - 7.4} ${y0 + 6.4} L${x0 - 5} ${y0 + 4} L${x0 - 2.6} ${y0 + 6.4}`} stroke="#4ade80" strokeWidth={1.1} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </G>
+    );
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, finDeAno };
