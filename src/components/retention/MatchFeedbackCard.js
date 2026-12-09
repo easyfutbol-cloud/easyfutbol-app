@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../api/client';
 
@@ -7,6 +7,15 @@ const TEAMS_OPTIONS = [
   { value: 'balanced', label: 'Sí' },
   { value: 'so_so', label: 'Más o menos' },
   { value: 'unbalanced', label: 'No' },
+];
+
+// Con 1-2★ al organizador se pide el motivo (si no, la nota no cuenta).
+const ORGANIZER_REASONS = [
+  { value: 'late', label: 'Llegó tarde' },
+  { value: 'teams', label: 'Equipos mal hechos' },
+  { value: 'control', label: 'No controló el partido' },
+  { value: 'attitude', label: 'Mala actitud' },
+  { value: 'other', label: 'Otro' },
 ];
 
 function Stars({ value, onChange, label }) {
@@ -30,11 +39,15 @@ export default function MatchFeedbackCard({ match, onDone, style }) {
   const [teams, setTeams] = useState(null);
   const [organizer, setOrganizer] = useState(null);
   const [field, setField] = useState(null);
+  const [reason, setReason] = useState(null);
+  const [reasonText, setReasonText] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
 
   if (!match) return null;
   const answered = Boolean(teams || organizer || field);
+  const lowOrganizer = Boolean(organizer && organizer <= 2);
+  const reasonMissing = lowOrganizer && (!reason || (reason === 'other' && !reasonText.trim()));
 
   const submit = async (dismissed = false) => {
     if (busy) return;
@@ -42,7 +55,12 @@ export default function MatchFeedbackCard({ match, onDone, style }) {
     try {
       await api.post(`/matches/${match.id}/feedback`, dismissed
         ? { dismissed: true }
-        : { teams_balance: teams, organizer_rating: organizer, field_rating: field });
+        : {
+          teams_balance: teams,
+          organizer_rating: organizer,
+          field_rating: field,
+          ...(lowOrganizer ? { organizer_reason: reason, comment: reason === 'other' ? reasonText.trim() : undefined } : {}),
+        });
       if (dismissed) {
         onDone?.();
       } else {
@@ -95,9 +113,39 @@ export default function MatchFeedbackCard({ match, onDone, style }) {
         </View>
       </View>
       <Stars label="Organizador" value={organizer} onChange={setOrganizer} />
+      {lowOrganizer ? (
+        <View style={styles.reasonBox}>
+          <Text style={styles.reasonQuestion}>¿Qué falló?</Text>
+          <View style={styles.reasonChips}>
+            {ORGANIZER_REASONS.map((option) => (
+              <TouchableOpacity
+                key={option.value}
+                style={[styles.chip, reason === option.value && styles.chipActive]}
+                onPress={() => setReason(option.value)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: reason === option.value }}
+              >
+                <Text style={[styles.chipText, reason === option.value && styles.chipTextActive]}>{option.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {reason === 'other' ? (
+            <TextInput
+              style={styles.reasonInput}
+              value={reasonText}
+              onChangeText={setReasonText}
+              placeholder="Cuéntanos qué pasó"
+              placeholderTextColor="#666"
+              maxLength={300}
+              multiline
+              accessibilityLabel="Motivo de la nota al organizador"
+            />
+          ) : null}
+        </View>
+      ) : null}
       <Stars label="Campo" value={field} onChange={setField} />
 
-      <TouchableOpacity style={[styles.submit, !answered && styles.submitDisabled]} disabled={!answered || busy} onPress={() => submit(false)} accessibilityRole="button">
+      <TouchableOpacity style={[styles.submit, (!answered || reasonMissing) && styles.submitDisabled]} disabled={!answered || reasonMissing || busy} onPress={() => submit(false)} accessibilityRole="button">
         {busy ? <ActivityIndicator color="#050505" /> : <Text style={styles.submitText}>Enviar</Text>}
       </TouchableOpacity>
     </View>
@@ -117,6 +165,10 @@ const styles = StyleSheet.create({
   chipText: { color: '#c9cbd0', fontSize: 12, fontWeight: '800' },
   chipTextActive: { color: '#050505' },
   stars: { flexDirection: 'row', gap: 4 },
+  reasonBox: { marginTop: 10 },
+  reasonQuestion: { color: '#9a9ca3', fontSize: 12, fontWeight: '700', marginBottom: 8 },
+  reasonChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  reasonInput: { marginTop: 8, minHeight: 60, borderRadius: 10, backgroundColor: '#1f2229', borderWidth: 1, borderColor: '#30343c', color: '#fff', fontSize: 13, padding: 10, textAlignVertical: 'top' },
   submit: { marginTop: 16, height: 44, borderRadius: 12, backgroundColor: '#ff5a00', alignItems: 'center', justifyContent: 'center' },
   submitDisabled: { opacity: 0.4 },
   submitText: { color: '#050505', fontSize: 14, fontWeight: '900' },

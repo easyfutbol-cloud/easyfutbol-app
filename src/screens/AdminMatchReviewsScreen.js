@@ -8,6 +8,11 @@ import { SocialAvatar } from '../components/social/SocialComponents';
 const PERIODS = [7, 30, 90];
 const TEAMS_LABELS = { balanced: 'Igualados', so_so: 'Más o menos', unbalanced: 'Descompensados' };
 
+const REASON_LABELS = {
+  late: 'Llegó tarde', teams: 'Equipos mal hechos', control: 'No controló el partido', attitude: 'Mala actitud', other: 'Otro',
+};
+const EXCLUDED_LABELS = { no_reason: 'No cuenta: sin motivo', systematic: 'No cuenta: valorador sistemático' };
+
 const fmtAvg = (value) => (value === null || value === undefined ? '—' : String(value).replace('.', ','));
 const fmtDate = (value) => {
   const date = new Date(value);
@@ -34,6 +39,16 @@ function Review({ review, onOpenPlayer }) {
         <Text style={styles.reviewName} numberOfLines={1}>{review.user_name}</Text>
         <View style={styles.pills}>
           <Rating label="Org." value={review.organizer_rating} />
+          {REASON_LABELS[review.organizer_reason] ? (
+            <View style={[styles.pill, styles.pillBad]}>
+              <Text style={[styles.pillText, styles.pillBadText]}>{REASON_LABELS[review.organizer_reason]}</Text>
+            </View>
+          ) : null}
+          {review.organizer_excluded ? (
+            <View style={[styles.pill, styles.pillMuted]}>
+              <Text style={styles.pillMutedText}>{EXCLUDED_LABELS[review.organizer_excluded]}</Text>
+            </View>
+          ) : null}
           <Rating label="Campo" value={review.field_rating} />
           {teamsLabel ? (
             <View style={[styles.pill, review.teams_balance === 'unbalanced' && styles.pillBad]}>
@@ -99,6 +114,14 @@ export default function AdminMatchReviewsScreen({ navigation }) {
 
         {loading ? <ActivityIndicator size="large" color="#ff5a00" style={{ marginTop: 40 }} /> : null}
         {!loading && error ? <Text style={styles.error}>{error}</Text> : null}
+        {!loading && data?.systematic_reviewers?.length ? (
+          <View style={styles.notice}>
+            <Ionicons name="information-circle-outline" size={16} color="#9a9ca3" />
+            <Text style={styles.noticeText}>
+              Sus notas al organizador no cuentan en las medias (casi siempre ponen 1★): {data.systematic_reviewers.map((r) => r.user_name).join(', ')}.
+            </Text>
+          </View>
+        ) : null}
         {!loading && !error && data && !data.matches.length ? <Text style={styles.empty}>No hay reseñas en este periodo.</Text> : null}
 
         {!loading && data ? data.matches.map((match) => {
@@ -151,5 +174,9 @@ const styles = StyleSheet.create({
   pillText: { color: '#ddd', fontSize: 11, fontWeight: '700' },
   pillBad: { backgroundColor: 'rgba(229,72,77,.18)' },
   pillBadText: { color: '#ff7b7f' },
+  pillMuted: { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#3a3a3a' },
+  pillMutedText: { color: '#8a8a8a', fontSize: 11, fontWeight: '700' },
+  notice: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: '#141414', borderRadius: 12, borderWidth: 1, borderColor: '#262626', padding: 12, marginBottom: 12 },
+  noticeText: { flex: 1, color: '#bbb', fontSize: 12, lineHeight: 17 },
   comment: { color: '#fff', fontSize: 13, lineHeight: 19, marginTop: 8 },
 });
