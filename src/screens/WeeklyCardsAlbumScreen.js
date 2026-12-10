@@ -84,7 +84,6 @@ function CurrentWeek({ current, position, positionFrom, challenges, onChoosePosi
   let text;
   if (current.earned) text = '¡Ya tienes la carta de esta semana! Mírala en el álbum.';
   else if (current.welcome) text = 'Si has jugado algún partido en 2026, esta carta es tuya. Te llegará en cuanto se reparta.';
-  else if (current.legendary) text = 'Semana legendaria: juega 1 partido y la carta es tuya.';
   else text = `Juega 2 partidos esta semana (llevas ${current.matches_played})${current.challenge ? `, o cumple tu reto de ${POSITION_NAMES[current.challenge.position].toLowerCase()}: ${current.challenge.text.toLowerCase()}.` : '.'}`;
   return (
     <View style={[styles.currentBox, current.legendary && { borderColor: GOLD }]}>
@@ -94,7 +93,7 @@ function CurrentWeek({ current, position, positionFrom, challenges, onChoosePosi
       </View>
       <Text style={styles.currentTitle}>{current.title}</Text>
       <Text style={styles.currentText}>{text}</Text>
-      {!current.earned && !current.legendary && !current.welcome ? (
+      {!current.earned && !current.welcome ? (
         <View style={styles.progressRow}>
           {[0, 1].map((i) => <View key={i} style={[styles.progressDot, i < current.matches_played && { backgroundColor: ORANGE }]} />)}
           <Text style={styles.progressText}>{Math.min(current.matches_played, 2)} de 2 partidos</Text>
@@ -177,7 +176,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
           <Text style={styles.count}>{total} de 53 cartas{legendaries ? ` · ${legendaries} ${legendaries === 1 ? 'legendaria' : 'legendarias'}` : ''}{specials.length ? ` · ${specials.length} edición especial` : ''}</Text>
           <View style={styles.bar}><View style={[styles.barFill, { width: `${Math.round((total / 53) * 100)}%` }]} /></View>
           {mine ? (
-            <Text style={styles.rules}>Cada semana hay una carta nueva. Es tuya si juegas 2 partidos o cumples el reto de tu posición en uno. En las legendarias basta con jugar 1. La que no consigas esa semana, se pierde.</Text>
+            <Text style={styles.rules}>Cada semana hay una carta nueva. Es tuya si juegas 2 partidos o cumples el reto de tu posición en uno, también en las legendarias. La que no consigas esa semana, se pierde.</Text>
           ) : null}
           {mine ? (
             <CurrentWeek current={album.current} position={album.position} positionFrom={album.position_counts_from} challenges={album.challenges} onChoosePosition={() => navigation.navigate('SportProfile')} />
