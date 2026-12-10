@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Image, Switch, Alert, Modal, FlatList, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -191,6 +191,22 @@ export default function MyPublicProfileScreen({ navigation }) {
     saveSettings(visibleStats, value);
   };
 
+  // Refs para que selectCover siga estable y aun así sepa qué carta lleva puesta.
+  const coversRef = useRef(covers);
+  coversRef.current = covers;
+  const equippedCardRef = useRef(profileUser?.equipped_card_key || null);
+  equippedCardRef.current = profileUser?.equipped_card_key || null;
+
+  const equipMatchingCard = useCallback(async (cardKey) => {
+    try {
+      const res = await api.put('/weekly-cards/me/equipped', { card_key: cardKey });
+      const equipped = res.data?.equipped_card_key ?? cardKey;
+      setProfileUser((u) => (u ? { ...u, equipped_card_key: equipped } : u));
+    } catch (e) {
+      Alert.alert('Carta', e?.response?.data?.msg || e.message || 'No se pudo cambiar tu carta');
+    }
+  }, []);
+
   // Estables (useCallback) para que el selector de portadas no se repinte en cada tecla.
   const selectCover = useCallback(async (code) => {
     let previous = null;
@@ -200,8 +216,20 @@ export default function MyPublicProfileScreen({ navigation }) {
     } catch (e) {
       setCoverCode(previous);
       Alert.alert('Portada', e?.response?.data?.msg || e.message || 'No se pudo cambiar la portada');
+      return;
     }
-  }, []);
+    // Portada de una carta del álbum: ofrece ponerse también la carta, a juego.
+    const cover = (coversRef.current || []).find((c) => c.code === code);
+    if (previous === code || !cover?.card_key || cover.card_key === equippedCardRef.current) return;
+    Alert.alert(
+      '¿Carta a juego?',
+      `Esta portada es la de tu carta ${cover.name}. ¿Quieres ponerte también la carta para que vayan a juego?`,
+      [
+        { text: 'Ahora no', style: 'cancel' },
+        { text: 'Sí, ponérmela', onPress: () => equipMatchingCard(cover.card_key) },
+      ]
+    );
+  }, [equipMatchingCard]);
   const openAlbum = useCallback(() => navigation.navigate('WeeklyCardsAlbum'), [navigation]);
 
   const openMatchPicker = async (localUri) => {
