@@ -215,6 +215,68 @@ export async function grantFounders({ db = pool, apply = false, notify = true, n
   return result;
 }
 
+/**
+ * Founders a mano para un jugador que no entra por la regla (decisión del admin).
+ * Si ya estaba en la lista usa su número; si no, recibe el siguiente libre y el
+ * total de todas las cartas Founders se actualiza para que cuadre el «Nº x/total».
+ */
+export async function grantFounderTo(userId, { db = pool, apply = false, notify = true, now = new Date() } = {}) {
+  userId = Number(userId);
+  const [[user]] = await db.query('SELECT id, name, primary_position FROM users WHERE id = ?', [userId]);
+  if (!user) return { status: 'no_user', user_id: userId };
+  const [[owned]] = await db.query(
+    `SELECT JSON_EXTRACT(card_json, '$.founder_no') AS founder_no FROM user_weekly_cards
+     WHERE user_id = ? AND week_start = ? AND card_key = ?`,
+    [userId, FOUNDERS_SLOT, FOUNDERS_KEY]
+  );
+  if (owned) return { status: 'already', user_id: userId, name: user.name, founder_no: Number(owned.founder_no) };
+
+  const listed = (await grantFounders({ db, apply: false, now })).founders.find((f) => f.user_id === userId);
+  const [[agg]] = await db.query(
+    `SELECT COUNT(*) AS total, COALESCE(MAX(CAST(JSON_EXTRACT(card_json, '$.founder_no') AS UNSIGNED)), 0) AS max_no
+     FROM user_weekly_cards WHERE week_start = ? AND card_key = ?`,
+    [FOUNDERS_SLOT, FOUNDERS_KEY]
+  );
+  const founderNo = listed?.founder_no || Number(agg.max_no) + 1;
+  const total = Math.max(Number(agg.total) + 1, founderNo);
+  const [[first]] = await db.query(
+    `SELECT ${LOCATION} AS location_id FROM match_player_stats mps JOIN matches m ON m.id = mps.match_id
+     WHERE mps.user_id = ? AND ${PLAYED} ORDER BY m.starts_at, m.id LIMIT 1`,
+    [userId, toMysqlUtc(now)]
+  );
+  const sede = listed?.sede || sedeOf(first?.location_id ?? 1);
+  const result = { status: 'preview', user_id: userId, name: user.name, founder_no: founderNo, founders_total: total, sede, in_rule: Boolean(listed) };
+  if (!apply) return result;
+
+  const season = (await getSeasonStatsForUsers(db, [userId])).get(userId);
+  if (!season) return { ...result, status: 'no_stats' };
+  const snapshot = { ...computePlayerCard(season, user.primary_position || null), founder_no: founderNo, founders_total: total };
+  const [insert] = await db.query(
+    `INSERT IGNORE INTO user_weekly_cards (user_id, week_start, card_key, sede, via, card_json)
+     VALUES (?, ?, ?, ?, 'founders', CAST(? AS JSON))`,
+    [userId, FOUNDERS_SLOT, FOUNDERS_KEY, sede, JSON.stringify(snapshot)]
+  );
+  if (!insert.affectedRows) return { ...result, status: 'already' };
+  await db.query(
+    `UPDATE user_weekly_cards SET card_json = JSON_SET(card_json, '$.founders_total', ?)
+     WHERE week_start = ? AND card_key = ?`,
+    [total, FOUNDERS_SLOT, FOUNDERS_KEY]
+  );
+  if (notify) {
+    await createSocialNotification(db, {
+      userId,
+      type: 'weekly_card',
+      entityType: 'user',
+      entityId: userId,
+      title: `🧡 Eres Founder Nº ${founderNo}`,
+      body: 'Estuviste desde el principio. Tu carta de edición especial Founders ya está en tu álbum: póntela en el perfil.',
+      data: { screen: 'WeeklyCardsAlbum', card_key: FOUNDERS_KEY },
+      dedupeKey: `weekly-card:${userId}:${FOUNDERS_SLOT}`,
+    }).catch((error) => console.error('[founders notify]', error?.message || error));
+  }
+  return { ...result, status: 'granted' };
+}
+
 /** Sábado: aviso a quien ha jugado 1 partido en una semana normal y aún no tiene la carta. */
 export async function remindWeek(weekStart, { db = pool, now = new Date() } = {}) {
   const card = cardForWeek(weekStart);

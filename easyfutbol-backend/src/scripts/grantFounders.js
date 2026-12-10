@@ -4,12 +4,34 @@
 //
 //   npm run founders:grant -- --dry-run
 //   npm run founders:grant
+//
+// A mano, para un jugador concreto que no entra por la regla (siguiente número libre):
+//
+//   npm run founders:grant -- --user 199 --dry-run
+//   npm run founders:grant -- --user 199
 import { pool } from '../config/db.js';
-import { grantFounders } from '../services/weeklyCardService.js';
+import { grantFounderTo, grantFounders } from '../services/weeklyCardService.js';
 
 const dryRun = process.argv.includes('--dry-run');
+const userArg = process.argv.indexOf('--user');
+const onlyUser = userArg >= 0 ? Number(process.argv[userArg + 1]) : null;
+
+const MESSAGES = {
+  no_user: 'ese usuario no existe',
+  already: 'ya tiene la carta Founders',
+  no_stats: 'no tiene estadísticas de ningún partido: no se le da',
+  preview: 'solo vista previa (--dry-run): no se ha dado nada',
+  granted: 'carta dada y aviso enviado',
+};
 
 async function main() {
+  if (onlyUser !== null) {
+    if (!Number.isInteger(onlyUser) || onlyUser <= 0) throw new Error('Uso: --user <id>');
+    const r = await grantFounderTo(onlyUser, { apply: !dryRun });
+    console.log(`${r.name || '(sin nombre)'} [${r.user_id}]  Nº ${r.founder_no ?? '-'}${r.founders_total ? `/${r.founders_total}` : ''}  ${r.sede || ''}${r.in_rule === false ? '  (fuera de la regla, a mano)' : ''}`);
+    console.log(`→ ${MESSAGES[r.status] || r.status}`);
+    return;
+  }
   const result = await grantFounders({ apply: !dryRun });
   const bySede = result.founders.reduce((acc, f) => ({ ...acc, [f.sede]: (acc[f.sede] || 0) + 1 }), {});
   console.log(`Primeros partidos de Asturias: ${result.asturias_match_ids.join(', ') || 'ninguno'}`);
