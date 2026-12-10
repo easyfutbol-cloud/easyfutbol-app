@@ -3,8 +3,7 @@
 // identifican por la fecha de su lunes ("2027-01-04"), como en engagementRules.
 //
 // Cómo se gana la carta de una semana:
-// - Semana legendaria: jugar 1 partido.
-// - Semana normal: jugar 2 partidos, o 1 partido cumpliendo el reto de tu
+// - Cualquier semana, también las legendarias: jugar 2 partidos, o 1 partido cumpliendo el reto de tu
 //   posición (cifras medidas con los partidos reales: cada reto se cumple en
 //   un 14–22 % de los partidos de esa posición).
 // - Fin de año 2026 (bienvenida): haber jugado algún partido en 2026 o en la
@@ -115,21 +114,21 @@ export function challengeMet(position, match) {
  * Progreso de un jugador en una semana.
  * matches: partidos jugados esa semana (ver challengeMet).
  * Devuelve { earned, via, matches_played, matches_needed, challenge_met }.
- * via: 'welcome' | 'legendary' | 'two_matches' | 'challenge' | null.
+ * via: 'welcome' | 'two_matches' | 'challenge' | null ('legendary' solo en cartas
+ * antiguas: hasta el 10/12/2026 las legendarias se ganaban con 1 partido).
  */
 export function evaluateWeek({ card, matches = [], position = null, playedIn2026 = false }) {
   const played = matches.length;
   const metChallenge = matches.some((match) => challengeMet(position, match));
   let via = null;
   if (card?.welcome) via = played > 0 || playedIn2026 ? 'welcome' : null;
-  else if (card?.legendary) via = played >= 1 ? 'legendary' : null;
   else if (played >= MATCHES_FOR_CARD) via = 'two_matches';
   else if (metChallenge) via = 'challenge';
   return {
     earned: Boolean(card && via),
     via: card ? via : null,
     matches_played: played,
-    matches_needed: card?.legendary ? 1 : MATCHES_FOR_CARD,
+    matches_needed: MATCHES_FOR_CARD,
     challenge_met: metChallenge,
   };
 }

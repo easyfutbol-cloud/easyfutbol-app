@@ -54,9 +54,11 @@ test('ganar la carta de la semana', () => {
   assert.equal(evaluateWeek({ card: normal, matches: [m(), m()] }).via, 'two_matches');
   assert.equal(evaluateWeek({ card: normal, matches: [m({ goals: 3 })], position: 'forward' }).via, 'challenge');
   assert.equal(evaluateWeek({ card: normal, matches: [m({ goals: 3 })], position: 'goalkeeper' }).earned, false);
-  assert.equal(evaluateWeek({ card: legendary, matches: [m()] }).via, 'legendary');
-  assert.equal(evaluateWeek({ card: legendary, matches: [] }).earned, false);
-  assert.equal(evaluateWeek({ card: legendary, matches: [] }).matches_needed, 1);
+  // Las legendarias, como cualquier semana: 2 partidos o el reto
+  assert.equal(evaluateWeek({ card: legendary, matches: [m()] }).earned, false);
+  assert.equal(evaluateWeek({ card: legendary, matches: [m(), m()] }).via, 'two_matches');
+  assert.equal(evaluateWeek({ card: legendary, matches: [m({ goals: 3 })], position: 'forward' }).via, 'challenge');
+  assert.equal(evaluateWeek({ card: legendary, matches: [] }).matches_needed, 2);
   assert.equal(evaluateWeek({ card: welcome, matches: [], playedIn2026: true }).via, 'welcome');
   assert.equal(evaluateWeek({ card: welcome, matches: [], playedIn2026: false }).earned, false);
   assert.equal(evaluateWeek({ card: null, matches: [m(), m()] }).earned, false);
