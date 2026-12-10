@@ -1277,4 +1277,55 @@ const villalar = {
   },
 };
 
-export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, diaDeporte, villalar, founders };
+// --- Día del Libro (S16, Asturias) --------------------------------------------
+// Azul tinta con filetes dorados de encuadernación y, a la derecha, el libro
+// abierto de la carta, cuyas páginas son un campo de fútbol, en grande. Hojas
+// sueltas que vuelan.
+const LIBRO_BOOK = { x: 262, y: 104, scale: 2.4 }; // el libro de la carta está en (100, 265)
+// Hojas sueltas: [x, y, giro]
+const LIBRO_PAGES = [[226, 40, -16], [314, 140, 14]];
+const LIBRO_STARS = [[222, 74, 2], [308, 70, 1.8], [140, 110, 1.6]];
+
+const diaLibro = {
+  defs: (id) => [
+    <RadialGradient key="sky" id={`${id}-sky`} cx="80%" cy="55%" r="90%">
+      <Stop offset="0" stopColor="#2d4a8a" />
+      <Stop offset="0.5" stopColor="#0f1833" />
+      <Stop offset="1" stopColor="#050914" />
+    </RadialGradient>,
+    <LinearGradient key="goldt" id={`${id}-goldt`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#fff7e0" />
+      <Stop offset="0.5" stopColor="#f0d9a8" />
+      <Stop offset="1" stopColor="#c9a25a" />
+    </LinearGradient>,
+    ...WEEKLY_ART.diaLibro.defs(id),
+  ],
+  draw: (id) => {
+    const b = LIBRO_BOOK;
+    return (
+      <G>
+        <Rect width={320} height={180} fill={`url(#${id}-sky)`} />
+        {/* Filete dorado de encuadernación, en el borde de la luz */}
+        <Circle cx={LIBRO_BOOK.x} cy={LIBRO_BOOK.y} r={64} fill="none" stroke="#c9a25a" strokeWidth={0.8} opacity={0.35} />
+        <Circle cx={LIBRO_BOOK.x} cy={LIBRO_BOOK.y} r={68} fill="none" stroke="#c9a25a" strokeWidth={0.4} opacity={0.25} />
+        {/* Hojas sueltas */}
+        {LIBRO_PAGES.map(([x, y, rot]) => (
+          <G key={x} rotation={rot} origin={`${x}, ${y}`} opacity={0.85}>
+            <Path d={`M${x - 7} ${y - 5} L${x + 7} ${y - 5} L${x + 7} ${y + 5} L${x - 7} ${y + 5} Z`} fill="#f5ecd6" />
+            {[-2.4, 0, 2.4].map((dy) => <Path key={dy} d={`M${x - 5} ${y + dy} L${x + 5} ${y + dy}`} stroke="#8a7350" strokeWidth={0.5} />)}
+          </G>
+        ))}
+        {LIBRO_STARS.map(([x, y, r]) => <Path key={x} d={star4(x, y, r)} fill="#f0d9a8" opacity={0.75} />)}
+        <G transform={`translate(${b.x - 100 * b.scale} ${b.y - 265 * b.scale}) scale(${b.scale})`}>
+          {WEEKLY_ART.diaLibro.over(id)}
+        </G>
+        {/* Nombre */}
+        <SvgText x={20} y={40} fontSize={9} fontWeight="800" fill="#fff" letterSpacing={3.5}>SEMANA 16 · 2027</SvgText>
+        <SvgText x={16} y={74} fontFamily={GALA_FONT} fontWeight="700" fontSize={29} letterSpacing={0.5} fill={`url(#${id}-goldt)`}>Día del Libro</SvgText>
+        <SvgText x={20} y={95} fontSize={7.5} fontWeight="800" fill="#f0d9a8" letterSpacing={2.5}>★ CARTA DE EVENTO</SvgText>
+      </G>
+    );
+  },
+};
+
+export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, diaDeporte, villalar, diaLibro, founders };
