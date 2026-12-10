@@ -27,6 +27,9 @@ const WHATSAPP_VALLADOLID_URL = 'https://chat.whatsapp.com/IdRGx2RDihu1ghbLWv44J
 const WHATSAPP_ASTURIAS_URL = 'https://chat.whatsapp.com/ElR7I1uBofT5jKUO4Jhbs6?s=cl&p=i&ilr=0&amv=2';
 const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@EasyFutbol_Es';
 const FIELD_BG = require('../../assets/matches/match-1.jpg');
+// Carta de la cabecera: tamaño y unidad del dibujo (la foto va arriba a la derecha).
+const HERO_CARD_WIDTH = 230;
+const HERO_CARD_U = HERO_CARD_WIDTH / 200;
 
 export default function ProfileScreen({ navigation }) {
   const [data, setData] = useState(null);
@@ -522,30 +525,36 @@ export default function ProfileScreen({ navigation }) {
             <View style={styles.pubBanner}>
               <ProfileCover code={publicProfile?.user?.cover_code} />
               <LinearGradient colors={['rgba(23,23,25,0)', 'rgba(23,23,25,.65)', '#171719']} locations={[0, 0.6, 1]} style={StyleSheet.absoluteFill} />
-              {engagement?.streak?.current > 0 ? (
-                <View style={[styles.pubStreak, { backgroundColor: accent.color }]}>
-                  <Ionicons name="flame" size={14} color="#fff" />
-                  <Text style={styles.pubStreakText}>{engagement.streak.current} {engagement.streak.current === 1 ? 'semana' : 'semanas'}</Text>
-                </View>
-              ) : null}
             </View>
 
-            <View style={styles.pubIdentity}>
-              <View style={styles.pubAvatar}>
-                <FramedAvatar frame={engagement?.equipped?.frame} size={112} ring={5}>
-                <TouchableOpacity onPress={pickImage} disabled={uploading} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil" accessibilityState={{ disabled: uploading, busy: uploading }}>
-                  {avatarPreviewUri ? (
-                    <Image key={`preview-${avatarNonce}`} source={{ uri: avatarPreviewUri }} style={[styles.pubAvatarImage, engagement?.equipped?.frame && styles.avatarFramed]} />
-                  ) : avatarUrl ? (
-                    <Image key={`remote-${avatarNonce}`} source={{ uri: avatarUrl, cache: 'reload' }} style={[styles.pubAvatarImage, engagement?.equipped?.frame && styles.avatarFramed]} />
-                  ) : (
-                    <Image source={DEFAULT_AVATAR} style={[styles.pubAvatarImage, engagement?.equipped?.frame && styles.avatarFramed]} />
-                  )}
-                </TouchableOpacity>
-                </FramedAvatar>
-                {publicProfile?.user?.shirt_number ? <View style={[styles.pubShirt, { backgroundColor: accent.color }]}><Text style={styles.pubShirtText}>{publicProfile.user.shirt_number}</Text></View> : null}
-                <View style={styles.pubCamera} pointerEvents="none"><Ionicons name={uploading ? 'hourglass-outline' : 'camera'} size={13} color="#fff" /></View>
-              </View>
+            <View style={[styles.pubIdentity, publicProfile?.card && styles.pubIdentityWithCard]}>
+              {publicProfile?.card ? (
+                // La foto se cambia en la propia carta: así la cabecera no repite la foto en grande.
+                <View style={{ width: HERO_CARD_WIDTH }}>
+                  <TouchableOpacity onPress={pickImage} disabled={uploading} activeOpacity={0.9} accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil" accessibilityState={{ disabled: uploading, busy: uploading }}>
+                    <EquippedPlayerCard equippedKey={publicProfile.user?.equipped_card_key} card={publicProfile.card} name={user?.name} nickname={publicProfile.user?.nickname} avatarUrl={avatarUrl || publicProfile.user?.avatar_url} shirtNumber={publicProfile.user?.shirt_number} width={HERO_CARD_WIDTH} />
+                  </TouchableOpacity>
+                  <View pointerEvents="none" style={[styles.cardCamera, { right: HERO_CARD_U * 26 - 8, top: HERO_CARD_U * (38 + 81) - 26 }]}>
+                    <Ionicons name={uploading ? 'hourglass-outline' : 'camera'} size={14} color="#fff" />
+                  </View>
+                </View>
+              ) : (
+                <View style={styles.pubAvatar}>
+                  <FramedAvatar frame={engagement?.equipped?.frame} size={112} ring={5}>
+                  <TouchableOpacity onPress={pickImage} disabled={uploading} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil" accessibilityState={{ disabled: uploading, busy: uploading }}>
+                    {avatarPreviewUri ? (
+                      <Image key={`preview-${avatarNonce}`} source={{ uri: avatarPreviewUri }} style={[styles.pubAvatarImage, engagement?.equipped?.frame && styles.avatarFramed]} />
+                    ) : avatarUrl ? (
+                      <Image key={`remote-${avatarNonce}`} source={{ uri: avatarUrl, cache: 'reload' }} style={[styles.pubAvatarImage, engagement?.equipped?.frame && styles.avatarFramed]} />
+                    ) : (
+                      <Image source={DEFAULT_AVATAR} style={[styles.pubAvatarImage, engagement?.equipped?.frame && styles.avatarFramed]} />
+                    )}
+                  </TouchableOpacity>
+                  </FramedAvatar>
+                  {publicProfile?.user?.shirt_number ? <View style={[styles.pubShirt, { backgroundColor: accent.color }]}><Text style={styles.pubShirtText}>{publicProfile.user.shirt_number}</Text></View> : null}
+                  <View style={styles.pubCamera} pointerEvents="none"><Ionicons name={uploading ? 'hourglass-outline' : 'camera'} size={13} color="#fff" /></View>
+                </View>
+              )}
               <View style={styles.profileNameRow}>
                 <Text style={[styles.profileHeroName, hasGoldenName && styles.plusName]} numberOfLines={1}>{user?.name || 'Jugador EasyFutbol'}</Text>
                 {hasSubscription ? <View style={styles.plusBadge}><Text style={styles.plusBadgeText}>PLUS</Text></View> : null}
@@ -553,6 +562,12 @@ export default function ProfileScreen({ navigation }) {
               {publicProfile?.user?.nickname ? <Text style={[styles.pubNickname, { color: accent.color }]}>«{publicProfile.user.nickname}»</Text> : null}
               <PlayerTitleBadge title={engagement?.equipped?.title} />
               <Text style={styles.profileHeroMeta}>Jugador #{user?.id || '—'}</Text>
+              {engagement?.streak?.current > 0 ? (
+                <View style={[styles.pubStreak, { backgroundColor: accent.color }]}>
+                  <Ionicons name="flame" size={14} color="#fff" />
+                  <Text style={styles.pubStreakText}>{engagement.streak.current} {engagement.streak.current === 1 ? 'semana' : 'semanas'}</Text>
+                </View>
+              ) : null}
 
               <View style={styles.pubStats}>
                 {[['Partidos', s.matches_played], ['Goles', s.goals], ['MVPs', s.mvps]].map(([label, value], index) => (
@@ -563,11 +578,6 @@ export default function ProfileScreen({ navigation }) {
                 ))}
               </View>
 
-              {publicProfile?.card ? (
-                <TouchableOpacity style={styles.pubCard} onPress={() => navigation.navigate('WeeklyCardsAlbum')} activeOpacity={0.9} accessibilityRole="button" accessibilityLabel="Abrir mi álbum de cartas">
-                  <EquippedPlayerCard equippedKey={publicProfile.user?.equipped_card_key} card={publicProfile.card} name={user?.name} nickname={publicProfile.user?.nickname} avatarUrl={publicProfile.user?.avatar_url} shirtNumber={publicProfile.user?.shirt_number} width={210} />
-                </TouchableOpacity>
-              ) : null}
 
               {profileViews?.last_7_days ? (
                 <Text style={styles.pubViews}>👁 {profileViews.last_7_days} {profileViews.last_7_days === 1 ? 'visita' : 'visitas'} a tu perfil esta semana</Text>
@@ -1054,7 +1064,7 @@ const styles = StyleSheet.create({
   passBtnText:{ color:'#000', fontWeight:'900' },
   pubHero:{ borderRadius:26, backgroundColor:'#171719', borderWidth:1, borderColor:'#29292d', overflow:'hidden', marginBottom:spacing(2) },
   pubBanner:{ width:'100%', aspectRatio:16/9, overflow:'hidden', backgroundColor:'#1a1a1a' },
-  pubStreak:{ position:'absolute', bottom:14, left:14, flexDirection:'row', alignItems:'center', gap:4, borderRadius:999, paddingHorizontal:10, paddingVertical:5 },
+  pubStreak:{ marginTop:10, flexDirection:'row', alignItems:'center', gap:4, borderRadius:999, paddingHorizontal:10, paddingVertical:5 },
   pubStreakText:{ color:'#fff', fontWeight:'900', fontSize:12 },
   pubIdentity:{ alignItems:'center', paddingHorizontal:18, paddingBottom:18, marginTop:-64 },
   pubAvatar:{ borderRadius:999, padding:4, backgroundColor:'#171719' },
@@ -1068,7 +1078,8 @@ const styles = StyleSheet.create({
   pubStatDivider:{ borderLeftWidth:1, borderLeftColor:'#2e3036' },
   pubStatValue:{ color:'#fff', fontSize:24, fontWeight:'900' },
   pubStatLabel:{ color:'#8d9097', fontSize:9, fontWeight:'900', letterSpacing:.8, marginTop:3 },
-  pubCard:{ marginTop:18 },
+  pubIdentityWithCard:{ marginTop:-120 },
+  cardCamera:{ position:'absolute', width:30, height:30, borderRadius:15, backgroundColor:'rgba(0,0,0,0.8)', borderWidth:2, borderColor:'#fff', alignItems:'center', justifyContent:'center' },
   pubViews:{ color:'#c9cbd0', fontSize:12, fontWeight:'700', marginTop:14 },
   pubActions:{ flexDirection:'row', gap:10, alignSelf:'stretch', marginTop:16 },
   pubAction:{ flexDirection:'row', alignItems:'center', justifyContent:'center', gap:7, borderRadius:14, paddingVertical:12, paddingHorizontal:14 },

@@ -49,10 +49,14 @@ it('enseña la cabecera del perfil público con la carta y los botones arriba', 
   await renderer.act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 
   expect(tree.root.findByType('ProfileCover').props.code).toBe('CARD:2026-founders');
-  expect(tree.root.findByType('EquippedPlayerCard').props.equippedKey).toBe('2026-founders');
+  const card = tree.root.findByType('EquippedPlayerCard');
+  expect(card.props.equippedKey).toBe('2026-founders');
+  expect(card.props.shirtNumber).toBe(10);
+  // La foto se cambia tocando la carta (no hay foto grande aparte)
+  const photoButton = tree.root.findAll((n) => n.props?.accessibilityLabel === 'Cambiar foto de perfil' && n.props?.onPress)[0];
+  expect(photoButton.findAllByType('EquippedPlayerCard')).toHaveLength(1);
   const all = texts(tree);
   expect(all).toContain('«El Mago»');
-  expect(all).toContain('10');
   ['Mi plan', 'EasyPass', 'Colaboraciones', 'Editar perfil', 'Cómo me ven', 'MÁS OPCIONES'].forEach((t) => expect(all).toContain(t));
   expect(all).toContain('Plus activo');
   expect(all).toContain('3 disponibles');
