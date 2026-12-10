@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,6 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { api } from '../api/client';
 import WeeklyCard from '../components/profile/WeeklyCard';
 import { SHIELD } from '../components/profile/PlayerCard';
+import { hasCoverArt } from '../components/profile/ProfileCover';
 import {
   CARD_BY_KEY, POSITION_NAMES, VIA_LABELS, albumMonths, currentWeekStart, isSpecialCard, keyFor, shortDate, slotState,
 } from '../utils/weeklyCards';
@@ -154,11 +155,34 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
       setSaving(true);
       const res = await api.put('/weekly-cards/me/equipped', { card_key: key });
       setAlbum((a) => ({ ...a, equipped_card_key: res.data.equipped_card_key }));
+      if (key) offerMatchingCover(key);
     } catch (e) {
       setError(e?.response?.data?.msg || 'No se pudo cambiar tu carta');
     } finally {
       setSaving(false);
     }
+  };
+
+  // Carta con portada propia (legendaria, evento, Founders): ofrece ponerse
+  // también la portada, a juego. Si falla la consulta, no se pregunta nada.
+  const offerMatchingCover = async (key) => {
+    try {
+      const res = await api.get('/player-profile/me/covers');
+      const cover = (res.data?.covers || []).find((c) => c.card_key === key && c.unlocked);
+      if (!cover || !hasCoverArt(cover.code) || res.data?.equipped === cover.code) return;
+      Alert.alert(
+        '¿Portada a juego?',
+        `Tu carta ${cover.name} tiene su propia portada. ¿Quieres ponerte también la portada para que vayan a juego?`,
+        [
+          { text: 'Ahora no', style: 'cancel' },
+          {
+            text: 'Sí, ponérmela',
+            onPress: () => api.put('/player-profile/me/cover', { code: cover.code })
+              .catch((e) => Alert.alert('Portada', e?.response?.data?.msg || 'No se pudo cambiar la portada')),
+          },
+        ]
+      );
+    } catch { /* sin portadas (servidor antiguo o sin red): no se ofrece */ }
   };
 
   const openTheme = open ? CARD_BY_KEY[open.key] : null;
