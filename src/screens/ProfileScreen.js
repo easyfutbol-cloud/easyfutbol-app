@@ -2,7 +2,7 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import {
   View, Text, StyleSheet, StatusBar, ActivityIndicator, TouchableOpacity,
-  Alert, TextInput, ScrollView, ImageBackground, Image, Linking, Modal, Share
+  Alert, TextInput, ScrollView, ImageBackground, Image, Linking, Modal, Share, Switch
 } from 'react-native';
 import { colors, layout, radii, spacing, typography } from '../theme';
 import { api } from '../api/client';
@@ -31,6 +31,8 @@ const FIELD_BG = require('../../assets/matches/match-1.jpg');
 // Carta de la cabecera: tamaño y unidad del dibujo (la foto va arriba a la derecha).
 const HERO_CARD_WIDTH = 230;
 const HERO_CARD_U = HERO_CARD_WIDTH / 200;
+// Preferencia guardada en el móvil: hay jugadores que prefieren su foto a la carta.
+const SHOW_CARD_KEY = 'profile.showCard';
 
 export default function ProfileScreen({ navigation }) {
   const [data, setData] = useState(null);
@@ -54,6 +56,14 @@ export default function ProfileScreen({ navigation }) {
   const [profileViews, setProfileViews] = useState(null);
   // Lo mismo que ven los demás en tu perfil público: portada, apodo, dorsal y carta.
   const [publicProfile, setPublicProfile] = useState(null);
+  const [showCardPref, setShowCardPref] = useState(true);
+  useEffect(() => {
+    AsyncStorage.getItem(SHOW_CARD_KEY).then((v) => { if (v === '0') setShowCardPref(false); }).catch(() => {});
+  }, []);
+  const toggleShowCard = (value) => {
+    setShowCardPref(value);
+    AsyncStorage.setItem(SHOW_CARD_KEY, value ? '1' : '0').catch(() => {});
+  };
   // Selector de portada que se abre desde la cabecera
   const [coverPickerVisible, setCoverPickerVisible] = useState(false);
   const [covers, setCovers] = useState(null);
@@ -508,6 +518,7 @@ export default function ProfileScreen({ navigation }) {
   const subscriptionLabel = ['plus', 'pro'].includes(subscriptionCode) ? 'EasyFutbol Plus' : 'Plan gratuito';
   const hasSubscription = subscriptionCode === 'plus' || subscriptionCode === 'pro';
   const accent = accentFor(publicProfile?.user?.profile_accent);
+  const showCard = Boolean(publicProfile?.card) && showCardPref;
   const hasGoldenName = Boolean(user?.has_golden_name || user?.is_plus || ['plus','pro'].includes(user?.subscription_plan));
   const stats = data?.stats || {};
   const avatarUrl = user?.avatar_url
@@ -579,8 +590,8 @@ export default function ProfileScreen({ navigation }) {
               <LinearGradient colors={['rgba(23,23,25,0)', 'rgba(23,23,25,.65)', '#171719']} locations={[0, 0.6, 1]} style={StyleSheet.absoluteFill} />
             </View>
 
-            <View style={[styles.pubIdentity, publicProfile?.card && styles.pubIdentityWithCard]}>
-              {publicProfile?.card ? (
+            <View style={[styles.pubIdentity, showCard && styles.pubIdentityWithCard]}>
+              {showCard ? (
                 // La foto se cambia en la propia carta: así la cabecera no repite la foto en grande.
                 <View style={{ width: HERO_CARD_WIDTH }}>
                   <TouchableOpacity onPress={pickImage} disabled={uploading} activeOpacity={0.9} accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil" accessibilityState={{ disabled: uploading, busy: uploading }}>
@@ -612,13 +623,27 @@ export default function ProfileScreen({ navigation }) {
                   <Ionicons name="image-outline" size={16} color="#fff" />
                   <Text style={styles.customizeText}>Cambiar portada</Text>
                 </TouchableOpacity>
-                {publicProfile?.card ? (
+                {showCard ? (
                   <TouchableOpacity style={styles.customizeBtn} onPress={() => navigation.navigate('WeeklyCardsAlbum')} activeOpacity={0.85} accessibilityRole="button">
                     <Ionicons name="albums-outline" size={16} color="#fff" />
                     <Text style={styles.customizeText}>Cambiar carta</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
+              {publicProfile?.card ? (
+                <View style={styles.cardToggleRow}>
+                  <Ionicons name="albums-outline" size={16} color="#aab0bb" />
+                  <Text style={styles.cardToggleText}>Mostrar mi carta</Text>
+                  <Switch
+                    value={showCardPref}
+                    onValueChange={toggleShowCard}
+                    trackColor={{ false: '#3a3d44', true: ORANGE }}
+                    thumbColor="#fff"
+                    ios_backgroundColor="#3a3d44"
+                    accessibilityLabel="Mostrar mi carta"
+                  />
+                </View>
+              ) : null}
               <View style={styles.profileNameRow}>
                 <Text style={[styles.profileHeroName, hasGoldenName && styles.plusName]} numberOfLines={1}>{user?.name || 'Jugador EasyFutbol'}</Text>
                 {hasSubscription ? <View style={styles.plusBadge}><Text style={styles.plusBadgeText}>PLUS</Text></View> : null}
@@ -1161,6 +1186,8 @@ const styles = StyleSheet.create({
   customizeRow:{ flexDirection:'row', gap:8, marginTop:14 },
   customizeBtn:{ flexDirection:'row', alignItems:'center', gap:6, backgroundColor:'#26272c', borderRadius:999, paddingHorizontal:14, paddingVertical:9 },
   customizeText:{ color:'#fff', fontSize:13, fontWeight:'800' },
+  cardToggleRow:{ flexDirection:'row', alignItems:'center', gap:8, marginTop:10 },
+  cardToggleText:{ color:'#aab0bb', fontSize:13, fontWeight:'700' },
   coverModal:{ width:'100%', maxWidth:520, backgroundColor:'#111', borderRadius:24, padding:20, borderWidth:1, borderColor:'#2a2d33' },
   cardCamera:{ position:'absolute', width:30, height:30, borderRadius:15, backgroundColor:'rgba(0,0,0,0.8)', borderWidth:2, borderColor:'#fff', alignItems:'center', justifyContent:'center' },
   pubViews:{ color:'#c9cbd0', fontSize:12, fontWeight:'700', marginTop:14 },

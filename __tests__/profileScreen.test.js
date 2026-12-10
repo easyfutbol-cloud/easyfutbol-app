@@ -47,6 +47,14 @@ beforeEach(async () => {
 
 const texts = (tree) => tree.root.findAll((n) => n.type === 'Text').map((n) => [].concat(n.props.children).join(''));
 
+const renderProfile = async () => {
+  const navigation = { navigate: jest.fn(), replace: jest.fn(), dispatch: jest.fn() };
+  let tree;
+  await renderer.act(async () => { tree = renderer.create(React.createElement(ProfileScreen, { navigation })); });
+  await renderer.act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+  return tree;
+};
+
 it('enseña la cabecera del perfil público con la carta y los botones arriba', async () => {
   const navigation = { navigate: jest.fn(), replace: jest.fn(), dispatch: jest.fn() };
   let tree;
@@ -89,4 +97,23 @@ it('enseña la cabecera del perfil público con la carta y los botones arriba', 
   renderer.act(() => press('Colaboraciones'));
   expect(texts(tree)).toContain('Colaboraciones activas');
   renderer.act(() => tree.unmount());
+});
+
+it('el interruptor «Mostrar mi carta» cambia la carta por la foto y lo recuerda', async () => {
+  const { Switch } = require('react-native');
+  const tree = await renderProfile();
+  expect(tree.root.findAllByType('EquippedPlayerCard')).toHaveLength(1);
+  const toggle = tree.root.findByType(Switch);
+  expect(toggle.props.value).toBe(true);
+  await renderer.act(async () => { toggle.props.onValueChange(false); });
+  expect(tree.root.findAllByType('EquippedPlayerCard')).toHaveLength(0);
+  expect(texts(tree)).not.toContain('Cambiar carta');
+  expect(await AsyncStorage.getItem('profile.showCard')).toBe('0');
+  renderer.act(() => tree.unmount());
+
+  const again = await renderProfile();
+  expect(again.root.findAllByType('EquippedPlayerCard')).toHaveLength(0);
+  expect(again.root.findByType(Switch).props.value).toBe(false);
+  renderer.act(() => again.unmount());
+  await AsyncStorage.removeItem('profile.showCard');
 });
