@@ -591,17 +591,17 @@ export default function ProfileScreen({ navigation }) {
           <View style={styles.quickRow}>
             <TouchableOpacity style={[styles.quickTile, hasSubscription && styles.quickTilePlus]} onPress={() => navigation.navigate('Plus')} activeOpacity={0.84} accessibilityRole="button" accessibilityLabel={`Mi plan: ${subscriptionLabel}`}>
               <Ionicons name={hasSubscription ? 'star' : 'sparkles-outline'} size={22} color="#F4C95D" />
-              <Text style={styles.quickLabel}>Mi plan</Text>
+              <Text style={styles.quickLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>Mi plan</Text>
               <Text style={styles.quickValue} numberOfLines={1}>{hasSubscription ? 'Plus activo' : 'Gratis'}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.quickTile} onPress={() => navigation.navigate('EasyPass')} activeOpacity={0.84} accessibilityRole="button" accessibilityLabel={`EasyPass: ${easyPass} disponibles`}>
               <Ionicons name="ticket-outline" size={22} color={ORANGE} />
-              <Text style={styles.quickLabel}>EasyPass</Text>
+              <Text style={styles.quickLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>EasyPass</Text>
               <Text style={styles.quickValue} numberOfLines={1}>{easyPassLoading ? '…' : `${easyPass} disponibles`}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.quickTile} onPress={() => { setActiveCollaboration('herminia'); setCollaborationsVisible(true); }} activeOpacity={0.84} accessibilityRole="button">
               <Ionicons name="gift-outline" size={22} color="#4dbb78" />
-              <Text style={styles.quickLabel}>Colaboraciones</Text>
+              <Text style={styles.quickLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>Colaboraciones</Text>
               <Text style={styles.quickValue} numberOfLines={1}>Ofertas</Text>
             </TouchableOpacity>
           </View>
@@ -1054,7 +1054,7 @@ const styles = StyleSheet.create({
   passBtnText:{ color:'#000', fontWeight:'900' },
   pubHero:{ borderRadius:26, backgroundColor:'#171719', borderWidth:1, borderColor:'#29292d', overflow:'hidden', marginBottom:spacing(2) },
   pubBanner:{ width:'100%', aspectRatio:16/9, overflow:'hidden', backgroundColor:'#1a1a1a' },
-  pubStreak:{ position:'absolute', top:12, right:12, flexDirection:'row', alignItems:'center', gap:4, borderRadius:999, paddingHorizontal:10, paddingVertical:5 },
+  pubStreak:{ position:'absolute', bottom:14, left:14, flexDirection:'row', alignItems:'center', gap:4, borderRadius:999, paddingHorizontal:10, paddingVertical:5 },
   pubStreakText:{ color:'#fff', fontWeight:'900', fontSize:12 },
   pubIdentity:{ alignItems:'center', paddingHorizontal:18, paddingBottom:18, marginTop:-64 },
   pubAvatar:{ borderRadius:999, padding:4, backgroundColor:'#171719' },
