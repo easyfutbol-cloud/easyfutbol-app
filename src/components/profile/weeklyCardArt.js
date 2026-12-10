@@ -2282,6 +2282,90 @@ const piscina = {
   },
 };
 
+// Verano · chiringuito (Valladolid): tarde de verano en ámbar. En la punta, el
+// sol poniéndose detrás de un chiringuito con tejado de paja, una palmera que
+// se inclina sobre él, un cóctel con sombrillita en la barra y el balón en la
+// arena.
+// Hoja de palmera: de (x, y) a (x+dx, y+dy), arqueada `bend` hacia arriba y
+// con anchura según su largo.
+const palmLeaf = (x, y, dx, dy, bend) => {
+  const len = Math.hypot(dx, dy); const nx = (-dy / len) * len * 0.2; const ny = (dx / len) * len * 0.2;
+  const s = Math.sign(dx) || 1; const mx = x + dx * 0.5; const my = y + dy * 0.5 - bend;
+  return `M${x} ${y} Q ${mx - nx * s} ${my - ny * s} ${x + dx} ${y + dy} Q ${mx + nx * s * 0.3} ${my + ny * s * 0.3 + 1} ${x} ${y} Z`;
+};
+const chiringuito = {
+  hideEmblem: true,
+  footerTop: 226,
+  footerRibbon: true,
+  defs: (id) => [
+    <RadialGradient key="sunGlow" id={`${id}-sunGlow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ffd27a" stopOpacity="0.7" />
+      <Stop offset="1" stopColor="#ff8a1f" stopOpacity="0" />
+    </RadialGradient>,
+    <LinearGradient key="sun" id={`${id}-sun`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#fff1b8" />
+      <Stop offset="1" stopColor="#ff9a2e" />
+    </LinearGradient>,
+    <LinearGradient key="sand" id={`${id}-sand`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#f6cf86" />
+      <Stop offset="1" stopColor="#c98a3c" />
+    </LinearGradient>,
+    <LinearGradient key="thatch" id={`${id}-thatch`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#e9b562" />
+      <Stop offset="1" stopColor="#a8682a" />
+    </LinearGradient>,
+    <ClipPath key="sunCut" id={`${id}-sunCut`}><Rect x={70} y={230} width={60} height={36.6} /></ClipPath>,
+  ],
+  over: (id) => {
+    const g = 271.6; // arena
+    const hx = 102; // centro del chiringuito
+    const roofTop = 251.2; const eave = 257.6; const bar = 265.2;
+    const fringe = Array.from({ length: 9 }, (_, i) => {
+      const x = hx - 13 + i * 3.25;
+      return <Path key={x} d={`M${x} ${eave} L${x + 1.6} ${eave + 2.2} L${x + 3.25} ${eave}`} fill="#a8682a" />;
+    });
+    const px = 84.6; const ptop = { x: 81.6, y: 254.4 }; // palmera
+    return (
+      <G>
+        {/* Sol poniéndose detrás, con rayas de atardecer */}
+        <Ellipse cx={101} cy={262} rx={30} ry={18} fill={`url(#${id}-sunGlow)`} />
+        <G clipPath={`url(#${id}-sunCut)`}>
+          <Circle cx={101} cy={264} r={14.4} fill={`url(#${id}-sun)`} />
+          {[258.4, 261.6, 264.4].map((y, i) => { const hw = Math.sqrt(14.4 ** 2 - (y - 264) ** 2); return <Rect key={y} x={101 - hw} y={y} width={hw * 2} height={0.9 + i * 0.35} fill="#d97706" opacity={0.55} />; })}
+        </G>
+        {/* Arena */}
+        <Path d={`M76 ${g} Q 100 ${g - 2.6} 125 ${g} L121 279 Q 100 285 80 279 Z`} fill={`url(#${id}-sand)`} />
+        {/* Chiringuito: postes, barra y tejado de paja */}
+        {[hx - 10.4, hx + 10.4].map((x) => <Rect key={x} x={x - 0.7} y={eave} width={1.4} height={bar - eave} fill="#6b3a03" />)}
+        <Path d={`M${hx - 12} ${bar} L${hx + 12} ${bar} L${hx + 11} ${g - 0.4} L${hx - 11} ${g - 0.4} Z`} fill="#8a4f1c" stroke="#4a2608" strokeWidth={0.35} />
+        {[0, 1, 2, 3].map((i) => <Path key={i} d={`M${hx - 11.6 + i * 0.2} ${bar + 1.6 + i * 1.6} L${hx + 11.6 - i * 0.2} ${bar + 1.6 + i * 1.6}`} stroke="#6b3a03" strokeWidth={0.35} />)}
+        <Rect x={hx - 12.8} y={bar - 0.9} width={25.6} height={1.3} rx={0.4} fill="#c98a52" />
+        <Path d={`M${hx - 15} ${eave} L${hx} ${roofTop} L${hx + 15} ${eave} Z`} fill={`url(#${id}-thatch)`} stroke="#7a4512" strokeWidth={0.35} />
+        {[-8, -4, 0, 4, 8].map((dx) => <Path key={dx} d={`M${hx + dx * 0.25} ${roofTop + 1.4} L${hx + dx * 1.45} ${eave - 0.4}`} stroke="#8a5420" strokeWidth={0.3} opacity={0.8} />)}
+        {fringe}
+        {/* Cóctel con sombrillita y pajita */}
+        <Path d={`M${hx + 3.4} ${bar - 5.4} L${hx + 7.6} ${bar - 5.4} L${hx + 5.5} ${bar - 2.6} Z`} fill="#ff7a59" stroke="#fff4cc" strokeWidth={0.25} />
+        <Path d={`M${hx + 5.5} ${bar - 2.6} L${hx + 5.5} ${bar - 1} M${hx + 4.4} ${bar - 0.95} L${hx + 6.6} ${bar - 0.95}`} stroke="#fff4cc" strokeWidth={0.35} />
+        <Path d={`M${hx + 6.6} ${bar - 5.2} L${hx + 8.2} ${bar - 8.2}`} stroke="#ffffff" strokeWidth={0.35} />
+        <Path d={`M${hx + 3.2} ${bar - 7.4} Q ${hx + 4.6} ${bar - 9.6} ${hx + 6} ${bar - 7.4} Z`} fill="#22d3ee" />
+        <Path d={`M${hx + 4.6} ${bar - 7.5} L${hx + 4.6} ${bar - 5.4}`} stroke="#fff4cc" strokeWidth={0.25} />
+        {/* Palmera inclinada sobre el chiringuito */}
+        <Path d={`M${px - 1.3} ${g} Q ${px + 1.4} 260 ${ptop.x - 0.4} ${ptop.y + 0.4} L${ptop.x + 0.9} ${ptop.y + 0.6} Q ${px + 2.8} 260 ${px + 1.3} ${g} Z`} fill="#7a4512" />
+        {[257.4, 261, 264.6, 268.2].map((y) => <Path key={y} d={`M${px - 1 + (272 - y) * 0.03} ${y} l 2.2 -0.5`} stroke="#4a2608" strokeWidth={0.3} />)}
+        {[[-10.4, 5.6, 3.2], [-9.6, -1.4, -2.6], [-3.6, -5.4, -1.6], [10.6, 5, 3.2], [9.4, -1.6, -2.6], [3.8, -5.6, -1.6], [0.4, 6.4, 1.6]].map(([dx, dy, b]) => (
+          <Path key={`${dx}${dy}`} d={palmLeaf(ptop.x, ptop.y, dx, dy, b)} fill="#3f7d20" stroke="#22501a" strokeWidth={0.25} />
+        ))}
+        <Circle cx={ptop.x + 0.6} cy={ptop.y + 1.2} r={0.9} fill="#6b3a03" />
+        <Circle cx={ptop.x - 0.7} cy={ptop.y + 1.4} r={0.8} fill="#5c3010" />
+        {/* Balón en la arena */}
+        <Circle cx={114.2} cy={g - 2.6} r={2.5} fill="#ffffff" stroke="#1c0f01" strokeWidth={0.45} />
+        <Path d={`M113.4 ${g - 3.4} L115 ${g - 3.4} L115.5 ${g - 2.2} L114.2 ${g - 1.3} L112.9 ${g - 2.2} Z`} fill="#1c0f01" />
+        {[[122.4, 254, 1.1], [117.6, 250.8, 0.8]].map(([x, y, rr]) => <Path key={x} d={star4(x, y, rr)} fill="#fff4cc" />)}
+      </G>
+    );
+  },
+};
+
 // Founders (edición especial): negro mate con foil holográfico que brilla en
 // diagonal, guilloché de billete detrás y, en la punta, un sello de lacre
 // naranja con el número de fundador (orden de su primer partido).
@@ -2569,4 +2653,4 @@ const founders = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, mundialFemenino, piscina, finDeAno, founders };
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, mundialFemenino, piscina, chiringuito, finDeAno, founders };

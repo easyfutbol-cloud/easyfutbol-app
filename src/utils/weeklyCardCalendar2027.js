@@ -60,7 +60,7 @@ const WEEKS = [
   [26, '28 jun–4 jul', t('Mundial femenino', 'MUNDIAL FEMENINO', 'event', ['#15803d', '#0a3d1d', '#021208'], ['#fef9c3', '#facc15', '#fef08a', '#854d0e'], '#fde047', 'pitch', ['#fde047'], 'earth', { art: 'mundialFemenino' })],
   [27, '5–11 jul', t('Verano · piscina', 'VERANO', 'theme', ['#0891b2', '#064a5c', '#021a21'], ['#d5fbff', '#22d3ee', '#a5f3fc', '#155e75'], '#a5f3fc', 'waves', ['#a5f3fc', '#ffffff'], 'pool', { art: 'piscina' })],
   [28, '12–18 jul', null, {
-    valladolid: t('Verano · chiringuito', 'VERANO', 'theme', ['#d97706', '#6b3a03', '#1c0f01'], ['#fff4cc', '#fbbf24', '#fde68a', '#92400e'], '#fde68a', 'sun', ['#fde68a'], 'palm-tree'),
+    valladolid: t('Verano · chiringuito', 'VERANO', 'theme', ['#d97706', '#6b3a03', '#1c0f01'], ['#fff4cc', '#fbbf24', '#fde68a', '#92400e'], '#fde68a', 'sun', ['#fde68a'], 'palm-tree', { art: 'chiringuito' }),
     asturias: t('Semana de la sidra', 'SEMANA DE LA SIDRA', 'theme', ['#5f7a14', '#2c3a08', '#0c1102'], ['#f3ffc4', '#a3c72d', '#e1f59a', '#4d6310'], '#e1f59a', 'none', [], 'glass-mug-variant', { art: 'sidra' }),
   }],
   [29, '19–25 jul', t('Final del Mundial femenino', 'FINAL DEL MUNDIAL', 'event', ['#854d0e', '#3f2406', '#120a01'], GOLD, '#fde68a', 'rays', ['#fde68a'], 'trophy-variant')],
