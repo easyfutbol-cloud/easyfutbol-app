@@ -10,7 +10,7 @@ import { uploadForm } from '../api/upload';
 import ScreenHeader from '../components/ScreenHeader';
 import { resolveSocialAvatarUrl } from '../components/social/SocialComponents';
 import CardOutlook from '../components/profile/CardOutlook';
-import PlayerCard from '../components/profile/PlayerCard';
+import EquippedPlayerCard from '../components/profile/EquippedPlayerCard';
 import { DEFAULT_SECTIONS, FOOT_LABELS, POSITION_LABELS, PROFILE_ACCENTS, PROFILE_SECTIONS, SECTION_ORDER, accentFor } from '../utils/profileTheme';
 
 const EMPTY_IDENTITY = { nickname: '', shirt_number: '', bio: '', favorite_team: '', primary_position: null, secondary_position: null, dominant_foot: null };
@@ -368,7 +368,11 @@ export default function MyPublicProfileScreen({ navigation }) {
         {card ? <>
           <Text style={styles.sectionLabel}>Tu carta</Text>
           <Text style={styles.hint}>Se calcula sola con tus partidos y tu posición. Actívala en Secciones para que la vean los demás.</Text>
-          <PlayerCard card={card} name={profileUser?.name} nickname={savedIdentity.nickname} avatarUrl={profileUser?.avatar_url} shirtNumber={savedIdentity.shirt_number} width={210} />
+          <EquippedPlayerCard equippedKey={profileUser?.equipped_card_key} card={card} name={profileUser?.name} nickname={savedIdentity.nickname} avatarUrl={profileUser?.avatar_url} shirtNumber={savedIdentity.shirt_number} width={210} />
+          <TouchableOpacity onPress={() => navigation.navigate('WeeklyCardsAlbum')} style={[styles.albumButton, { borderColor: accentFor(accent).color }]} accessibilityRole="button">
+            <Ionicons name="albums-outline" size={17} color={accentFor(accent).color} />
+            <Text style={[styles.albumButtonText, { color: accentFor(accent).color }]}>Mi álbum de cartas · cambiar diseño</Text>
+          </TouchableOpacity>
           <CardOutlook outlook={cardOutlook} />
           <TouchableOpacity onPress={() => navigation.navigate('CardRatingInfo', { position: card.position })} style={styles.cardInfoLink} accessibilityRole="button">
             <Ionicons name="help-circle-outline" size={15} color={accentFor(accent).color} />
@@ -495,6 +499,8 @@ function Choice({ label, active, color, onPress }) {
 }
 
 const styles = StyleSheet.create({
+  albumButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', borderWidth: 1, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 14, marginTop: 12 },
+  albumButtonText: { fontWeight: '800', marginLeft: 8, fontSize: 14 },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   swatch: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: 'transparent', padding: 3 },
   swatchInner: { flex: 1, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },

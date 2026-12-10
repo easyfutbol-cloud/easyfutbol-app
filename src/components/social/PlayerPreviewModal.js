@@ -10,7 +10,7 @@ import { api } from '../../api/client';
 import { radii, spacing } from '../../theme';
 import { FramedAvatar, PlayerTitleBadge } from '../engagement/Cosmetics';
 import { SocialAvatar } from './SocialComponents';
-import PlayerCard from '../profile/PlayerCard';
+import EquippedPlayerCard from '../profile/EquippedPlayerCard';
 import { POSITION_LABELS, accentFor, withAlpha } from '../../utils/profileTheme';
 
 const FORM_COLORS = { win: '#2fbf71', draw: '#8a8a8a', loss: '#e5383b' };
@@ -95,7 +95,7 @@ export default function PlayerPreviewModal({ player, onClose, onOpenProfile, fri
 
               {data.card ? (
                 <View style={styles.cardWrap}>
-                  <PlayerCard card={data.card} name={name} nickname={user.nickname} avatarUrl={avatar} shirtNumber={user.shirt_number} width={150} compact />
+                  <EquippedPlayerCard equippedKey={user.equipped_card_key} animated={false} card={data.card} name={name} nickname={user.nickname} avatarUrl={avatar} shirtNumber={user.shirt_number} width={150} compact />
                 </View>
               ) : null}
             </>

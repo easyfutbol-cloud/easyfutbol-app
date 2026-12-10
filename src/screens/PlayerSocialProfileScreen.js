@@ -11,7 +11,7 @@ import ProfileShareModal, { FORM_COLORS, FORM_LETTER } from '../components/profi
 import PhotoGrid from '../components/profile/PhotoGrid';
 import { connectByFriendQr } from '../utils/friendQr';
 import CardOutlook from '../components/profile/CardOutlook';
-import PlayerCard from '../components/profile/PlayerCard';
+import EquippedPlayerCard from '../components/profile/EquippedPlayerCard';
 import HallOfFamePlaques from '../components/hallOfFame/HallOfFamePlaques';
 import WeeklyAwardsCard from '../components/weeklyAwards/WeeklyAwardsCard';
 import EvolutionChart from '../components/profile/EvolutionChart';
@@ -263,8 +263,12 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
     {hiddenBar('card')}
     <SectionTitle color={accent.color} icon="id-card-outline" title="CARTA DE JUGADOR" />
     <View style={styles.cardWrap}>
-      <PlayerCard card={card} name={data.user.name} nickname={publicData.user?.nickname} avatarUrl={data.user.avatar_url} shirtNumber={publicData.user?.shirt_number} />
+      <EquippedPlayerCard equippedKey={publicData.user?.equipped_card_key} card={card} name={data.user.name} nickname={publicData.user?.nickname} avatarUrl={data.user.avatar_url} shirtNumber={publicData.user?.shirt_number} />
     </View>
+    <TouchableOpacity onPress={() => navigation.navigate('WeeklyCardsAlbum', isOwner ? {} : { userId: data.user.id, name: data.user.name, nickname: publicData.user?.nickname, avatarUrl: data.user.avatar_url })} style={styles.cardInfoLink} accessibilityRole="button">
+      <Ionicons name="albums-outline" size={15} color={accent.color} />
+      <Text style={[styles.cardInfoText, { color: accent.color }]}>{isOwner ? 'Mi álbum de cartas' : 'Ver su álbum de cartas'}</Text>
+    </TouchableOpacity>
     {isOwner && publicData.card_outlook ? <CardOutlook outlook={publicData.card_outlook} /> : <Text style={styles.cardHint}>
       {card.provisional
         ? `${isOwner ? 'Juega' : 'Le faltan'} ${3 - card.matches_played} ${3 - card.matches_played === 1 ? 'partido' : 'partidos'} más para ${isOwner ? 'desbloquear tu' : 'tener su'} media`

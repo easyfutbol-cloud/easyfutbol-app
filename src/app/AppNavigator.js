@@ -44,6 +44,7 @@ import AdminBusinessKpisScreen from '../screens/AdminBusinessKpisScreen';
 import AdminRetentionScreen from '../screens/AdminRetentionScreen';
 import AdminMatchReviewsScreen from '../screens/AdminMatchReviewsScreen';
 import AdminWeeklyCardsScreen from '../screens/AdminWeeklyCardsScreen';
+import WeeklyCardsAlbumScreen from '../screens/WeeklyCardsAlbumScreen';
 import AdminFriendLeaguesScreen from '../screens/AdminFriendLeaguesScreen';
 import AdminFeatureUsageScreen from '../screens/AdminFeatureUsageScreen';
 import AdminSurveyScreen from '../screens/AdminSurveyScreen';
@@ -180,6 +181,7 @@ export default function AppShell({ currentRouteName }) {
         <Stack.Screen name="AdminRetention" component={AdminRetentionScreen} />
         <Stack.Screen name="AdminMatchReviews" component={AdminMatchReviewsScreen} />
         <Stack.Screen name="AdminWeeklyCards" component={AdminWeeklyCardsScreen} />
+        <Stack.Screen name="WeeklyCardsAlbum" component={WeeklyCardsAlbumScreen} />
         <Stack.Screen name="AdminFriendLeagues" component={AdminFriendLeaguesScreen} />
         <Stack.Screen name="AdminFeatureUsage" component={AdminFeatureUsageScreen} />
         <Stack.Screen name="AdminSurvey" component={AdminSurveyScreen} />

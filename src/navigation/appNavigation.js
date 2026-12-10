@@ -49,6 +49,7 @@ const ROUTES_WITHOUT_PRIMARY_NAV = new Set([
   'AdminBusinessKpis',
   'AdminMatchReviews',
   'AdminWeeklyCards',
+  'WeeklyCardsAlbum',
   'AdminMatches',
   'AdminMatchEdit',
   'AdminCreateMatch',
