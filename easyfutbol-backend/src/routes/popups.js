@@ -18,7 +18,7 @@ const eventLimiter = rateLimit({
   message: { ok: false, msg: 'Demasiadas solicitudes. Prueba de nuevo en unos minutos.' },
 });
 
-const PUBLIC_COLUMNS = 'id, title, body, image_url, button_label, action_type, action_value, frequency, audience_locations';
+const PUBLIC_COLUMNS = 'id, title, body, image_url, button_label, action_type, action_value, frequency, audience_locations, audience_card_key';
 
 const getUserLocationSlug = (userId) => getUserSedeSlug(pool, userId);
 
@@ -40,8 +40,19 @@ router.get('/active', requireAuth, async (req, res) => {
 
     // Solo calculamos la sede del jugador si algún popup activo está segmentado.
     const userLocation = popups.some((p) => p.audience_locations) ? await getUserLocationSlug(req.user.id) : null;
-    const inAudience = (popup) => !popup.audience_locations
-      || (userLocation !== null && popup.audience_locations.split(',').includes(userLocation));
+    // Igual con las cartas: solo miramos su álbum si algún popup filtra por carta.
+    const cardKeys = [...new Set(popups.map((p) => p.audience_card_key).filter(Boolean))];
+    let ownedCards = new Set();
+    if (cardKeys.length) {
+      const [owned] = await pool.query(
+        'SELECT DISTINCT card_key FROM user_weekly_cards WHERE user_id=? AND card_key IN (?)',
+        [req.user.id, cardKeys]
+      );
+      ownedCards = new Set(owned.map((row) => row.card_key));
+    }
+    const inAudience = (popup) => (!popup.audience_locations
+      || (userLocation !== null && popup.audience_locations.split(',').includes(userLocation)))
+      && (!popup.audience_card_key || ownedCards.has(popup.audience_card_key));
 
     const [seen] = await pool.query(
       `SELECT popup_id, MAX(created_at) AS last_view
@@ -60,7 +71,7 @@ router.get('/active', requireAuth, async (req, res) => {
 
     const neverSeen = eligible.filter((popup) => !lastViewById.has(Number(popup.id)));
     const chosen = neverSeen[0] || eligible[0] || null;
-    const popup = chosen ? { ...chosen, audience_locations: undefined } : null;
+    const popup = chosen ? { ...chosen, audience_locations: undefined, audience_card_key: undefined } : null;
     return res.json({ ok: true, popup });
   } catch (e) {
     console.error('[GET /popups/active]', e);

@@ -5,6 +5,7 @@ import path from 'path';
 import multer from 'multer';
 import { pool } from '../config/db.js';
 import { requireAuth, requireAdmin } from '../middlewares/auth.js';
+import { FOUNDERS_KEY } from '../services/weeklyCardRules.js';
 
 const router = express.Router();
 
@@ -13,7 +14,10 @@ const router = express.Router();
 export const POPUP_SCREENS = [
   'Home', 'Matchs', 'MisPartidos', 'Social', 'Profile', 'EasyPass', 'Plus',
   'WeeklyLineupVote', 'WeeklyLineupResult', 'Stats', 'Achievements', 'Faq',
+  'MyPublicProfile', 'WeeklyCardsAlbum',
 ];
+// Cartas por las que se puede filtrar a quién le sale el popup.
+export const POPUP_CARDS = [{ key: FOUNDERS_KEY, label: 'Founders' }];
 // Sedes de EasyFutbol (mismos slugs que users.preferred_location y la tabla locations).
 export const POPUP_LOCATIONS = ['valladolid', 'asturias'];
 const ACTION_TYPES = ['none', 'url', 'screen'];
@@ -39,7 +43,7 @@ const upload = multer({
 
 const ADMIN_SELECT = `
   SELECT p.id, p.title, p.body, p.image_url, p.button_label, p.action_type, p.action_value,
-         p.frequency, p.audience_locations, CAST(p.is_active AS UNSIGNED) AS is_active, p.ends_at, p.created_at,
+         p.frequency, p.audience_locations, p.audience_card_key, CAST(p.is_active AS UNSIGNED) AS is_active, p.ends_at, p.created_at,
          (SELECT COUNT(DISTINCT e.user_id) FROM app_popup_events e WHERE e.popup_id=p.id AND e.action='view') AS viewers,
          (SELECT COUNT(DISTINCT e.user_id) FROM app_popup_events e WHERE e.popup_id=p.id AND e.action='click') AS clickers
   FROM app_popups p`;
@@ -88,6 +92,9 @@ function validatePopup(input) {
     ? POPUP_LOCATIONS.filter((l) => locations.includes(l)).join(',')
     : null;
 
+  const audienceCardKey = cleanText(input.audience_card_key, 40);
+  if (audienceCardKey && !POPUP_CARDS.some((c) => c.key === audienceCardKey)) return { error: 'Carta no válida' };
+
   let endsAt = null;
   if (input.ends_at) {
     endsAt = new Date(input.ends_at);
@@ -103,6 +110,7 @@ function validatePopup(input) {
       action_value: actionValue,
       frequency,
       audience_locations: audienceLocations,
+      audience_card_key: audienceCardKey,
       is_active: input.is_active === undefined ? 1 : (input.is_active ? 1 : 0),
       ends_at: endsAt,
     },
@@ -128,7 +136,7 @@ function removeLocalImage(imageUrl) {
 router.get('/', requireAuth, requireAdmin, async (_req, res) => {
   try {
     const [rows] = await pool.query(`${ADMIN_SELECT} ORDER BY p.id DESC LIMIT 100`);
-    res.json({ ok: true, data: rows, screens: POPUP_SCREENS, locations: POPUP_LOCATIONS });
+    res.json({ ok: true, data: rows, screens: POPUP_SCREENS, locations: POPUP_LOCATIONS, cards: POPUP_CARDS });
   } catch (e) {
     console.error('[GET /admin/popups]', e);
     res.status(500).json({ ok: false, msg: 'No se pudieron cargar los popups' });
@@ -159,10 +167,10 @@ router.post('/', requireAuth, requireAdmin, async (req, res) => {
     }
 
     const [result] = await pool.query(
-      `INSERT INTO app_popups (title, body, button_label, action_type, action_value, frequency, audience_locations, is_active, ends_at, created_by, created_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO app_popups (title, body, button_label, action_type, action_value, frequency, audience_locations, audience_card_key, is_active, ends_at, created_by, created_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
       [value.title, value.body, value.button_label, value.action_type, value.action_value, value.frequency,
-       value.audience_locations, value.is_active, value.ends_at, req.user.id, new Date()]
+       value.audience_locations, value.audience_card_key, value.is_active, value.ends_at, req.user.id, new Date()]
     );
     res.json({ ok: true, data: await getPopup(result.insertId) });
   } catch (e) {
@@ -188,9 +196,9 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
 
     await pool.query(
       `UPDATE app_popups SET title=?, body=?, button_label=?, action_type=?, action_value=?,
-              frequency=?, audience_locations=?, is_active=?, ends_at=? WHERE id=?`,
+              frequency=?, audience_locations=?, audience_card_key=?, is_active=?, ends_at=? WHERE id=?`,
       [value.title, value.body, value.button_label, value.action_type, value.action_value,
-       value.frequency, value.audience_locations, value.is_active, value.ends_at, id]
+       value.frequency, value.audience_locations, value.audience_card_key, value.is_active, value.ends_at, id]
     );
     res.json({ ok: true, data: await getPopup(id) });
   } catch (e) {
