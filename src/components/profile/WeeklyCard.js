@@ -11,7 +11,7 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, LinearGradient, Path, Ra
 import { SocialAvatar } from '../social/SocialComponents';
 import { CARD_TIERS, POSITION_SHORT } from '../../utils/profileTheme';
 import { CARD_RATIO, INNER, SHIELD } from './PlayerCard';
-import { WEEKLY_ART } from './weeklyCardArt';
+import { Piece, WEEKLY_ART } from './weeklyCardArt';
 import { AnimatedPath, AnimatedRect, twinkle, useLegendClocks } from './legendMotion';
 
 const TIER_NAMES = { bronze: 'BRONCE', silver: 'PLATA', gold: 'ORO', elite: 'ÉLITE' };
@@ -34,16 +34,29 @@ const FLAMES = [
 ];
 
 /** Decoración de fondo, dentro del escudo (viewBox 200x290). */
-export function Motif({ kind, colors, seed, clock }) {
+// Estrellas del fondo: [x, y, radio, opacidad] (mismo orden de números que antes)
+function motifStars(seed) {
+  const rnd = seeded(seed);
+  return Array.from({ length: 16 }, () => {
+    const x = rnd() * 200; const y = 20 + rnd() * 250; const r = 2 + rnd() * 5;
+    return [x, y, r, 0.35 + rnd() * 0.45];
+  });
+}
+// Por debajo de esta altura las estrellas quedan quietas aunque la carta vaya
+// en capas nativas: ahí está el dibujo de la punta y la capa iría encima.
+const LIVE_STAR_MAX_Y = 222;
+
+// live: la carta va en capas nativas; las estrellas que parpadean las pinta LiveMotif.
+export function Motif({ kind, colors, seed, clock, live }) {
   const rnd = seeded(seed);
   const c = (i) => colors[i % colors.length];
   switch (kind) {
     case 'stars':
       // En las legendarias animadas cada estrella parpadea en su momento
-      return Array.from({ length: 16 }, (_, i) => {
-        const d = star4(rnd() * 200, 20 + rnd() * 250, 2 + rnd() * 5);
-        const base = 0.35 + rnd() * 0.45;
-        return clock
+      return motifStars(seed).map(([x, y, r, base], i) => {
+        if (live && y < LIVE_STAR_MAX_Y) return null;
+        const d = star4(x, y, r);
+        return clock && !live
           ? <AnimatedPath key={i} d={d} fill={c(i)} opacity={twinkle(clock, (i * 0.37) % 0.8, base * 0.35, 1)} />
           : <Path key={i} d={d} fill={c(i)} opacity={base} />;
       });
@@ -163,6 +176,19 @@ export function Motif({ kind, colors, seed, clock }) {
   }
 }
 
+function LiveMotif({ kind, colors, seed, clock, u }) {
+  if (kind !== 'stars') return null;
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {motifStars(seed).map(([x, y, r, base], i) => (y < LIVE_STAR_MAX_Y ? (
+        <Piece key={i} u={u} box={[x - r - 0.5, y - r - 0.5, r * 2 + 1, r * 2 + 1]} style={{ opacity: twinkle(clock, (i * 0.37) % 0.8, base * 0.35, 1) }}>
+          <Path d={star4(x, y, r)} fill={colors[i % colors.length]} />
+        </Piece>
+      ) : null))}
+    </View>
+  );
+}
+
 // animated: las legendarias y las de edición especial se mueven (brillo que cruza, estrellas, ilustración).
 // Ponlo a false para capturas o listas largas.
 export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, width = 230, animated = true }) {
@@ -191,7 +217,8 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
   // Cartas con capas nativas (art.live): el SVG grande queda quieto y solo se
   // mueven vistas por el driver nativo, más una capa ligera de brillos.
   const live = !!(art?.live && clock && nativeClock);
-  const motif = useMemo(() => <Motif kind={theme.motif} colors={theme.motifColors} seed={(theme.week || theme.year) * 7 + (theme.sede ? theme.sede.length : 0)} clock={clock} />, [theme, clock]);
+  const motifSeed = (theme.week || theme.year) * 7 + (theme.sede ? theme.sede.length : 0);
+  const motif = useMemo(() => <Motif kind={theme.motif} colors={theme.motifColors} seed={motifSeed} clock={clock} live={live} />, [theme, clock, live, motifSeed]);
 
   return (
     <View style={[styles.shadow, { width, height, shadowColor: theme.rim[1] }]}>
@@ -261,6 +288,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
         ) : null}
       </Svg>
 
+      {live ? <LiveMotif kind={theme.motif} colors={theme.motifColors} seed={motifSeed} clock={nativeClock} u={u} /> : null}
       {live ? art.live({ id, u, clock: nativeClock, card }) : null}
       {live ? (
         <Svg width={width} height={height} viewBox="0 0 200 290" style={StyleSheet.absoluteFill} pointerEvents="none">

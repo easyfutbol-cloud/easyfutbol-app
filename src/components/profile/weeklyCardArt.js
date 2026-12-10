@@ -21,6 +21,34 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, Image as SvgImage, LinearGradi
 import { AnimatedCircle, AnimatedLine, AnimatedPath, AnimatedRect, pulse, twinkle } from './legendMotion';
 import { INNER, SHIELD } from './PlayerCard';
 
+// Pieza de una capa nativa: un SVG pequeño (en coordenadas de la carta, recortado
+// a `box` = [x, y, ancho, alto]) dentro de una vista que mueve el reloj nativo
+// (opacidad, escala, giro, desplazamiento). `origin` es el punto de giro/escala.
+export function Piece({ u, box, defs, style, origin, children }) {
+  const [x, y, w, h] = box;
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x * u, top: y * u, width: w * u, height: h * u }, origin ? { transformOrigin: [(origin[0] - x) * u, (origin[1] - y) * u, 0] } : null, style]}>
+      <Svg width={w * u} height={h * u} viewBox={`${x} ${y} ${w} ${h}`}>
+        {defs ? <Defs>{defs}</Defs> : null}
+        {children}
+      </Svg>
+    </Animated.View>
+  );
+}
+const LiveRoot = ({ children }) => <View pointerEvents="none" style={StyleSheet.absoluteFill}>{children}</View>;
+// Halo que late: círculo de radio rMax con la escala entre rMin/rMax y 1.
+const LiveHalo = ({ u, defs, clock, cx, cy, rMin, rMax, fill, cycles = 3, opacity }) => (
+  <Piece u={u} box={[cx - rMax, cy - rMax, rMax * 2, rMax * 2]} defs={defs} style={{ opacity: opacity || 1, transform: [{ scale: pulse(clock, rMin / rMax, 1, cycles) }] }}>
+    <Circle cx={cx} cy={cy} r={rMax} fill={fill} />
+  </Piece>
+);
+// Destello que parpadea
+const LiveSpark = ({ u, clock, x, y, r, k, fill, phase, min, max, length }) => (
+  <Piece u={u} box={[x - r - 0.5, y - r - 0.5, r * 2 + 1, r * 2 + 1]} style={{ opacity: twinkle(clock, phase, min, max, length) }}>
+    <Path d={star4(x, y, r, k)} fill={fill} />
+  </Piece>
+);
+
 export const star4 = (x, y, r, k = 0.28) => `M${x} ${y - r} L${x + r * k} ${y - r * k} L${x + r} ${y} L${x + r * k} ${y + r * k} L${x} ${y + r} L${x - r * k} ${y + r * k} L${x - r} ${y} L${x - r * k} ${y - r * k} Z`;
 
 // Rey Mago visto de espaldas, mirando a la estrella. Pies en (0,0), mide unas
@@ -68,6 +96,8 @@ export function King({ x, y, s, kind, fill, gold, trim }) {
 // Los tres Reyes en fila, de espaldas: [x, y de los pies, escala, tocado, color de la capa]
 const KINGS = [[77, 301, 0.6, 'crown', '#c21d45'], [123, 301, 0.6, 'cap', '#1fa36b'], [100, 304, 0.64, 'turban', '#2f6dff']];
 
+const REYES_SPARKS = [[100, 304 - 76 * 0.64, 0.15], [77 - 1.2, 301 - 75 * 0.6, 0.5], [123, 301 - 72 * 0.6, 0.8]];
+
 const reyes = {
   hideEmblem: true,
   footerTop: 226, // el pie sube: los Reyes ocupan la punta del escudo
@@ -92,7 +122,7 @@ const reyes = {
       <Stop offset="1" stopColor="#150a2e" />
     </LinearGradient>,
   ],
-  back: (id, clock) => (
+  back: (id, clock, card, live) => (
     <G>
       {/* Vía láctea: banda suave en diagonal */}
       <Path d="M-20 120 Q 90 40 220 10 L220 50 Q 100 80 -20 160 Z" fill="#b9a2ff" opacity={0.07} />
@@ -100,18 +130,18 @@ const reyes = {
       {/* Estrella de Oriente: cola hacia abajo-izquierda, halo y destello */}
       <Path d="M100 34 L18 103 L28 111 Z" fill={`url(#${id}-tail)`} opacity={0.55} />
       <Path d="M100 34 L40 119 L46 121 Z" fill={`url(#${id}-tail)`} opacity={0.35} />
-      {clock
+      {live ? null : <G>{clock
         ? <AnimatedCircle cx={100} cy={34} r={pulse(clock, 19, 27, 3)} opacity={pulse(clock, 0.75, 1, 3)} fill={`url(#${id}-halo)`} />
         : <Circle cx={100} cy={34} r={22} fill={`url(#${id}-halo)`} />}
       <Path d={star4(100, 34, 13, 0.16)} fill="#fff6d0" />
       {clock
         ? <AnimatedPath d={star4(100, 34, 9, 0.2)} fill="#ffffff" rotation={45} originX={100} originY={34} opacity={pulse(clock, 0.25, 1, 3)} />
-        : <Path d={star4(100, 34, 7, 0.2)} fill="#ffffff" rotation={45} originX={100} originY={34} opacity={0.9} />}
+        : <Path d={star4(100, 34, 7, 0.2)} fill="#ffffff" rotation={45} originX={100} originY={34} opacity={0.9} />}</G>}
 
     </G>
   ),
   // Encima de la sombra del escudo, para que los Reyes destaquen a contraluz
-  over: (id, clock) => (
+  over: (id, clock, card, live) => (
     <G>
       {/* Resplandor en el horizonte detrás de los Reyes */}
       <Ellipse cx={100} cy={268} rx={80} ry={30} fill={`url(#${id}-horizon)`} />
@@ -121,13 +151,27 @@ const reyes = {
         <King key={kind} x={x} y={y} s={sc} kind={kind} fill="#07031a" gold="#e8b84f" trim={trim} />
       ))}
       {/* Destellos en los tocados */}
-      {clock ? [[100, 304 - 76 * 0.64, 0.15], [77 - 1.2, 301 - 75 * 0.6, 0.5], [123, 301 - 72 * 0.6, 0.8]].map(([x, y, phase], i) => (
+      {clock && !live ? REYES_SPARKS.map(([x, y, phase], i) => (
         <AnimatedPath key={i} d={star4(x, y, 3.2, 0.16)} fill="#ffffff" opacity={twinkle(clock, phase, 0, 1, 0.14)} />
       )) : null}
 
       {/* Suelo */}
     </G>
   ),
+  live: ({ id, u, clock }) => {
+    const pid = `${id}-lv`;
+    const defs = reyes.defs(pid);
+    return (
+      <LiveRoot>
+        <LiveHalo u={u} defs={defs} clock={clock} cx={100} cy={34} rMin={19} rMax={27} fill={`url(#${pid}-halo)`} opacity={pulse(clock, 0.75, 1, 3)} />
+        <Piece u={u} box={[86, 20, 28, 28]}><Path d={star4(100, 34, 13, 0.16)} fill="#fff6d0" /></Piece>
+        <Piece u={u} box={[89, 23, 22, 22]} style={{ opacity: pulse(clock, 0.25, 1, 3) }}>
+          <Path d={star4(100, 34, 9, 0.2)} fill="#ffffff" rotation={45} originX={100} originY={34} />
+        </Piece>
+        {REYES_SPARKS.map(([x, y, phase], i) => <LiveSpark key={i} u={u} clock={clock} x={x} y={y} r={3.2} k={0.16} fill="#ffffff" phase={phase} min={0} max={1} length={0.14} />)}
+      </LiveRoot>
+    );
+  },
 };
 
 // Cuesta de enero: una cuesta nevada que sube por la punta del escudo y un
@@ -249,6 +293,42 @@ export function Firework({ x, y, r, phase, color, clock }) {
   });
 }
 
+// Fuego artificial en capa nativa: los rayos (de 0,55·r a r) crecen desde el
+// centro con la escala y se apagan con la opacidad, como en Firework.
+function LiveFirework({ u, clock, x, y, r, phase, color }) {
+  const p = Math.min(phase, 0.7);
+  const grow = clock.interpolate({ inputRange: [0, p, p + 0.12, p + 0.3, 1], outputRange: [0.15, 0.15, 0.85, 1.1, 1.1] });
+  const fade = clock.interpolate({ inputRange: [0, p, p + 0.04, p + 0.2, p + 0.3, 1], outputRange: [0, 0, 1, 0.8, 0, 0] });
+  const R = r + 1;
+  return (
+    <Piece u={u} box={[x - R, y - R, R * 2, R * 2]} style={{ opacity: fade, transform: [{ scale: grow }] }}>
+      {Array.from({ length: 12 }, (_, k) => {
+        const a = (k / 12) * Math.PI * 2;
+        return <Path key={k} d={`M${x + r * 0.55 * Math.cos(a)} ${y + r * 0.55 * Math.sin(a)} L${x + r * Math.cos(a)} ${y + r * Math.sin(a)}`} stroke={color} strokeWidth={1.3 / 1.1} strokeLinecap="round" />;
+      })}
+    </Piece>
+  );
+}
+
+// Esfera del reloj de Fin de año dando las doce
+function MidnightClock() {
+  return (
+    <G>
+      <Circle cx={100} cy={34} r={12} fill="#120e24" stroke="#ffd56b" strokeWidth={1.6} />
+      <Circle cx={100} cy={34} r={10.2} fill="none" stroke="#ffd56b" strokeWidth={0.3} opacity={0.6} />
+      {Array.from({ length: 12 }, (_, k) => {
+        const a = (k / 12) * Math.PI * 2 - Math.PI / 2;
+        const r1 = k % 3 === 0 ? 7.4 : 8.4;
+        return <Path key={k} d={`M${100 + r1 * Math.cos(a)} ${34 + r1 * Math.sin(a)} L${100 + 9.6 * Math.cos(a)} ${34 + 9.6 * Math.sin(a)}`} stroke="#ffd56b" strokeWidth={k % 3 === 0 ? 1 : 0.5} strokeLinecap="round" />;
+      })}
+      {/* Las dos agujas en las 12 */}
+      <Path d="M100 34 L100 25.4" stroke="#fff4bf" strokeWidth={1.3} strokeLinecap="round" />
+      <Path d="M100 34 L100 28.6" stroke="#ffd56b" strokeWidth={2} strokeLinecap="round" />
+      <Circle cx={100} cy={34} r={1.1} fill="#ffd56b" />
+    </G>
+  );
+}
+
 // Tipografía de gala para el año: Didot en iOS (serif de alto contraste), serif en Android
 export const GALA_FONT = Platform.select({ ios: 'Didot', default: 'serif' });
 
@@ -272,7 +352,7 @@ const finDeAno = {
       <Stop offset="1" stopColor="#ffcf7a" stopOpacity="0" />
     </RadialGradient>,
   ],
-  back: (id, clock) => (
+  back: (id, clock, card, live) => (live ? null : (
     <G>
       {FIREWORKS.map(([x, y, r, phase, color], i) => <Firework key={i} x={x} y={y} r={r} phase={phase} color={color} clock={clock} />)}
 
@@ -280,32 +360,34 @@ const finDeAno = {
       {clock
         ? <AnimatedCircle cx={100} cy={34} r={pulse(clock, 18, 23, 2)} fill={`url(#${id}-clockglow)`} />
         : <Circle cx={100} cy={34} r={20} fill={`url(#${id}-clockglow)`} />}
-      <Circle cx={100} cy={34} r={12} fill="#120e24" stroke="#ffd56b" strokeWidth={1.6} />
-      <Circle cx={100} cy={34} r={10.2} fill="none" stroke="#ffd56b" strokeWidth={0.3} opacity={0.6} />
-      {Array.from({ length: 12 }, (_, k) => {
-        const a = (k / 12) * Math.PI * 2 - Math.PI / 2;
-        const r1 = k % 3 === 0 ? 7.4 : 8.4;
-        return <Path key={k} d={`M${100 + r1 * Math.cos(a)} ${34 + r1 * Math.sin(a)} L${100 + 9.6 * Math.cos(a)} ${34 + 9.6 * Math.sin(a)}`} stroke="#ffd56b" strokeWidth={k % 3 === 0 ? 1 : 0.5} strokeLinecap="round" />;
-      })}
-      {/* Las dos agujas en las 12 */}
-      <Path d="M100 34 L100 25.4" stroke="#fff4bf" strokeWidth={1.3} strokeLinecap="round" />
-      <Path d="M100 34 L100 28.6" stroke="#ffd56b" strokeWidth={2} strokeLinecap="round" />
-      <Circle cx={100} cy={34} r={1.1} fill="#ffd56b" />
+      <MidnightClock />
     </G>
-  ),
-  over: (id, clock) => (
+  )),
+  over: (id, clock, card, live) => (
     <G>
       <Ellipse cx={100} cy={258} rx={58} ry={20} fill={`url(#${id}-toast)`} />
       {/* El año en dorado, con letra de gala */}
       <SvgText x={100} y={267} textAnchor="middle" fontFamily={GALA_FONT} fontWeight="700" fontSize={21} letterSpacing={1.5} fill={`url(#${id}-goldtext)`} stroke="#6b4b0f" strokeWidth={0.35}>2026</SvgText>
       {/* Destellos a los lados */}
-      {[[66, 259, 0.2], [134, 259, 0.6]].map(([x, y, phase], i) => (
+      {live ? null : [[66, 259, 0.2], [134, 259, 0.6]].map(([x, y, phase], i) => (
         clock
           ? <AnimatedPath key={i} d={star4(x, y, 3.6, 0.18)} fill="#fff4bf" opacity={twinkle(clock, phase, 0.25, 1, 0.3)} />
           : <Path key={i} d={star4(x, y, 3, 0.18)} fill="#fff4bf" opacity={0.8} />
       ))}
     </G>
   ),
+  live: ({ id, u, clock }) => {
+    const pid = `${id}-lv`;
+    const defs = finDeAno.defs(pid);
+    return (
+      <LiveRoot>
+        {FIREWORKS.map(([x, y, r, phase, color], i) => <LiveFirework key={i} u={u} clock={clock} x={x} y={y} r={r} phase={phase} color={color} />)}
+        <LiveHalo u={u} defs={defs} clock={clock} cx={100} cy={34} rMin={18} rMax={23} cycles={2} fill={`url(#${pid}-clockglow)`} />
+        <Piece u={u} box={[86, 20, 28, 28]}><MidnightClock /></Piece>
+        {[[66, 259, 0.2], [134, 259, 0.6]].map(([x, y, phase], i) => <LiveSpark key={i} u={u} clock={clock} x={x} y={y} r={3.6} k={0.18} fill="#fff4bf" phase={phase} min={0.25} max={1} length={0.3} />)}
+      </LiveRoot>
+    );
+  },
 };
 
 // Blue Monday: llueve en toda la carta, menos debajo del paraguas. En la punta,
@@ -494,6 +576,30 @@ function Confetti({ clock, colors }) {
   });
 }
 
+// Confeti en capa nativa: cae, se mece y "gira" (escala vertical). Como las
+// vistas no se recortan con la forma del escudo, se enciende al entrar por
+// arriba y se apaga antes de llegar a la punta.
+function LiveConfetti({ u, clock, colors }) {
+  return CONFETTI.map((c0, i) => {
+    // Sin recorte: se queda dentro del borde interior aun meciéndose
+    const x = Math.min(Math.max(c0.x, 11 + c0.sway), 189 - c0.sway - c0.w);
+    const c = { ...c0, x, color: colors ? colors[i % colors.length] : c0.color };
+    return (
+      <Piece key={i} u={u} box={[c.x, -12, c.w, c.h]} origin={[c.x + c.w / 2, -12]} style={{
+        opacity: cycled(clock, c.phase, [[0, 0], [0.13, 0], [0.18, 0.85], [0.73, 0.85], [0.81, 0], [1, 0]]),
+        transform: [
+          { translateX: clock.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, c.sway * u, 0, -c.sway * u, 0] }) },
+          { translateY: cycled(clock, c.phase, [[0, 0], [1, 310 * u]]) },
+          { scaleY: clock.interpolate({ inputRange: [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1], outputRange: [1, 0.25, 1, 0.25, 1, 0.25, 1, 0.25, 1] }) },
+        ],
+      }}>
+        <Rect x={c.x} y={-12} width={c.w} height={c.h} fill={c.color} />
+      </Piece>
+    );
+  });
+}
+const CARNAVAL_SPARKS = (cx, cy) => [[cx - 10, cy - 9, 2.2, 0.1], [cx + 13.5, cy - 6, 1.6, 0.45], [cx - 15, cy + 1, 1.4, 0.7]];
+
 const carnaval = {
   hideEmblem: true,
   footerTop: 226,
@@ -509,7 +615,7 @@ const carnaval = {
       <Stop offset="1" stopColor="#ff9ee0" stopOpacity="0" />
     </RadialGradient>,
   ],
-  back: (id, clock) => (
+  back: (id, clock, card, live) => (live ? null : (
     <G>
       <Confetti clock={clock} />
       {STREAMERS.map((st) => {
@@ -523,8 +629,8 @@ const carnaval = {
         );
       })}
     </G>
-  ),
-  over: (id, clock) => {
+  )),
+  over: (id, clock, card, live) => {
     const cx = 100; const cy = 262; const r = 10;
     return (
       <G>
@@ -545,7 +651,7 @@ const carnaval = {
         {/* Brillitos del antifaz */}
         {[[cx - 11, cy - 4.4], [cx, cy - 2.6], [cx + 11, cy - 4.4]].map(([x, y]) => <Circle key={x} cx={x} cy={y} r={0.7} fill="#ff5ab4" />)}
         {/* Destellos del antifaz: parpadean en la legendaria */}
-        {[[cx - 10, cy - 9, 2.2, 0.1], [cx + 13.5, cy - 6, 1.6, 0.45], [cx - 15, cy + 1, 1.4, 0.7]].map(([x, y, r, ph]) => (
+        {live ? null : CARNAVAL_SPARKS(cx, cy).map(([x, y, r, ph]) => (
           clock
             ? <AnimatedPath key={x} d={star4(x, y, r)} fill="#ffffff" opacity={twinkle(clock, ph, 0.1, 1, 0.24)} />
             : <Path key={x} d={star4(x, y, r)} fill="#ffffff" opacity={x === cx - 10 ? 1 : 0} />
@@ -553,6 +659,28 @@ const carnaval = {
       </G>
     );
   },
+  live: ({ u, clock }) => (
+    <LiveRoot>
+      <LiveConfetti u={u} clock={clock} />
+      {/* Serpentinas: se mecen colgadas de su punto de arriba (recortadas al borde interior) */}
+      {STREAMERS.map((st, i) => {
+        const [x, y, n, amp] = st;
+        const left = x < 100;
+        const x0 = left ? 9 : x - amp * 1.6 - 2;
+        const x1 = left ? x + amp * 1.6 + 2 : 191;
+        const d = streamerPath(st, 0);
+        return (
+          <Piece key={i} u={u} box={[x0, y - 2, x1 - x0, n * 18 + 4]} origin={[x, y]} style={{
+            transform: [{ rotate: clock.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: (left ? [0, 3, 0, -3, 0] : [0, -3, 0, 3, 0]).map((v) => `${v}deg`) }) }],
+          }}>
+            <Path d={d} stroke="#000000" strokeWidth={2.4} fill="none" opacity={0.25} transform="translate(0.8 1)" />
+            <Path d={d} stroke={st[4]} strokeWidth={1.8} fill="none" strokeLinecap="round" opacity={0.95} />
+          </Piece>
+        );
+      })}
+      {CARNAVAL_SPARKS(100, 262).map(([x, y, r, ph]) => <LiveSpark key={x} u={u} clock={clock} x={x} y={y} r={r} fill="#ffffff" phase={ph} min={0.1} max={1} length={0.24} />)}
+    </LiveRoot>
+  ),
 };
 
 // San Valentín: en la punta, un corazón que es un balón (blanco con sus
@@ -910,6 +1038,37 @@ const flamePath = (x, y, lean, tall = 1) => {
 };
 const EMBERS = Array.from({ length: 9 }, (_, i) => ({ x: 80 + ((i * 13.7) % 40), phase: (i * 0.29) % 1, drift: (i % 2 ? 1 : -1) * (2 + (i % 3)) }));
 
+function CandleBody({ id, x, h }) {
+  const top = CANDLE_G - h;
+  return (
+    <G>
+      {/* Cirio: cera con un goterón y la mecha */}
+      <Path d={`M${x - 2.2} ${CANDLE_G} L${x - 2.2} ${top + 1} Q ${x - 2.2} ${top} ${x - 1.2} ${top} L ${x + 1.2} ${top} Q ${x + 2.2} ${top} ${x + 2.2} ${top + 1} L${x + 2.2} ${CANDLE_G} Z`} fill={`url(#${id}-wax)`} />
+      <Path d={`M${x + 0.6} ${top} L${x + 0.6} ${top + 3.4} Q ${x + 1.3} ${top + 4.6} ${x + 2} ${top + 3.4} L${x + 2} ${top + 0.6}`} fill="#fbf3df" />
+      <Path d={`M${x} ${top} L${x} ${top - 1.2}`} stroke="#2a1a10" strokeWidth={0.5} />
+    </G>
+  );
+}
+
+// Llama en capa nativa: dibujo fijo con la base en (x, y) que se inclina
+// (skewX), se estira (scaleY) y titila (opacidad) desde la base.
+const LEANS = [0, 1, -0.6, 0.8, -1, 0.4, 0];
+const FLAME_T = [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1];
+function LiveFlame({ u, defs, clock, x, y, ph, tall, tallStep, leanScale = 1, fill }) {
+  const h = 6.2 * tall * 1.2 + 1;
+  return (
+    <Piece u={u} box={[x - 4, y - h, 8, h + 0.5]} defs={defs} origin={[x, y]} style={{
+      opacity: twinkle(clock, ph * 0.7, 0.85, 1, 0.3),
+      transform: [
+        { skewX: clock.interpolate({ inputRange: FLAME_T, outputRange: LEANS.map((l, k) => `${(((k + ph * 6) % 2 ? 1 : -1) * Math.abs(l) * leanScale * -10).toFixed(2)}deg`) }) },
+        { scaleY: clock.interpolate({ inputRange: FLAME_T, outputRange: LEANS.map((_, k) => 1 + (((k + ph * 10) % 3) * tallStep) / tall) }) },
+      ],
+    }}>
+      <Path d={flamePath(x, y, 0, tall)} fill={fill} />
+    </Piece>
+  );
+}
+
 const semanaSanta = {
   hideEmblem: true,
   footerTop: 226,
@@ -939,7 +1098,7 @@ const semanaSanta = {
       <Path d={star4(100, 30, 3.2)} fill="#f0cf8a" opacity={0.7} />
     </G>
   ),
-  over: (id, clock) => (
+  over: (id, clock, card, live) => (live ? null : (
     <G>
       {/* Resplandor de las velas */}
       {clock
@@ -956,10 +1115,7 @@ const semanaSanta = {
         const top = CANDLE_G - h;
         return (
           <G key={x}>
-            {/* Cirio: cera con un goterón y la mecha */}
-            <Path d={`M${x - 2.2} ${CANDLE_G} L${x - 2.2} ${top + 1} Q ${x - 2.2} ${top} ${x - 1.2} ${top} L ${x + 1.2} ${top} Q ${x + 2.2} ${top} ${x + 2.2} ${top + 1} L${x + 2.2} ${CANDLE_G} Z`} fill={`url(#${id}-wax)`} />
-            <Path d={`M${x + 0.6} ${top} L${x + 0.6} ${top + 3.4} Q ${x + 1.3} ${top + 4.6} ${x + 2} ${top + 3.4} L${x + 2} ${top + 0.6}`} fill="#fbf3df" />
-            <Path d={`M${x} ${top} L${x} ${top - 1.2}`} stroke="#2a1a10" strokeWidth={0.5} />
+            <CandleBody id={id} x={x} h={h} />
             {/* Llama */}
             {clock
               ? <AnimatedPath d={clock.interpolate({ inputRange: [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1].map((t) => t), outputRange: [0, 1, -0.6, 0.8, -1, 0.4, 0].map((l, k) => flamePath(x, top - 1, ((k + ph * 6) % 2 ? 1 : -1) * Math.abs(l), 0.9 + ((k + ph * 10) % 3) * 0.08)) })} fill={`url(#${id}-flame)`} opacity={twinkle(clock, ph * 0.7, 0.85, 1, 0.3)} />
@@ -968,7 +1124,31 @@ const semanaSanta = {
         );
       })}
     </G>
-  ),
+  )),
+  live: ({ id, u, clock }) => {
+    const pid = `${id}-lv`;
+    const defs = semanaSanta.defs(pid);
+    return (
+      <LiveRoot>
+        <LiveHalo u={u} defs={defs} clock={clock} cx={100} cy={256} rMin={24} rMax={28} fill={`url(#${pid}-halo)`} />
+        <Piece u={u} box={[82, 250, 36, 25]} defs={defs}>
+          {CANDLES.map(([x, h]) => <CandleBody key={x} id={pid} x={x} h={h} />)}
+        </Piece>
+        {EMBERS.map((e, i) => {
+          const cut = 1 - e.phase;
+          return (
+            <Piece key={`e${i}`} u={u} box={[e.x - 0.8, 261.2, 1.6, 1.6]} style={{
+              opacity: clock.interpolate({ inputRange: [0, cut * 0.5, cut, Math.min(cut + 0.0001, 1), 1], outputRange: [0.9 - e.phase * 0.8, 0.6, 0, 0.9, 0.9 - e.phase * 0.8] }),
+              transform: [{ translateY: clock.interpolate({ inputRange: [0, cut, Math.min(cut + 0.0001, 1), 1], outputRange: [-e.phase * 14 * u, -14 * u, 0, -e.phase * 14 * u] }) }],
+            }}>
+              <Circle cx={e.x} cy={262} r={0.7} fill="#ffe08a" />
+            </Piece>
+          );
+        })}
+        {CANDLES.map(([x, h, ph]) => <LiveFlame key={`f${x}`} u={u} defs={defs} clock={clock} x={x} y={CANDLE_G - h - 1} ph={ph} tall={0.9} tallStep={0.08} fill={`url(#${pid}-flame)`} />)}
+      </LiveRoot>
+    );
+  },
 };
 
 // Llega la primavera: en la punta, el balón sobre la hierba con margaritas y
@@ -1594,6 +1774,17 @@ function FootballBall({ cx, cy, r, id }) {
   );
 }
 
+function FloodTower({ f }) {
+  return (
+    <G>
+      <Rect x={f.x - 6} y={f.y - 3} width={12} height={6} rx={1} fill="#0b1a45" stroke="#bfdbfe" strokeWidth={0.5} />
+      {[0, 1, 2].map((i) => [0, 1].map((j) => (
+        <Circle key={`${i}${j}`} cx={f.x - 3.8 + i * 3.8} cy={f.y - 1.3 + j * 2.6} r={1} fill="#ffffff" />
+      )))}
+    </G>
+  );
+}
+
 const semanaFutbol = {
   hideEmblem: true,
   footerTop: 226,
@@ -1614,7 +1805,7 @@ const semanaFutbol = {
     </RadialGradient>,
     <ClipPath key="ballClip" id={`${id}-ballClip`}><Circle cx={100} cy={263.5} r={8.4} /></ClipPath>,
   ],
-  back: (id, clock) => (
+  back: (id, clock, card, live) => (live ? null : (
     <G>
       {FLOODS.map((f) => {
         // Barre de un lado a otro y vuelve
@@ -1626,16 +1817,13 @@ const semanaFutbol = {
           <G key={f.x}>
             {beam}
             {/* Torre de focos */}
-            <Rect x={f.x - 6} y={f.y - 3} width={12} height={6} rx={1} fill="#0b1a45" stroke="#bfdbfe" strokeWidth={0.5} />
-            {[0, 1, 2].map((i) => [0, 1].map((j) => (
-              <Circle key={`${i}${j}`} cx={f.x - 3.8 + i * 3.8} cy={f.y - 1.3 + j * 2.6} r={1} fill="#ffffff" />
-            )))}
+            <FloodTower f={f} />
           </G>
         );
       })}
     </G>
-  ),
-  over: (id, clock) => (
+  )),
+  over: (id, clock, card, live) => (live ? null : (
     <G>
       {clock
         ? <AnimatedCircle cx={100} cy={263.5} r={pulse(clock, 18, 22, 3)} fill={`url(#${id}-halo)`} />
@@ -1646,7 +1834,33 @@ const semanaFutbol = {
         : <Path key={x} d={star4(x, y, 1.4)} fill="#ffffff" opacity={0.6} />))}
       <FootballBall cx={100} cy={263.5} r={8.4} id={id} />
     </G>
-  ),
+  )),
+  live: ({ id, u, clock }) => {
+    const pid = `${id}-lv`;
+    const defs = semanaFutbol.defs(pid);
+    return (
+      <LiveRoot>
+        {/* Focos: el haz gira desde la torre de un lado a otro */}
+        {FLOODS.map((f) => {
+          const a = 100 + f.side * 50; const z = 100 - f.side * 10; const m = (a + z) / 2;
+          const L = 236 - (f.y + 3);
+          const deg = (tx) => `${((-Math.asin((tx - m) / L) * 180) / Math.PI).toFixed(2)}deg`;
+          const x0 = Math.min(f.x - 3, m - 26) - 1; const x1 = Math.max(f.x + 3, m + 26) + 1;
+          return (
+            <Piece key={`b${f.x}`} u={u} box={[x0, f.y, x1 - x0, 237 - f.y]} defs={defs} origin={[f.x, f.y + 3]} style={{
+              transform: [{ rotate: clock.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: (f.phase ? [z, a, z, a, z] : [a, z, a, z, a]).map(deg) }) }],
+            }}>
+              <Path d={beamPath(f, m)} fill={`url(#${pid}-beam)`} opacity={0.5} />
+            </Piece>
+          );
+        })}
+        {FLOODS.map((f) => <Piece key={`t${f.x}`} u={u} box={[f.x - 7, f.y - 4, 14, 8]}><FloodTower f={f} /></Piece>)}
+        <LiveHalo u={u} defs={defs} clock={clock} cx={100} cy={263.5} rMin={18} rMax={22} fill={`url(#${pid}-halo)`} />
+        {CROWD_FLASHES.map(([x, y, ph]) => <LiveSpark key={x} u={u} clock={clock} x={x} y={y} r={2} fill="#ffffff" phase={ph} min={0} max={1} length={0.14} />)}
+        <Piece u={u} box={[91, 254.6, 18, 18]} defs={defs}><FootballBall cx={100} cy={263.5} r={8.4} id={pid} /></Piece>
+      </LiveRoot>
+    );
+  },
 };
 
 // Fin de curso: naranja de atardecer de verano con confeti; en la punta, el
@@ -1730,21 +1944,50 @@ const aniversario = {
       <Stop offset="1" stopColor="#ff5a00" stopOpacity="0" />
     </RadialGradient>,
   ],
-  back: (id, clock) => (
+  back: (id, clock, card, live) => (
     <G>
       <Circle cx={100} cy={150} r={120} fill={`url(#${id}-brand)`} />
       {/* El gran 2 de los dos años */}
       <SvgText x={100} y={232} textAnchor="middle" fontWeight="900" fontSize={230} fill={`url(#${id}-two)`}>2</SvgText>
-      <Confetti clock={clock} colors={ANNIV_CONFETTI} />
+      {live ? null : <Confetti clock={clock} colors={ANNIV_CONFETTI} />}
     </G>
   ),
-  over: (id, clock) => {
-    const g = 274;
+  over: (id, clock, card, live) => {
+    if (live) return null; // tarta, velas y halo van en aniversario.live
     return (
       <G>
         {clock
           ? <AnimatedCircle cx={100} cy={258} r={pulse(clock, 22, 26, 3)} fill={`url(#${id}-halo)`} />
           : <Circle cx={100} cy={258} r={24} fill={`url(#${id}-halo)`} />}
+        <AnnivCake id={id} />
+        {ANNIV_CANDLES.map(([x, ph]) => (
+          <G key={x}>
+            {clock
+              ? <AnimatedPath d={clock.interpolate({ inputRange: [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1], outputRange: [0, 1, -0.6, 0.8, -1, 0.4, 0].map((l, k) => flamePath(x, 251.4, ((k + ph * 6) % 2 ? 1 : -1) * Math.abs(l) * 0.6, 0.62 + ((k + ph * 10) % 3) * 0.05)) })} fill={`url(#${id}-flame)`} opacity={twinkle(clock, ph * 0.7, 0.85, 1, 0.3)} />
+              : <Path d={flamePath(x, 251.4, 0.2, 0.62)} fill={`url(#${id}-flame)`} />}
+          </G>
+        ))}
+      </G>
+    );
+  },
+  live: ({ id, u, clock }) => {
+    const pid = `${id}-lv`;
+    const defs = aniversario.defs(pid);
+    return (
+      <LiveRoot>
+        <LiveConfetti u={u} clock={clock} colors={ANNIV_CONFETTI} />
+        <LiveHalo u={u} defs={defs} clock={clock} cx={100} cy={258} rMin={22} rMax={26} fill={`url(#${pid}-halo)`} />
+        <Piece u={u} box={[83, 250, 34, 26]} defs={defs}><AnnivCake id={pid} /></Piece>
+        {ANNIV_CANDLES.map(([x, ph]) => <LiveFlame key={x} u={u} defs={defs} clock={clock} x={x} y={251.4} ph={ph} tall={0.62} tallStep={0.05} leanScale={0.6} fill={`url(#${pid}-flame)`} />)}
+      </LiveRoot>
+    );
+  },
+};
+
+function AnnivCake({ id }) {
+  const g = 274;
+  return (
+      <G>
         {/* Tarta: piso de abajo y piso de arriba, con glaseado naranja que gotea */}
         <Path d={`M86 ${g} L86 266 L114 266 L114 ${g} Z`} fill={`url(#${id}-sponge)`} />
         <Path d="M85.4 266.6 L 114.6 266.6 L 114.6 265 Q 114.6 264 113.6 264 L 86.4 264 Q 85.4 264 85.4 265 Z M88 266.6 Q 89 269.4 90 266.6 M95 266.6 Q 96 270 97 266.6 M104 266.6 Q 105 269 106 266.6 M110 266.6 Q 111 269.8 112 266.6" fill="#ff5a00" />
@@ -1755,20 +1998,16 @@ const aniversario = {
         <Circle cx={100} cy={270.2} r={2.4} fill="#ffffff" stroke="#0f0f0f" strokeWidth={0.45} />
         <Path d="M99.1 269.4 L100.9 269.4 L101.3 270.6 L100 271.4 L98.7 270.6 Z" fill="#0f0f0f" />
         {/* Dos velas */}
-        {ANNIV_CANDLES.map(([x, ph]) => (
+        {ANNIV_CANDLES.map(([x]) => (
           <G key={x}>
             <Path d={`M${x - 0.9} 257.4 L${x - 0.9} 252.2 L${x + 0.9} 252.2 L${x + 0.9} 257.4 Z`} fill="#ffffff" />
             <Path d={`M${x - 0.9} 253.6 L${x + 0.9} 252.8 M${x - 0.9} 255.4 L${x + 0.9} 254.6 M${x - 0.9} 257.2 L${x + 0.9} 256.4`} stroke="#ff5a00" strokeWidth={0.5} />
             <Path d={`M${x} 252.2 L${x} 251.4`} stroke="#2a1a10" strokeWidth={0.4} />
-            {clock
-              ? <AnimatedPath d={clock.interpolate({ inputRange: [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1], outputRange: [0, 1, -0.6, 0.8, -1, 0.4, 0].map((l, k) => flamePath(x, 251.4, ((k + ph * 6) % 2 ? 1 : -1) * Math.abs(l) * 0.6, 0.62 + ((k + ph * 10) % 3) * 0.05)) })} fill={`url(#${id}-flame)`} opacity={twinkle(clock, ph * 0.7, 0.85, 1, 0.3)} />
-              : <Path d={flamePath(x, 251.4, 0.2, 0.62)} fill={`url(#${id}-flame)`} />}
           </G>
         ))}
       </G>
-    );
-  },
-};
+  );
+}
 
 // Noches de fútbol: noche de verano en azul pizarra. En la punta, una luna
 // creciente que es un balón, sobre una portería en silueta y estrellas.
