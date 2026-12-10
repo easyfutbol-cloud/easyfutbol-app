@@ -1,0 +1,71 @@
+// La pestaña Perfil se ve como tu perfil público (portada, dorsal, carta) y
+// arriba, a la vista, los botones de plan, EasyPass y colaboraciones.
+/* eslint-disable react/display-name */
+jest.mock('@react-navigation/native', () => {
+  const React = require('react');
+  return {
+    ...jest.requireActual('@react-navigation/native'),
+    useFocusEffect: (effect) => React.useEffect(effect, []),
+  };
+});
+jest.mock('../src/components/profile/EquippedPlayerCard', () => (props) => require('react').createElement('EquippedPlayerCard', props));
+jest.mock('../src/components/profile/ProfileCover', () => (props) => require('react').createElement('ProfileCover', props));
+jest.mock('../src/components/social/FriendSearchCard', () => () => null);
+
+const React = require('react');
+const renderer = require('react-test-renderer');
+const AsyncStorage = require('@react-native-async-storage/async-storage');
+const { api } = require('../src/api/client');
+const ProfileScreen = require('../src/screens/ProfileScreen').default;
+
+const USER = { id: 42, name: 'Roberto', email: 'r@test.invalid', role: 'jugador', created_at: '2026-04-01T10:00:00Z', subscription_plan: 'plus' };
+const PUBLIC = {
+  user: { cover_code: 'CARD:2026-founders', nickname: 'El Mago', shirt_number: 10, equipped_card_key: '2026-founders', profile_accent: 'orange', avatar_url: null },
+  card: { overall: 73, tier: 'gold', position: 'forward', matches_played: 12, attributes: [] },
+};
+
+const json = (body, status = 200) => Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body), text: () => Promise.resolve('') });
+
+beforeEach(async () => {
+  await AsyncStorage.setItem('user', JSON.stringify({ id: USER.id }));
+  global.fetch.mockImplementation((url) => {
+    if (url.endsWith('/health')) return json({ ok: true });
+    if (url.endsWith('/me/profile')) return json({ user: USER, stats: { matches_played: 12, goals: 9, mvps: 2 } });
+    if (url.endsWith('/me/credits')) return json({ credits: 3 });
+    return json({}, 404);
+  });
+  api.get.mockImplementation((url) => {
+    if (url === `/player-profile/${USER.id}`) return Promise.resolve({ data: PUBLIC });
+    return Promise.reject(new Error('Sin red en tests'));
+  });
+});
+
+const texts = (tree) => tree.root.findAll((n) => n.type === 'Text').map((n) => [].concat(n.props.children).join(''));
+
+it('enseña la cabecera del perfil público con la carta y los botones arriba', async () => {
+  const navigation = { navigate: jest.fn(), replace: jest.fn(), dispatch: jest.fn() };
+  let tree;
+  await renderer.act(async () => { tree = renderer.create(React.createElement(ProfileScreen, { navigation })); });
+  await renderer.act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+
+  expect(tree.root.findByType('ProfileCover').props.code).toBe('CARD:2026-founders');
+  expect(tree.root.findByType('EquippedPlayerCard').props.equippedKey).toBe('2026-founders');
+  const all = texts(tree);
+  expect(all).toContain('«El Mago»');
+  expect(all).toContain('10');
+  ['Mi plan', 'EasyPass', 'Colaboraciones', 'Editar perfil', 'Cómo me ven', 'MÁS OPCIONES'].forEach((t) => expect(all).toContain(t));
+  expect(all).toContain('Plus activo');
+  expect(all).toContain('3 disponibles');
+  // Los botones van antes que el resto de opciones
+  expect(all.indexOf('Colaboraciones')).toBeLessThan(all.indexOf('MÁS OPCIONES'));
+  expect(all.indexOf('MÁS OPCIONES')).toBeLessThan(all.indexOf('Cerrar sesión'));
+
+  const press = (label) => tree.root.findAll((n) => n.props?.onPress && texts({ root: n }).includes(label))[0].props.onPress();
+  renderer.act(() => press('Mi plan'));
+  expect(navigation.navigate).toHaveBeenCalledWith('Plus');
+  renderer.act(() => press('Cómo me ven'));
+  expect(navigation.navigate).toHaveBeenCalledWith('PlayerSocialProfile', { userId: 42 });
+  renderer.act(() => press('Colaboraciones'));
+  expect(texts(tree)).toContain('Colaboraciones activas');
+  renderer.act(() => tree.unmount());
+});

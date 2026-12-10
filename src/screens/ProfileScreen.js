@@ -12,9 +12,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, CommonActions } from '@react-navigation/native';
-import ScreenHeader from '../components/ScreenHeader';
 import { FramedAvatar, PlayerTitleBadge } from '../components/engagement/Cosmetics';
 import FriendSearchCard from '../components/social/FriendSearchCard';
+import ProfileCover from '../components/profile/ProfileCover';
+import EquippedPlayerCard from '../components/profile/EquippedPlayerCard';
+import { accentFor } from '../utils/profileTheme';
 import { Ionicons } from '@expo/vector-icons';
 
 const HERMINIA_LOGO = require('../../assets/La herminia.png');
@@ -46,6 +48,8 @@ export default function ProfileScreen({ navigation }) {
   const [socialSummary, setSocialSummary] = useState(null);
   const [engagement, setEngagement] = useState(null);
   const [profileViews, setProfileViews] = useState(null);
+  // Lo mismo que ven los demás en tu perfil público: portada, apodo, dorsal y carta.
+  const [publicProfile, setPublicProfile] = useState(null);
 
   const BASE = (api?.defaults?.baseURL || '').replace(/\/+$/, '');
   // BASE suele ser https://.../api. Para assets (/uploads/...) necesitamos el origen sin /api
@@ -220,6 +224,16 @@ export default function ProfileScreen({ navigation }) {
     catch (error) { console.log('Error cargando visitas:', error?.message || error); }
   };
 
+  const loadPublicProfile = async () => {
+    try {
+      const stored = await AsyncStorage.getItem('user');
+      const id = stored ? JSON.parse(stored)?.id : null;
+      if (!id) return;
+      const response = await api.get(`/player-profile/${id}`);
+      setPublicProfile(response.data || null);
+    } catch (error) { console.log('Error cargando perfil público:', error?.message || error); }
+  };
+
   const loadEngagement = async () => {
     try { const response = await api.get('/easypoints/me'); setEngagement(response.data || null); }
     catch (error) { console.log('Error cargando retos:', error?.message || error); }
@@ -295,6 +309,7 @@ export default function ProfileScreen({ navigation }) {
     loadSocialSummary();
     loadEngagement();
     loadProfileViews();
+    loadPublicProfile();
   }, []));
 
   const logout = async () => {
@@ -437,6 +452,7 @@ export default function ProfileScreen({ navigation }) {
   const subscriptionCode = String(user?.subscription_plan || '').toLowerCase();
   const subscriptionLabel = ['plus', 'pro'].includes(subscriptionCode) ? 'EasyFutbol Plus' : 'Plan gratuito';
   const hasSubscription = subscriptionCode === 'plus' || subscriptionCode === 'pro';
+  const accent = accentFor(publicProfile?.user?.profile_accent);
   const hasGoldenName = Boolean(user?.has_golden_name || user?.is_plus || ['plus','pro'].includes(user?.subscription_plan));
   const stats = data?.stats || {};
   const avatarUrl = user?.avatar_url
@@ -502,46 +518,95 @@ export default function ProfileScreen({ navigation }) {
         <ScrollView
           contentContainerStyle={styles.content}
         >
-          <ScreenHeader
-            eyebrow="TU IDENTIDAD"
-            title="Mi perfil"
-            description="Gestiona tu cuenta, consulta tu saldo y sigue tu progreso en EasyFutbol."
-          />
-
-          {/* Avatar simple */}
-          <View style={styles.avatarWrapper}>
-            <FramedAvatar frame={engagement?.equipped?.frame} size={128} ring={6}>
-            <TouchableOpacity onPress={pickImage} disabled={uploading} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil" accessibilityState={{ disabled: uploading, busy: uploading }}>
-              {avatarPreviewUri ? (
-                <Image
-                  key={`preview-${avatarNonce}`}
-                  source={{ uri: avatarPreviewUri }}
-                  style={[styles.avatarImage, engagement?.equipped?.frame && styles.avatarFramed]}
-                />
-              ) : avatarUrl ? (
-                <Image
-                  key={`remote-${avatarNonce}`}
-                  source={{ uri: avatarUrl, cache: 'reload' }}
-                  style={[styles.avatarImage, engagement?.equipped?.frame && styles.avatarFramed]}
-                />
-              ) : (
-                <Image
-                  source={DEFAULT_AVATAR}
-                  style={[styles.avatarImage, engagement?.equipped?.frame && styles.avatarFramed]}
-                />
-              )}
-            </TouchableOpacity>
-            </FramedAvatar>
-            <Text style={styles.tapHint}>
-              {uploading ? 'Subiendo foto...' : 'Toca la foto para cambiarla'}
-            </Text>
-            <View style={styles.profileNameRow}>
-              <Text style={[styles.profileHeroName, hasGoldenName && styles.plusName]}>{user?.name || 'Jugador EasyFutbol'}</Text>
-              {hasSubscription ? <View style={styles.plusBadge}><Text style={styles.plusBadgeText}>PLUS</Text></View> : null}
+          <View style={styles.pubHero}>
+            <View style={styles.pubBanner}>
+              <ProfileCover code={publicProfile?.user?.cover_code} />
+              <LinearGradient colors={['rgba(23,23,25,0)', 'rgba(23,23,25,.65)', '#171719']} locations={[0, 0.6, 1]} style={StyleSheet.absoluteFill} />
+              {engagement?.streak?.current > 0 ? (
+                <View style={[styles.pubStreak, { backgroundColor: accent.color }]}>
+                  <Ionicons name="flame" size={14} color="#fff" />
+                  <Text style={styles.pubStreakText}>{engagement.streak.current} {engagement.streak.current === 1 ? 'semana' : 'semanas'}</Text>
+                </View>
+              ) : null}
             </View>
-            <PlayerTitleBadge title={engagement?.equipped?.title} />
-            <Text style={styles.profileHeroMeta}>Jugador #{user?.id || '—'}</Text>
+
+            <View style={styles.pubIdentity}>
+              <View style={styles.pubAvatar}>
+                <FramedAvatar frame={engagement?.equipped?.frame} size={112} ring={5}>
+                <TouchableOpacity onPress={pickImage} disabled={uploading} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil" accessibilityState={{ disabled: uploading, busy: uploading }}>
+                  {avatarPreviewUri ? (
+                    <Image key={`preview-${avatarNonce}`} source={{ uri: avatarPreviewUri }} style={[styles.pubAvatarImage, engagement?.equipped?.frame && styles.avatarFramed]} />
+                  ) : avatarUrl ? (
+                    <Image key={`remote-${avatarNonce}`} source={{ uri: avatarUrl, cache: 'reload' }} style={[styles.pubAvatarImage, engagement?.equipped?.frame && styles.avatarFramed]} />
+                  ) : (
+                    <Image source={DEFAULT_AVATAR} style={[styles.pubAvatarImage, engagement?.equipped?.frame && styles.avatarFramed]} />
+                  )}
+                </TouchableOpacity>
+                </FramedAvatar>
+                {publicProfile?.user?.shirt_number ? <View style={[styles.pubShirt, { backgroundColor: accent.color }]}><Text style={styles.pubShirtText}>{publicProfile.user.shirt_number}</Text></View> : null}
+                <View style={styles.pubCamera} pointerEvents="none"><Ionicons name={uploading ? 'hourglass-outline' : 'camera'} size={13} color="#fff" /></View>
+              </View>
+              <View style={styles.profileNameRow}>
+                <Text style={[styles.profileHeroName, hasGoldenName && styles.plusName]} numberOfLines={1}>{user?.name || 'Jugador EasyFutbol'}</Text>
+                {hasSubscription ? <View style={styles.plusBadge}><Text style={styles.plusBadgeText}>PLUS</Text></View> : null}
+              </View>
+              {publicProfile?.user?.nickname ? <Text style={[styles.pubNickname, { color: accent.color }]}>«{publicProfile.user.nickname}»</Text> : null}
+              <PlayerTitleBadge title={engagement?.equipped?.title} />
+              <Text style={styles.profileHeroMeta}>Jugador #{user?.id || '—'}</Text>
+
+              <View style={styles.pubStats}>
+                {[['Partidos', s.matches_played], ['Goles', s.goals], ['MVPs', s.mvps]].map(([label, value], index) => (
+                  <View key={label} style={[styles.pubStat, index > 0 && styles.pubStatDivider]}>
+                    <Text style={styles.pubStatValue}>{value}</Text>
+                    <Text style={styles.pubStatLabel}>{label.toUpperCase()}</Text>
+                  </View>
+                ))}
+              </View>
+
+              {publicProfile?.card ? (
+                <TouchableOpacity style={styles.pubCard} onPress={() => navigation.navigate('WeeklyCardsAlbum')} activeOpacity={0.9} accessibilityRole="button" accessibilityLabel="Abrir mi álbum de cartas">
+                  <EquippedPlayerCard equippedKey={publicProfile.user?.equipped_card_key} card={publicProfile.card} name={user?.name} nickname={publicProfile.user?.nickname} avatarUrl={publicProfile.user?.avatar_url} shirtNumber={publicProfile.user?.shirt_number} width={210} />
+                </TouchableOpacity>
+              ) : null}
+
+              {profileViews?.last_7_days ? (
+                <Text style={styles.pubViews}>👁 {profileViews.last_7_days} {profileViews.last_7_days === 1 ? 'visita' : 'visitas'} a tu perfil esta semana</Text>
+              ) : null}
+
+              <View style={styles.pubActions}>
+                <TouchableOpacity onPress={() => navigation.navigate('MyPublicProfile')} style={[styles.pubAction, styles.pubActionFlex, { backgroundColor: accent.color }]} accessibilityRole="button">
+                  <Ionicons name="color-palette-outline" size={16} color="#fff" />
+                  <Text style={styles.pubActionText}>Editar perfil</Text>
+                </TouchableOpacity>
+                {user?.id ? (
+                  <TouchableOpacity onPress={() => navigation.navigate('PlayerSocialProfile', { userId: user.id })} style={[styles.pubAction, styles.pubActionFlex, styles.pubActionSecondary]} accessibilityRole="button">
+                    <Ionicons name="eye-outline" size={16} color="#fff" />
+                    <Text style={styles.pubActionText}>Cómo me ven</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </View>
           </View>
+
+          <View style={styles.quickRow}>
+            <TouchableOpacity style={[styles.quickTile, hasSubscription && styles.quickTilePlus]} onPress={() => navigation.navigate('Plus')} activeOpacity={0.84} accessibilityRole="button" accessibilityLabel={`Mi plan: ${subscriptionLabel}`}>
+              <Ionicons name={hasSubscription ? 'star' : 'sparkles-outline'} size={22} color="#F4C95D" />
+              <Text style={styles.quickLabel}>Mi plan</Text>
+              <Text style={styles.quickValue} numberOfLines={1}>{hasSubscription ? 'Plus activo' : 'Gratis'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.quickTile} onPress={() => navigation.navigate('EasyPass')} activeOpacity={0.84} accessibilityRole="button" accessibilityLabel={`EasyPass: ${easyPass} disponibles`}>
+              <Ionicons name="ticket-outline" size={22} color={ORANGE} />
+              <Text style={styles.quickLabel}>EasyPass</Text>
+              <Text style={styles.quickValue} numberOfLines={1}>{easyPassLoading ? '…' : `${easyPass} disponibles`}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.quickTile} onPress={() => { setActiveCollaboration('herminia'); setCollaborationsVisible(true); }} activeOpacity={0.84} accessibilityRole="button">
+              <Ionicons name="gift-outline" size={22} color="#4dbb78" />
+              <Text style={styles.quickLabel}>Colaboraciones</Text>
+              <Text style={styles.quickValue} numberOfLines={1}>Ofertas</Text>
+            </TouchableOpacity>
+          </View>
+
+          <Text style={styles.moreLabel}>MÁS OPCIONES</Text>
 
           {engagement ? (
             <TouchableOpacity
@@ -564,74 +629,6 @@ export default function ProfileScreen({ navigation }) {
               </View>
             </TouchableOpacity>
           ) : null}
-
-          <LinearGradient
-            colors={hasSubscription ? ['rgba(67,49,11,0.98)', 'rgba(17,21,27,0.98)'] : ['rgba(32,20,13,0.98)', 'rgba(17,21,27,0.98)']}
-            style={styles.membershipCard}
-          >
-            <View style={styles.membershipTop}>
-              <View style={styles.membershipIcon}>
-                <Ionicons name={hasSubscription ? 'star' : 'sparkles-outline'} size={24} color="#F4C95D" />
-              </View>
-              <View style={styles.membershipCopy}>
-                <Text style={styles.membershipEyebrow}>EASYPASS Y SUSCRIPCIÓN</Text>
-                <Text style={styles.membershipTitle}>{subscriptionLabel}</Text>
-                <Text style={styles.membershipDescription}>
-                  {hasSubscription
-                    ? 'Tu plan está activo. Consulta sus ventajas o gestiona la renovación.'
-                    : 'Activa Plus para conseguir EasyPass mensuales y ventajas exclusivas.'}
-                </Text>
-              </View>
-              <View style={[styles.membershipStatus, hasSubscription && styles.membershipStatusActive]}>
-                <Text style={[styles.membershipStatusText, hasSubscription && styles.membershipStatusTextActive]}>
-                  {hasSubscription ? 'ACTIVO' : 'FREE'}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.membershipBalance}>
-              <View>
-                <Text style={styles.membershipBalanceLabel}>EASYPASS DISPONIBLES</Text>
-                <Text style={styles.membershipBalanceValue}>{easyPassLoading ? '…' : easyPass}</Text>
-              </View>
-              <View style={styles.membershipBenefit}>
-                <Ionicons name="location-outline" size={17} color={colors.orange} />
-                <Text style={styles.membershipBenefitText}>
-                  {easyPassBalances.length ? `${easyPassBalances.length} ${easyPassBalances.length === 1 ? 'ciudad' : 'ciudades'}` : 'Sin saldo por ciudad'}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.membershipActions}>
-              <TouchableOpacity style={styles.membershipPrimary} onPress={() => navigation.navigate('Plus')} activeOpacity={0.84} accessibilityRole="button">
-                <Ionicons name="card-outline" size={18} color="#171109" />
-                <Text style={styles.membershipPrimaryText}>{hasSubscription ? 'Gestionar plan' : 'Ver EasyFutbol Plus'}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.membershipSecondary} onPress={() => navigation.navigate('EasyPass')} activeOpacity={0.84} accessibilityRole="button">
-                <Ionicons name="ticket-outline" size={18} color={colors.white} />
-                <Text style={styles.membershipSecondaryText}>EasyPass</Text>
-              </TouchableOpacity>
-            </View>
-          </LinearGradient>
-
-          <TouchableOpacity
-            style={[styles.communityCard, { borderColor:'rgba(86,122,255,.30)', borderWidth:1 }]}
-            onPress={() => navigation.navigate('MyPublicProfile')}
-            activeOpacity={0.84}
-            accessibilityRole="button"
-          >
-            <View style={{ flexDirection:'row', alignItems:'center', gap:12 }}>
-              <View style={{ width:46,height:46,borderRadius:15,backgroundColor:'rgba(86,122,255,.14)',alignItems:'center',justifyContent:'center' }}>
-                <Ionicons name="person-circle" size={23} color="#7892ff" />
-              </View>
-              <View style={{ flex:1 }}>
-                <Text style={[styles.section,{color:'#7892ff'}]}>MI PERFIL PÚBLICO</Text>
-                {profileViews?.last_7_days ? <Text style={[styles.communityText,{marginBottom:2,color:'#fff',fontWeight:'800'}]}>👁 {profileViews.last_7_days} {profileViews.last_7_days === 1 ? 'visita' : 'visitas'} esta semana</Text> : null}
-                <Text style={[styles.communityText,{marginBottom:0}]}>Tu color, apodo, dorsal, carta de jugador, fotos y qué secciones enseñas.</Text>
-              </View>
-              <Ionicons name="chevron-forward" color="#888" size={22}/>
-            </View>
-          </TouchableOpacity>
 
           <FriendSearchCard
             friendsCount={Number(socialSummary?.friends||0)}
@@ -694,32 +691,6 @@ export default function ProfileScreen({ navigation }) {
               <Ionicons name="chevron-forward" color="#888" size={22}/>
             </View>
           </TouchableOpacity>
-
-          <View style={styles.collabCard}>
-            <Text style={styles.section}>COLABORACIONES</Text>
-            <Text style={styles.collabTitle}>Ventajas por jugar con EasyFutbol</Text>
-            <Text style={styles.collabIntro}>
-              Enseña tu perfil y tu ID de jugador para disfrutar de ofertas exclusivas.
-            </Text>
-            <View style={styles.partnerPreviewRow}>
-              <View style={styles.partnerPreviewCard}>
-                <Image source={HERMINIA_LOGO} style={styles.partnerPreviewLogo} resizeMode="contain" />
-                <Text style={styles.partnerPreviewOffer}>Aftergame desde 10€</Text>
-              </View>
-              <View style={styles.partnerPreviewCard}>
-                <Image source={NUINO_LOGO} style={styles.partnerPreviewLogo} resizeMode="contain" />
-                <Text style={styles.partnerPreviewOffer}>10% en servicios</Text>
-              </View>
-            </View>
-            <TouchableOpacity
-              style={styles.collabBtn}
-              onPress={() => { setActiveCollaboration('herminia'); setCollaborationsVisible(true); }}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-            >
-              <Text style={styles.collabBtnText}>Ver colaboraciones</Text>
-            </TouchableOpacity>
-          </View>
 
           {/* Panel info */}
           <View style={styles.panel}>
@@ -1081,6 +1052,35 @@ const styles = StyleSheet.create({
   passLocationEmpty:{ color:'#bdbdbd', fontSize:12, fontWeight:'700', textAlign:'center', marginTop:8 },
   passBtn:{ minHeight:layout.minTouchTarget, backgroundColor:ORANGE, paddingVertical:12, paddingHorizontal:14, borderRadius:radii.medium, alignItems:'center', justifyContent:'center' },
   passBtnText:{ color:'#000', fontWeight:'900' },
+  pubHero:{ borderRadius:26, backgroundColor:'#171719', borderWidth:1, borderColor:'#29292d', overflow:'hidden', marginBottom:spacing(2) },
+  pubBanner:{ width:'100%', aspectRatio:16/9, overflow:'hidden', backgroundColor:'#1a1a1a' },
+  pubStreak:{ position:'absolute', top:12, right:12, flexDirection:'row', alignItems:'center', gap:4, borderRadius:999, paddingHorizontal:10, paddingVertical:5 },
+  pubStreakText:{ color:'#fff', fontWeight:'900', fontSize:12 },
+  pubIdentity:{ alignItems:'center', paddingHorizontal:18, paddingBottom:18, marginTop:-64 },
+  pubAvatar:{ borderRadius:999, padding:4, backgroundColor:'#171719' },
+  pubAvatarImage:{ width:112, height:112, borderRadius:56, backgroundColor:'#222' },
+  pubShirt:{ position:'absolute', right:2, bottom:6, minWidth:34, height:34, borderRadius:17, alignItems:'center', justifyContent:'center', paddingHorizontal:6, borderWidth:3, borderColor:'#171719' },
+  pubShirtText:{ color:'#fff', fontSize:14, fontWeight:'900' },
+  pubCamera:{ position:'absolute', left:4, bottom:8, width:28, height:28, borderRadius:14, backgroundColor:'rgba(0,0,0,0.75)', borderWidth:2, borderColor:'#171719', alignItems:'center', justifyContent:'center' },
+  pubNickname:{ fontSize:14, fontWeight:'900', marginTop:2, letterSpacing:.4 },
+  pubStats:{ flexDirection:'row', alignSelf:'stretch', marginTop:16, backgroundColor:'#1f2024', borderRadius:18, paddingVertical:14 },
+  pubStat:{ flex:1, alignItems:'center' },
+  pubStatDivider:{ borderLeftWidth:1, borderLeftColor:'#2e3036' },
+  pubStatValue:{ color:'#fff', fontSize:24, fontWeight:'900' },
+  pubStatLabel:{ color:'#8d9097', fontSize:9, fontWeight:'900', letterSpacing:.8, marginTop:3 },
+  pubCard:{ marginTop:18 },
+  pubViews:{ color:'#c9cbd0', fontSize:12, fontWeight:'700', marginTop:14 },
+  pubActions:{ flexDirection:'row', gap:10, alignSelf:'stretch', marginTop:16 },
+  pubAction:{ flexDirection:'row', alignItems:'center', justifyContent:'center', gap:7, borderRadius:14, paddingVertical:12, paddingHorizontal:14 },
+  pubActionFlex:{ flex:1 },
+  pubActionSecondary:{ backgroundColor:'#26272c' },
+  pubActionText:{ color:'#fff', fontSize:14, fontWeight:'900' },
+  quickRow:{ flexDirection:'row', gap:10, marginBottom:spacing(2.5) },
+  quickTile:{ flex:1, backgroundColor:'rgba(17,21,27,0.94)', borderRadius:18, borderWidth:1, borderColor:'#2a2d33', paddingVertical:14, paddingHorizontal:8, alignItems:'center', gap:4 },
+  quickTilePlus:{ borderColor:'rgba(244,201,93,0.45)', backgroundColor:'rgba(67,49,11,0.6)' },
+  quickLabel:{ color:'#fff', fontSize:13, fontWeight:'900', marginTop:2 },
+  quickValue:{ color:'#9a9da4', fontSize:11, fontWeight:'700' },
+  moreLabel:{ color:'#8d9097', fontSize:11, fontWeight:'900', letterSpacing:1.2, marginBottom:spacing(1), marginLeft:4 },
   collabCard:{ backgroundColor:'rgba(17,21,27,0.94)', borderRadius:radii.large, padding:spacing(2), borderWidth:1, borderColor:'rgba(255,90,0,0.24)', marginBottom:spacing(2) },
   collabTitle:{ color:colors.white, ...typography.heading, marginBottom:spacing(0.75) },
   collabIntro:{ color:'#bdbdbd', fontSize:13, lineHeight:20, marginBottom:14, fontWeight:'700' },
