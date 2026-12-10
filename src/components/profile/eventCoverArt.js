@@ -1328,4 +1328,55 @@ const diaLibro = {
   },
 };
 
-export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, diaDeporte, villalar, diaLibro, founders };
+// --- Día de la Madre (S17) ----------------------------------------------------
+// Rosa, como la carta: pétalos sueltos, una fila de tulipanes en el suelo y, a
+// la derecha, la madre y su hijo, que le regala un tulipán (la escena de la
+// punta de la carta, en grande).
+const MADRE_SCENE = { x: 262, y: 100, scale: 2.9 }; // la escena de la carta está en (100, 260)
+const MADRE_PETALS = [[150, 118, 4, 30], [196, 36, 3.2, -20], [140, 24, 2.8, 50], [40, 128, 3.4, 10], [92, 140, 2.8, -40], [208, 70, 2.6, 70]];
+// Tulipanes al pie: [x, alto, color]
+const MADRE_TULIPS = [[208, 12, '#ffffff'], [220, 8, '#ffc2de'], [316, 11, '#ffffff']];
+const tulipAt = (x, g, h, color) => (
+  <G key={x}>
+    <Path d={`M${x} ${g} L${x} ${g - h}`} stroke="#4fae3c" strokeWidth={1} />
+    <Path d={`M${x} ${g - h * 0.4} C ${x + 3} ${g - h * 0.5} ${x + 4} ${g - h * 0.8} ${x + 3.4} ${g - h} C ${x + 1.8} ${g - h * 0.8} ${x + 0.6} ${g - h * 0.6} ${x} ${g - h * 0.4} Z`} fill="#4fae3c" />
+    <Path d={`M${x - 3} ${g - h - 0.5} C ${x - 3.4} ${g - h - 6} ${x - 2} ${g - h - 6.6} ${x - 1.7} ${g - h - 6.8} L ${x} ${g - h - 4} L ${x + 1.7} ${g - h - 6.8} C ${x + 2} ${g - h - 6.6} ${x + 3.4} ${g - h - 6} ${x + 3} ${g - h - 0.5} C ${x + 1.6} ${g - h + 1} ${x - 1.6} ${g - h + 1} ${x - 3} ${g - h - 0.5} Z`} fill={color} stroke="#c2185b" strokeWidth={0.4} />
+  </G>
+);
+
+const diaMadre = {
+  defs: (id) => [
+    <RadialGradient key="sky" id={`${id}-sky`} cx="80%" cy="55%" r="90%">
+      <Stop offset="0" stopColor="#e05a9a" />
+      <Stop offset="0.45" stopColor="#5e1739" />
+      <Stop offset="1" stopColor="#1c0611" />
+    </RadialGradient>,
+    <LinearGradient key="rose" id={`${id}-rose`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#ffffff" />
+      <Stop offset="0.6" stopColor="#ffe0ef" />
+      <Stop offset="1" stopColor="#ffb3d6" />
+    </LinearGradient>,
+    ...WEEKLY_ART.diaMadre.defs(id),
+  ],
+  draw: (id) => {
+    const p = MADRE_SCENE;
+    const ground = p.y + 12 * p.scale;
+    return (
+      <G>
+        <Rect width={320} height={180} fill={`url(#${id}-sky)`} />
+        {MADRE_PETALS.map(([x, y, k, rot]) => <Path key={`${x}-${y}`} d={petalAt(x, y, k, rot)} fill={x % 2 ? '#ffc2de' : '#ffffff'} opacity={0.5} />)}
+        <Path d={`M150 ${ground + 1} Q 240 ${ground - 5} 330 ${ground + 1} L330 190 L150 190 Z`} fill="#3a0d22" opacity={0.85} />
+        {MADRE_TULIPS.map(([x, h, c]) => tulipAt(x, ground - 1, h, c))}
+        <G transform={`translate(${p.x - 100 * p.scale} ${p.y - 260 * p.scale}) scale(${p.scale})`}>
+          {WEEKLY_ART.diaMadre.over(id)}
+        </G>
+        {/* Nombre */}
+        <SvgText x={20} y={40} fontSize={9} fontWeight="800" fill="#fff" letterSpacing={3.5}>SEMANA 17 · 2027</SvgText>
+        <SvgText x={16} y={73} fontFamily={GALA_FONT} fontWeight="700" fontSize={26} letterSpacing={0.5} fill={`url(#${id}-rose)`}>Día de la Madre</SvgText>
+        <SvgText x={20} y={94} fontSize={7.5} fontWeight="800" fill="#ffb3d6" letterSpacing={2.5}>♥ CARTA DE EVENTO</SvgText>
+      </G>
+    );
+  },
+};
+
+export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, diaDeporte, villalar, diaLibro, diaMadre, founders };
