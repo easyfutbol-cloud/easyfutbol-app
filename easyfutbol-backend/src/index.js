@@ -57,6 +57,8 @@ import leagueLink from './routes/leagueLink.js';
 import { startFriendLeagueScheduler } from './services/friendLeagueService.js';
 import adminOrganizers from './routes/adminOrganizers.js';
 import weeklyAwards from './routes/weeklyAwards.js';
+import weeklyCards from './routes/weeklyCards.js';
+import { startWeeklyCardsScheduler } from './services/weeklyCardService.js';
 import adminWeeklyAwards from './routes/adminWeeklyAwards.js';
 import surveys from './routes/surveys.js';
 import adminSurveys from './routes/adminSurveys.js';
@@ -181,6 +183,7 @@ app.use('/api/admin/fields', adminFields);
 app.use('/api/admin/organizers', adminOrganizers);
 app.use('/api/admin/weekly-awards', adminWeeklyAwards);
 app.use('/api/weekly-awards', weeklyAwards);
+app.use('/api/weekly-cards', weeklyCards);
 app.use('/api/admin/matches', adminMatches);
 app.use('/api/admin/matches/:matchId/events', adminMatchEvents);
 app.use('/api/admin/weekly-lineup', adminWeeklyLineup);
@@ -236,6 +239,7 @@ process.on('uncaughtException', (error) => {
       startRetentionScheduler();
       startFriendJoinedScheduler();
       startFriendLeagueScheduler();
+      startWeeklyCardsScheduler();
     });
   } catch (e) {
     console.error('❌ DB no responde:', e.message);

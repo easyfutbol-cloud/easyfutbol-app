@@ -1,0 +1,347 @@
+// Cartas semanales: reparto automático, álbum y diseño puesto.
+// Las reglas puras están en weeklyCardRules.js.
+import { pool } from '../config/db.js';
+import { createSocialNotification } from './socialService.js';
+import { markSchedulerFailure, markSchedulerSuccess, registerScheduler } from './operationalHealthService.js';
+import { computePlayerCard } from './playerCardService.js';
+import { getSeasonStatsForUsers } from './profileShareService.js';
+import { concededInMatch, getDefenseIndex } from './defenseService.js';
+import { weekKey, shiftWeek } from './engagementRules.js';
+import { madridWallTimeToUtc, partsInMadrid, toMysqlUtc } from '../utils/madridDateTime.js';
+import {
+  CARD_TITLES, CHALLENGES, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, cardForWeek, evaluateWeek,
+  isKnownCardKey, positionForWeek, sedeForWeek, sedeOf,
+} from './weeklyCardRules.js';
+
+const SCHEDULER = 'weekly-cards-scheduler';
+const RUN_EVERY_MS = 30 * 60 * 1000;
+/** Sábado desde las 10:00 (Madrid): aviso a quien le falta 1 partido. */
+const REMIND_WEEKDAY = 6;
+const REMIND_HOUR = 10;
+
+const utcRange = (weekStart) => [
+  toMysqlUtc(madridWallTimeToUtc(weekStart, '00:00')),
+  toMysqlUtc(madridWallTimeToUtc(addDays(weekStart, 7), '00:00')),
+];
+
+const PLAYED = `COALESCE(m.status, '') <> 'cancelled' AND m.starts_at < ?`;
+const LOCATION = `COALESCE(m.location_id, CASE WHEN LOWER(m.city) IN ('avilés','aviles','oviedo','gijón','gijon','asturias') THEN 2 ELSE 1 END)`;
+
+/** Partidos jugados esa semana (con estadísticas), por jugador. */
+async function loadWeekMatches(db, weekStart, userIds = null, now = new Date()) {
+  const [from, to] = utcRange(weekStart);
+  const params = [from, to, toMysqlUtc(now)];
+  let only = '';
+  if (userIds) {
+    if (!userIds.length) return new Map();
+    only = 'AND mps.user_id IN (?)';
+    params.push(userIds);
+  }
+  const [rows] = await db.query(
+    `SELECT mps.user_id, mps.match_id, m.starts_at, ${LOCATION} AS location_id,
+            mps.goals, mps.assists, mps.saves, mps.result
+     FROM match_player_stats mps JOIN matches m ON m.id = mps.match_id
+     WHERE m.starts_at >= ? AND m.starts_at < ? AND ${PLAYED} ${only}`,
+    params
+  );
+  const defense = rows.length ? await getDefenseIndex(db) : null;
+  const byUser = new Map();
+  for (const row of rows) {
+    const userId = Number(row.user_id);
+    const list = byUser.get(userId) || [];
+    list.push({ ...row, conceded: concededInMatch(defense, userId, row.match_id) });
+    byUser.set(userId, list);
+  }
+  return byUser;
+}
+
+async function loadUsers(db, userIds) {
+  if (!userIds.length) return new Map();
+  const [rows] = await db.query(
+    `SELECT id, primary_position, card_position_prev,
+            DATE_FORMAT(card_position_week, '%Y-%m-%d') AS card_position_week
+     FROM users WHERE id IN (?)`,
+    [userIds]
+  );
+  return new Map(rows.map((row) => [Number(row.id), row]));
+}
+
+const weekPosition = (user, weekStart) => positionForWeek({
+  position: user?.primary_position || null,
+  previous: user?.card_position_prev || null,
+  changedWeek: user?.card_position_week || null,
+}, weekStart);
+
+async function notifyEarned(db, userId, key, weekStart) {
+  const title = CARD_TITLES[key] || 'de esta semana';
+  const welcome = weekStart === WELCOME_WEEK;
+  await createSocialNotification(db, {
+    userId,
+    type: 'weekly_card',
+    entityType: 'user',
+    entityId: userId,
+    title: welcome ? '🃏 Tu primera carta: Fin de año 2026' : `🃏 ¡Carta conseguida: ${title}!`,
+    body: welcome
+      ? 'Gracias por jugar este año. Empieza tu álbum de cartas 2027.'
+      : `Ya tienes la carta «${title}» en tu álbum. Puedes ponértela en tu perfil.`,
+    data: { screen: 'WeeklyCardsAlbum', card_key: key },
+    dedupeKey: `weekly-card:${userId}:${weekStart}`,
+  });
+}
+
+/**
+ * Da la carta de una semana a quien ya la ha ganado y aún no la tiene.
+ * Devuelve cuántas se han dado.
+ */
+export async function grantWeek(weekStart, { db = pool, notify = true, now = new Date() } = {}) {
+  if (!cardForWeek(weekStart)) return 0;
+  const byUser = await loadWeekMatches(db, weekStart, null, now);
+  let candidates = [...byUser.keys()];
+  let playedIn2026 = new Set();
+  if (weekStart === WELCOME_WEEK) {
+    const [, to] = utcRange(weekStart);
+    const [rows] = await db.query(
+      `SELECT DISTINCT mps.user_id FROM match_player_stats mps JOIN matches m ON m.id = mps.match_id
+       WHERE m.starts_at >= ? AND m.starts_at < ? AND ${PLAYED}`,
+      [WELCOME_PLAYED_FROM, to, toMysqlUtc(now)]
+    );
+    playedIn2026 = new Set(rows.map((row) => Number(row.user_id)));
+    candidates = [...new Set([...candidates, ...playedIn2026])];
+  }
+  if (!candidates.length) return 0;
+
+  const [owned] = await db.query(
+    'SELECT user_id FROM user_weekly_cards WHERE week_start = ? AND user_id IN (?)',
+    [weekStart, candidates]
+  );
+  const have = new Set(owned.map((row) => Number(row.user_id)));
+  const pending = candidates.filter((id) => !have.has(id));
+  if (!pending.length) return 0;
+
+  const users = await loadUsers(db, pending);
+  const winners = [];
+  for (const userId of pending) {
+    const matches = byUser.get(userId) || [];
+    const sede = matches.length ? sedeForWeek(matches) : null;
+    const card = cardForWeek(weekStart, sede || 'valladolid');
+    const result = evaluateWeek({
+      card, matches, position: weekPosition(users.get(userId), weekStart), playedIn2026: playedIn2026.has(userId),
+    });
+    if (result.earned) winners.push({ userId, card, sede, via: result.via });
+  }
+  if (!winners.length) return 0;
+
+  const stats = await getSeasonStatsForUsers(db, winners.map((w) => w.userId));
+  let granted = 0;
+  for (const { userId, card, sede, via } of winners) {
+    const season = stats.get(userId);
+    if (!season) continue;
+    const snapshot = computePlayerCard(season, users.get(userId)?.primary_position || null);
+    const [insert] = await db.query(
+      `INSERT IGNORE INTO user_weekly_cards (user_id, week_start, card_key, sede, via, card_json)
+       VALUES (?, ?, ?, ?, ?, CAST(? AS JSON))`,
+      [userId, weekStart, card.key, sede, via, JSON.stringify(snapshot)]
+    );
+    if (!insert.affectedRows) continue;
+    granted += 1;
+    if (notify) {
+      await notifyEarned(db, userId, card.key, weekStart)
+        .catch((error) => console.error('[weekly card notify]', error?.message || error));
+    }
+  }
+  return granted;
+}
+
+/** Sábado: aviso a quien ha jugado 1 partido en una semana normal y aún no tiene la carta. */
+export async function remindWeek(weekStart, { db = pool, now = new Date() } = {}) {
+  const card = cardForWeek(weekStart);
+  if (!card || card.legendary) return 0;
+  const byUser = await loadWeekMatches(db, weekStart, null, now);
+  const oneMatch = [...byUser.entries()].filter(([, list]) => list.length === 1).map(([id]) => id);
+  if (!oneMatch.length) return 0;
+  const [owned] = await db.query(
+    'SELECT user_id FROM user_weekly_cards WHERE week_start = ? AND user_id IN (?)',
+    [weekStart, oneMatch]
+  );
+  const have = new Set(owned.map((row) => Number(row.user_id)));
+  let sent = 0;
+  for (const userId of oneMatch.filter((id) => !have.has(id))) {
+    const key = cardForWeek(weekStart, sedeForWeek(byUser.get(userId))).key;
+    const ok = await createSocialNotification(db, {
+      userId,
+      type: 'weekly_card',
+      entityType: 'user',
+      entityId: userId,
+      title: `🃏 Te queda 1 partido para «${CARD_TITLES[key] || 'la carta de la semana'}»`,
+      body: 'Juega otro partido antes del domingo y consigue la carta de esta semana para tu álbum.',
+      data: { screen: 'WeeklyCardsAlbum' },
+      dedupeKey: `weekly-card-remind:${userId}:${weekStart}`,
+    }).catch((error) => { console.error('[weekly card remind]', error?.message || error); return false; });
+    if (ok) sent += 1;
+  }
+  return sent;
+}
+
+/** Una pasada: semana actual y anterior (por si el acta llegó tarde) y el aviso del sábado. */
+export async function runWeeklyCards(now = new Date(), { db = pool } = {}) {
+  const current = weekKey(now);
+  const granted = (await grantWeek(shiftWeek(current, -1), { db, now })) + (await grantWeek(current, { db, now }));
+  let reminded = 0;
+  const parts = partsInMadrid(now);
+  const weekday = new Date(`${parts.year}-${parts.month}-${parts.day}T12:00:00Z`).getUTCDay();
+  if (weekday === REMIND_WEEKDAY && Number(parts.hour) >= REMIND_HOUR) reminded = await remindWeek(current, { db, now });
+  return { granted, reminded };
+}
+
+let started = false;
+let running = false;
+export function startWeeklyCardsScheduler() {
+  if (started) return;
+  started = true;
+  registerScheduler(SCHEDULER, { maxAgeSeconds: 70 * 60 });
+  const run = async () => {
+    if (running) return;
+    running = true;
+    try {
+      const { granted, reminded } = await runWeeklyCards();
+      if (granted || reminded) console.log(`[weeklyCards] cartas ${granted}, avisos ${reminded}`);
+      markSchedulerSuccess(SCHEDULER);
+    } catch (error) {
+      markSchedulerFailure(SCHEDULER, error);
+      console.error('[weeklyCardsScheduler]', error?.message || error);
+    } finally {
+      running = false;
+    }
+  };
+  run();
+  const timer = setInterval(run, RUN_EVERY_MS);
+  timer.unref?.();
+}
+
+// --- Álbum ---
+
+function presentCard(row) {
+  const card = typeof row.card_json === 'string' ? JSON.parse(row.card_json) : row.card_json;
+  return {
+    key: row.card_key,
+    week_start: row.week_start,
+    sede: row.sede,
+    via: row.via,
+    earned_at: row.earned_at,
+    card,
+  };
+}
+
+async function listCards(db, userId) {
+  const [rows] = await db.query(
+    `SELECT card_key, DATE_FORMAT(week_start, '%Y-%m-%d') AS week_start, sede, via, card_json, earned_at
+     FROM user_weekly_cards WHERE user_id = ? ORDER BY week_start`,
+    [userId]
+  );
+  return rows.map(presentCard);
+}
+
+/** Sede habitual del jugador (la de su último partido), para pintar huecos por sede. */
+async function usualSede(db, userId, now = new Date()) {
+  const [[row]] = await db.query(
+    `SELECT ${LOCATION} AS location_id FROM match_player_stats mps JOIN matches m ON m.id = mps.match_id
+     WHERE mps.user_id = ? AND ${PLAYED} ORDER BY m.starts_at DESC LIMIT 1`,
+    [userId, toMysqlUtc(now)]
+  );
+  return row ? sedeOf(row.location_id) : 'valladolid';
+}
+
+/** Mi álbum: cartas, diseño puesto y cómo voy esta semana. */
+export async function getMyAlbum(userId, { db = pool, now = new Date() } = {}) {
+  const weekStart = weekKey(now);
+  const [[user]] = await db.query(
+    `SELECT id, primary_position, card_position_prev, equipped_card_key,
+            DATE_FORMAT(card_position_week, '%Y-%m-%d') AS card_position_week
+     FROM users WHERE id = ?`,
+    [userId]
+  );
+  if (!user) return null;
+  const cards = await listCards(db, userId);
+  const sede = await usualSede(db, userId, now);
+  const matches = (await loadWeekMatches(db, weekStart, [userId], now)).get(Number(userId)) || [];
+  const weekSede = matches.length ? sedeForWeek(matches) : sede;
+  const card = cardForWeek(weekStart, weekSede);
+  const position = weekPosition(user, weekStart);
+  const own = cards.find((c) => c.week_start === weekStart) || null;
+  const progress = card ? evaluateWeek({ card, matches, position }) : null;
+  return {
+    sede,
+    equipped_card_key: user.equipped_card_key || null,
+    position: user.primary_position || null,
+    // Si cambió de posición esta semana, la nueva cuenta desde el lunes siguiente.
+    position_counts_from: position !== (user.primary_position || null) ? shiftWeek(weekStart, 1) : null,
+    challenges: Object.fromEntries(Object.entries(CHALLENGES).map(([pos, c]) => [pos, c.text])),
+    current: card ? {
+      week_start: weekStart,
+      ends_on: addDays(weekStart, 6),
+      key: card.key,
+      title: CARD_TITLES[card.key] || null,
+      legendary: card.legendary,
+      welcome: card.welcome,
+      earned: Boolean(own),
+      via: own?.via || null,
+      matches_played: progress.matches_played,
+      matches_needed: progress.matches_needed,
+      challenge: position ? { position, text: CHALLENGES[position].text, met: progress.challenge_met } : null,
+    } : null,
+    cards,
+  };
+}
+
+async function hiddenIdsFor(db, userId) {
+  const [rows] = await db.query(
+    'SELECT IF(blocker_id = ?, blocked_id, blocker_id) AS other_id FROM user_blocks WHERE blocker_id = ? OR blocked_id = ?',
+    [userId, userId, userId]
+  );
+  return new Set(rows.map((row) => Number(row.other_id)));
+}
+
+/** Álbum de otro jugador (solo lectura). null si hay bloqueo entre los dos. */
+export async function getPlayerAlbum(viewerId, userId, { db = pool } = {}) {
+  if ((await hiddenIdsFor(db, viewerId)).has(Number(userId))) return null;
+  const [[user]] = await db.query('SELECT id, equipped_card_key FROM users WHERE id = ?', [userId]);
+  if (!user) return null;
+  return { sede: await usualSede(db, userId), equipped_card_key: user.equipped_card_key || null, cards: await listCards(db, userId) };
+}
+
+export class WeeklyCardError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+
+/** Ponerse una carta ganada (o null para volver a la clásica). */
+export async function equipCard(userId, key, { db = pool } = {}) {
+  if (key !== null) {
+    if (!isKnownCardKey(key)) throw new WeeklyCardError(400, 'Carta no válida');
+    const [[own]] = await db.query('SELECT id FROM user_weekly_cards WHERE user_id = ? AND card_key = ?', [userId, key]);
+    if (!own) throw new WeeklyCardError(403, 'Solo puedes ponerte cartas que hayas conseguido');
+  }
+  await db.query('UPDATE users SET equipped_card_key = ? WHERE id = ?', [key, userId]);
+  return key;
+}
+
+/**
+ * Al cambiar la posición principal: guarda la que tenía al empezar la semana
+ * para que el reto nuevo cuente desde el lunes siguiente.
+ */
+export async function recordPositionChange(db, userId, nextPosition, now = new Date()) {
+  const [[user]] = await db.query(
+    `SELECT primary_position, card_position_prev, DATE_FORMAT(card_position_week, '%Y-%m-%d') AS card_position_week
+     FROM users WHERE id = ?`,
+    [userId]
+  );
+  if (!user || (user.primary_position || null) === (nextPosition || null)) return;
+  const weekStart = weekKey(now);
+  if (user.card_position_week !== weekStart) {
+    // Primer cambio de la semana: la de antes es la que cuenta hasta el domingo.
+    await db.query('UPDATE users SET card_position_prev = ?, card_position_week = ? WHERE id = ?',
+      [user.primary_position || null, weekStart, userId]);
+  } else if (!user.card_position_prev && user.primary_position) {
+    // Eligió por primera vez esta semana y ahora cambia: se queda la primera.
+    await db.query('UPDATE users SET card_position_prev = ? WHERE id = ?', [user.primary_position, userId]);
+  }
+}

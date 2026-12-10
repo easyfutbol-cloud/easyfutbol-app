@@ -10,6 +10,7 @@ import { activePlusSql, getUserEntitlements } from '../services/subscriptionServ
 import { getPlayerReputation } from '../services/playerReputationService.js';
 import { getBestTeammates } from '../services/socialStatsService.js';
 import { validatePublicName } from '../services/publicNameModerationService.js';
+import { recordPositionChange } from '../services/weeklyCardService.js';
 
 const router = Router();
 const expo = new Expo();
@@ -388,6 +389,8 @@ router.patch('/me/sport-profile', requireAuth, async (req,res) => {
     if(secondary&&!sportPositions.has(secondary))return res.status(400).json({ok:false,msg:'Posición secundaria no válida'});
     if(foot&&!dominantFeet.has(foot))return res.status(400).json({ok:false,msg:'Pierna dominante no válida'});
     if(primary&&secondary&&primary===secondary)return res.status(400).json({ok:false,msg:'Elige dos posiciones diferentes'});
+    // El reto de la carta semanal sigue con la posición de antes hasta el lunes.
+    await recordPositionChange(pool,req.user.id,primary);
     await pool.query('UPDATE users SET primary_position=?,secondary_position=?,dominant_foot=? WHERE id=?',[primary,secondary,foot,req.user.id]);
     res.json({ok:true,msg:'Perfil deportivo actualizado'});
   } catch(error) { console.error('[SPORT PROFILE PATCH]',error); res.status(500).json({ok:false,msg:'No se pudo actualizar tu perfil deportivo'}); }

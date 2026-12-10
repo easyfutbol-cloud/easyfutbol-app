@@ -71,7 +71,7 @@ router.get('/:userId', async (req, res) => {
 
     const [[user]] = await pool.query(
       `SELECT u.id, u.name, u.avatar_url, u.banner_url, u.preferred_location, u.primary_position, u.secondary_position, u.dominant_foot,
-              u.equipped_frame, u.equipped_title, u.public_slug, u.nickname, u.shirt_number, u.bio, u.favorite_team, u.profile_accent,
+              u.equipped_frame, u.equipped_title, u.equipped_card_key, u.public_slug, u.nickname, u.shirt_number, u.bio, u.favorite_team, u.profile_accent,
               ${activePlusSql('u.id')} AS is_plus
        FROM users u WHERE u.id=?`,
       [targetId]

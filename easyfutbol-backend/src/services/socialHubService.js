@@ -115,7 +115,7 @@ export async function getSocialTops(db, userId, { period = 'month', scope = 'sed
 export async function getFriendsOverview(db, userId) {
   const [friends] = await db.query(
     `SELECT u.id, u.name, u.nickname, u.avatar_url, u.profile_accent, u.shirt_number, u.primary_position,
-            u.equipped_frame, u.equipped_title, u.preferred_location, ${activePlusSql('u.id')} AS is_plus,
+            u.equipped_frame, u.equipped_title, u.equipped_card_key, u.preferred_location, ${activePlusSql('u.id')} AS is_plus,
             f.created_at AS friends_since, usp.profile_sections, COALESCE(usp.show_upcoming_to_friends,1) AS show_upcoming
      FROM friendships f
      JOIN users u ON u.id = IF(f.requester_id=?, f.addressee_id, f.requester_id)
@@ -184,6 +184,7 @@ export async function getFriendsOverview(db, userId) {
       cosmetics: equippedCosmetics(friend.equipped_frame, friend.equipped_title),
       friends_since: friend.friends_since,
       card: card && !card.provisional ? { overall: card.overall, tier: card.tier } : null,
+      equipped_card_key: card && !card.provisional ? friend.equipped_card_key || null : null,
       matches_together: Number(t?.matches_together || 0),
       last_together: t?.last_together || null,
       next_match: upcoming ? { id: upcoming.id, title: upcoming.title, starts_at: upcoming.starts_at } : null,
