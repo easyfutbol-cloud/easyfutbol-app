@@ -9,7 +9,11 @@ jest.mock('@react-navigation/native', () => {
   };
 });
 jest.mock('../src/components/profile/EquippedPlayerCard', () => (props) => require('react').createElement('EquippedPlayerCard', props));
-jest.mock('../src/components/profile/ProfileCover', () => (props) => require('react').createElement('ProfileCover', props));
+jest.mock('../src/components/profile/ProfileCover', () => {
+  const React = require('react');
+  const ProfileCover = (props) => React.createElement('ProfileCover', props);
+  return { __esModule: true, default: ProfileCover, CoverArt: (props) => React.createElement('CoverArt', props), DEFAULT_COVER: 'CESPED', hasCoverArt: () => true };
+});
 jest.mock('../src/components/social/FriendSearchCard', () => () => null);
 
 const React = require('react');
@@ -36,6 +40,7 @@ beforeEach(async () => {
   });
   api.get.mockImplementation((url) => {
     if (url === `/player-profile/${USER.id}`) return Promise.resolve({ data: PUBLIC });
+    if (url === '/player-profile/me/covers') return Promise.resolve({ data: { covers: [{ code: 'CESPED', name: 'Césped', free: true, unlocked: true }], event_covers: { owned: 0, total: 20 } } });
     return Promise.reject(new Error('Sin red en tests'));
   });
 });
@@ -69,6 +74,11 @@ it('enseña la cabecera del perfil público con la carta y los botones arriba', 
   expect(navigation.navigate).toHaveBeenCalledWith('Plus');
   renderer.act(() => press('Cómo me ven'));
   expect(navigation.navigate).toHaveBeenCalledWith('PlayerSocialProfile', { userId: 42 });
+  renderer.act(() => press('Cambiar carta'));
+  expect(navigation.navigate).toHaveBeenCalledWith('WeeklyCardsAlbum');
+  await renderer.act(async () => { press('Cambiar portada'); });
+  expect(api.get).toHaveBeenCalledWith('/player-profile/me/covers');
+  expect(texts(tree)).toContain('Elige tu portada');
   renderer.act(() => press('Colaboraciones'));
   expect(texts(tree)).toContain('Colaboraciones activas');
   renderer.act(() => tree.unmount());

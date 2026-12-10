@@ -17,6 +17,7 @@ import FriendSearchCard from '../components/social/FriendSearchCard';
 import ProfileCover from '../components/profile/ProfileCover';
 import EquippedPlayerCard from '../components/profile/EquippedPlayerCard';
 import { accentFor } from '../utils/profileTheme';
+import CoverPicker from '../components/profile/CoverPicker';
 import { Ionicons } from '@expo/vector-icons';
 
 const HERMINIA_LOGO = require('../../assets/La herminia.png');
@@ -53,6 +54,10 @@ export default function ProfileScreen({ navigation }) {
   const [profileViews, setProfileViews] = useState(null);
   // Lo mismo que ven los demás en tu perfil público: portada, apodo, dorsal y carta.
   const [publicProfile, setPublicProfile] = useState(null);
+  // Selector de portada que se abre desde la cabecera
+  const [coverPickerVisible, setCoverPickerVisible] = useState(false);
+  const [covers, setCovers] = useState(null);
+  const [eventCovers, setEventCovers] = useState(null);
 
   const BASE = (api?.defaults?.baseURL || '').replace(/\/+$/, '');
   // BASE suele ser https://.../api. Para assets (/uploads/...) necesitamos el origen sin /api
@@ -235,6 +240,45 @@ export default function ProfileScreen({ navigation }) {
       const response = await api.get(`/player-profile/${id}`);
       setPublicProfile(response.data || null);
     } catch (error) { console.log('Error cargando perfil público:', error?.message || error); }
+  };
+
+  const openCoverPicker = async () => {
+    setCoverPickerVisible(true);
+    try {
+      const response = await api.get('/player-profile/me/covers');
+      setCovers(Array.isArray(response.data?.covers) ? response.data.covers : []);
+      setEventCovers(response.data?.event_covers || null);
+    } catch (error) {
+      setCoverPickerVisible(false);
+      Alert.alert('Portada', error?.response?.data?.msg || 'No se pudieron cargar las portadas');
+    }
+  };
+
+  const setProfileUserField = (field, value) => setPublicProfile((p) => (p ? { ...p, user: { ...p.user, [field]: value } } : p));
+
+  const selectCover = async (code) => {
+    const previous = publicProfile?.user?.cover_code || null;
+    setProfileUserField('cover_code', code);
+    try {
+      await api.put('/player-profile/me/cover', { code });
+    } catch (error) {
+      setProfileUserField('cover_code', previous);
+      Alert.alert('Portada', error?.response?.data?.msg || 'No se pudo cambiar la portada');
+      return;
+    }
+    setCoverPickerVisible(false);
+    // Portada de una carta del álbum: ofrece ponerse también la carta, a juego.
+    const cover = (covers || []).find((c) => c.code === code);
+    if (previous === code || !cover?.card_key || cover.card_key === publicProfile?.user?.equipped_card_key) return;
+    Alert.alert('¿Carta a juego?', `Esta portada es la de tu carta ${cover.name}. ¿Quieres ponerte también la carta para que vayan a juego?`, [
+      { text: 'Ahora no', style: 'cancel' },
+      {
+        text: 'Sí, ponérmela',
+        onPress: () => api.put('/weekly-cards/me/equipped', { card_key: cover.card_key })
+          .then((res) => setProfileUserField('equipped_card_key', res.data?.equipped_card_key ?? cover.card_key))
+          .catch((error) => Alert.alert('Carta', error?.response?.data?.msg || 'No se pudo cambiar tu carta')),
+      },
+    ]);
   };
 
   const loadEngagement = async () => {
@@ -555,6 +599,18 @@ export default function ProfileScreen({ navigation }) {
                   <View style={styles.pubCamera} pointerEvents="none"><Ionicons name={uploading ? 'hourglass-outline' : 'camera'} size={13} color="#fff" /></View>
                 </View>
               )}
+              <View style={styles.customizeRow}>
+                <TouchableOpacity style={styles.customizeBtn} onPress={openCoverPicker} activeOpacity={0.85} accessibilityRole="button">
+                  <Ionicons name="image-outline" size={16} color="#fff" />
+                  <Text style={styles.customizeText}>Cambiar portada</Text>
+                </TouchableOpacity>
+                {publicProfile?.card ? (
+                  <TouchableOpacity style={styles.customizeBtn} onPress={() => navigation.navigate('WeeklyCardsAlbum')} activeOpacity={0.85} accessibilityRole="button">
+                    <Ionicons name="albums-outline" size={16} color="#fff" />
+                    <Text style={styles.customizeText}>Cambiar carta</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
               <View style={styles.profileNameRow}>
                 <Text style={[styles.profileHeroName, hasGoldenName && styles.plusName]} numberOfLines={1}>{user?.name || 'Jugador EasyFutbol'}</Text>
                 {hasSubscription ? <View style={styles.plusBadge}><Text style={styles.plusBadgeText}>PLUS</Text></View> : null}
@@ -814,6 +870,31 @@ export default function ProfileScreen({ navigation }) {
               ))}
             </View>
           </View>
+
+          <Modal visible={coverPickerVisible} transparent animationType="fade" onRequestClose={() => setCoverPickerVisible(false)}>
+            <View style={styles.modalOverlay}>
+              <View style={styles.coverModal}>
+                <View style={styles.modalHeader}>
+                  <View>
+                    <Text style={styles.modalEyebrow}>Tu perfil</Text>
+                    <Text style={styles.modalTitle}>Elige tu portada</Text>
+                  </View>
+                  <TouchableOpacity onPress={() => setCoverPickerVisible(false)} accessibilityRole="button" accessibilityLabel="Cerrar">
+                    <Ionicons name="close" size={24} color="#fff" />
+                  </TouchableOpacity>
+                </View>
+                {covers ? (
+                  <CoverPicker
+                    covers={covers}
+                    eventCovers={eventCovers}
+                    equipped={publicProfile?.user?.cover_code || null}
+                    onSelect={selectCover}
+                    onOpenAlbum={() => { setCoverPickerVisible(false); navigation.navigate('WeeklyCardsAlbum'); }}
+                  />
+                ) : <ActivityIndicator color={ORANGE} style={{ marginVertical: 30 }} />}
+              </View>
+            </View>
+          </Modal>
 
           <Modal
             visible={collaborationsVisible}
@@ -1078,7 +1159,11 @@ const styles = StyleSheet.create({
   pubStatDivider:{ borderLeftWidth:1, borderLeftColor:'#2e3036' },
   pubStatValue:{ color:'#fff', fontSize:24, fontWeight:'900' },
   pubStatLabel:{ color:'#8d9097', fontSize:9, fontWeight:'900', letterSpacing:.8, marginTop:3 },
-  pubIdentityWithCard:{ marginTop:-120 },
+  pubIdentityWithCard:{ marginTop:-56 },
+  customizeRow:{ flexDirection:'row', gap:8, marginTop:14 },
+  customizeBtn:{ flexDirection:'row', alignItems:'center', gap:6, backgroundColor:'#26272c', borderRadius:999, paddingHorizontal:14, paddingVertical:9 },
+  customizeText:{ color:'#fff', fontSize:13, fontWeight:'800' },
+  coverModal:{ width:'100%', maxWidth:520, backgroundColor:'#111', borderRadius:24, padding:20, borderWidth:1, borderColor:'#2a2d33' },
   cardCamera:{ position:'absolute', width:30, height:30, borderRadius:15, backgroundColor:'rgba(0,0,0,0.8)', borderWidth:2, borderColor:'#fff', alignItems:'center', justifyContent:'center' },
   pubViews:{ color:'#c9cbd0', fontSize:12, fontWeight:'700', marginTop:14 },
   pubActions:{ flexDirection:'row', gap:10, alignSelf:'stretch', marginTop:16 },
