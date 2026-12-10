@@ -1,6 +1,5 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Image, Switch, Alert, Modal, FlatList, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -11,6 +10,8 @@ import ScreenHeader from '../components/ScreenHeader';
 import { resolveSocialAvatarUrl } from '../components/social/SocialComponents';
 import CardOutlook from '../components/profile/CardOutlook';
 import EquippedPlayerCard from '../components/profile/EquippedPlayerCard';
+import ProfileCover from '../components/profile/ProfileCover';
+import CoverPicker from '../components/profile/CoverPicker';
 import { DEFAULT_SECTIONS, FOOT_LABELS, POSITION_LABELS, PROFILE_ACCENTS, PROFILE_SECTIONS, SECTION_ORDER, accentFor } from '../utils/profileTheme';
 
 const EMPTY_IDENTITY = { nickname: '', shirt_number: '', bio: '', favorite_team: '', primary_position: null, secondary_position: null, dominant_foot: null };
@@ -37,10 +38,11 @@ export default function MyPublicProfileScreen({ navigation }) {
   const [myId, setMyId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploadingBanner, setUploadingBanner] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
-  const [bannerUrl, setBannerUrl] = useState(null);
+  const [coverCode, setCoverCode] = useState(null);
+  const [covers, setCovers] = useState(null);
+  const [eventCovers, setEventCovers] = useState(null);
   const [allStats, setAllStats] = useState(null);
   const [visibleStats, setVisibleStats] = useState([]);
   const [commentsEnabled, setCommentsEnabled] = useState(true);
@@ -68,7 +70,14 @@ export default function MyPublicProfileScreen({ navigation }) {
 
       const res = await api.get(`/player-profile/${user.id}`);
       const d = res.data;
-      setBannerUrl(d.user?.banner_url || null);
+      setCoverCode(d.user?.cover_code || null);
+      // Sin el catálogo (servidor antiguo) solo se ve la portada, sin selector.
+      api.get('/player-profile/me/covers')
+        .then((r) => {
+          setCovers(Array.isArray(r.data?.covers) ? r.data.covers : null);
+          setEventCovers(r.data?.event_covers || null);
+        })
+        .catch(() => setCovers(null));
       setAllStats(d.all_stats || null);
       setVisibleStats(d.visible_stats || []);
       setCommentsEnabled(Boolean(d.reactions?.enabled ?? true));
@@ -182,41 +191,16 @@ export default function MyPublicProfileScreen({ navigation }) {
     saveSettings(visibleStats, value);
   };
 
-  const pickBanner = async () => {
+  const selectCover = async (code) => {
+    const previous = coverCode;
+    setCoverCode(code);
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [16, 9],
-        quality: 0.85,
-      });
-      if (result.canceled) return;
-
-      setUploadingBanner(true);
-      const headers = await getAuthHeader();
-      const formData = new FormData();
-      formData.append('banner', { uri: result.assets[0].uri, type: 'image/jpeg', name: 'banner.jpg' });
-
-      const res = await uploadForm(`${BASE}/player-profile/me/banner`, { method: 'POST', headers, body: formData });
-      if (!res.ok) throw new Error(`Error ${res.status}`);
-      const json = await res.json();
-      setBannerUrl(json.banner_url);
+      await api.put('/player-profile/me/cover', { code });
     } catch (e) {
-      Alert.alert('Error', e.message || 'No se pudo subir la portada');
-    } finally {
-      setUploadingBanner(false);
+      setCoverCode(previous);
+      Alert.alert('Portada', e?.response?.data?.msg || e.message || 'No se pudo cambiar la portada');
     }
   };
-
-  const removeBanner = () => Alert.alert('Quitar portada', '¿Seguro que quieres quitarla?', [
-    { text: 'Cancelar', style: 'cancel' },
-    { text: 'Quitar', style: 'destructive', onPress: async () => {
-      try {
-        await api.delete('/player-profile/me/banner');
-        setBannerUrl(null);
-      } catch (e) { Alert.alert('Error', e?.response?.data?.msg || e.message || 'No se pudo quitar'); }
-    } },
-  ]);
 
   const openMatchPicker = async (localUri) => {
     setPendingPhotoUri(localUri);
@@ -302,17 +286,21 @@ export default function MyPublicProfileScreen({ navigation }) {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.sectionLabel}>Portada</Text>
-        <TouchableOpacity style={styles.bannerBox} onPress={pickBanner} activeOpacity={0.85}>
-          {uploadingBanner ? <ActivityIndicator color="#ff5a00" /> : bannerUrl ? (
-            <Image source={{ uri: resolveSocialAvatarUrl(bannerUrl) }} style={styles.bannerImage} resizeMode="cover" />
-          ) : (
-            <LinearGradient colors={accentFor(accent).banner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.bannerPlaceholder]}>
-              <Ionicons name="image-outline" size={26} color="#fff" />
-              <Text style={[styles.bannerPlaceholderText, { color: '#fff' }]}>Añadir portada (opcional)</Text>
-            </LinearGradient>
-          )}
-        </TouchableOpacity>
-        {bannerUrl ? <TouchableOpacity onPress={removeBanner}><Text style={styles.removeText}>Quitar portada</Text></TouchableOpacity> : null}
+        <View style={styles.bannerBox}>
+          <ProfileCover code={coverCode} />
+        </View>
+        {covers ? (
+          <>
+            <Text style={[styles.hint, { marginTop: 8 }]}>Elige una portada o gana portadas nuevas jugando.</Text>
+            <CoverPicker
+              covers={covers}
+              eventCovers={eventCovers}
+              onOpenAlbum={() => navigation.navigate('WeeklyCardsAlbum')}
+              equipped={coverCode}
+              onSelect={selectCover}
+            />
+          </>
+        ) : null}
 
         <Text style={styles.sectionLabel}>Color de tu perfil</Text>
         <Text style={styles.hint}>Se usa en la portada, los botones y los títulos de tu perfil.</Text>
@@ -528,10 +516,6 @@ const styles = StyleSheet.create({
   cardInfoLink: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 12, paddingVertical: 4 },
   cardInfoText: { fontSize: 12, fontWeight: '800' },
   bannerBox: { width: '100%', aspectRatio: 16 / 9, borderRadius: 16, overflow: 'hidden', backgroundColor: '#171719', borderWidth: 1, borderColor: '#29292d', alignItems: 'center', justifyContent: 'center' },
-  bannerImage: { width: '100%', height: '100%' },
-  bannerPlaceholder: { alignItems: 'center', gap: 6 },
-  bannerPlaceholderText: { color: '#777', fontSize: 12, fontWeight: '600' },
-  removeText: { color: '#ff6b6b', fontSize: 12, fontWeight: '700', marginTop: 8 },
   statsList: { backgroundColor: '#171719', borderRadius: 18, borderWidth: 1, borderColor: '#29292d', overflow: 'hidden' },
   statRow: { flexDirection: 'row', alignItems: 'center', padding: 14, borderBottomWidth: 1, borderBottomColor: '#232326' },
   statLabel: { color: '#fff', fontSize: 13, fontWeight: '800' },

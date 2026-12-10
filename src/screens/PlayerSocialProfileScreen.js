@@ -1,12 +1,12 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/client';
 import ScreenHeader from '../components/ScreenHeader';
 import { FramedAvatar, PlayerTitleBadge } from '../components/engagement/Cosmetics';
-import { SocialAvatar, resolveSocialAvatarUrl } from '../components/social/SocialComponents';
+import { SocialAvatar } from '../components/social/SocialComponents';
 import ProfileShareModal, { FORM_COLORS, FORM_LETTER } from '../components/profile/ProfileShareCard';
 import PhotoGrid from '../components/profile/PhotoGrid';
 import { connectByFriendQr } from '../utils/friendQr';
@@ -16,6 +16,7 @@ import HallOfFamePlaques from '../components/hallOfFame/HallOfFamePlaques';
 import WeeklyAwardsCard from '../components/weeklyAwards/WeeklyAwardsCard';
 import EvolutionChart from '../components/profile/EvolutionChart';
 import { DEFAULT_SECTIONS, FOOT_LABELS, POSITION_LABELS, accentFor, withAlpha } from '../utils/profileTheme';
+import ProfileCover from '../components/profile/ProfileCover';
 
 const dateLabel = (value) => new Intl.DateTimeFormat('es-ES', {
   weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit',
@@ -113,7 +114,6 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
     }
   };
 
-  const bannerUri = resolveSocialAvatarUrl(data.user.banner_url);
   const visibleStats = (publicData.visible_stats || []).filter((key) => PUBLIC_STAT_LABELS[key]);
   const heroStats = visibleStats.slice(0, 3);
   const extraStats = visibleStats.slice(3);
@@ -291,7 +291,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.hero}>
         <View style={styles.heroBanner}>
-          {bannerUri ? <Image source={{ uri:bannerUri }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <LinearGradient colors={accent.banner} start={{ x:0, y:0 }} end={{ x:1, y:1 }} style={StyleSheet.absoluteFill} />}
+          <ProfileCover code={data.user.cover_code} />
           <LinearGradient colors={['rgba(23,23,25,0)', 'rgba(23,23,25,.65)', '#171719']} locations={[0, 0.6, 1]} style={StyleSheet.absoluteFill} />
           {streak?.current > 0 ? <View style={[styles.streakPill, { backgroundColor: accent.color }]}><Ionicons name="flame" size={14} color="#fff" /><Text style={styles.streakPillText}>{streak.current} {streak.current === 1 ? 'semana' : 'semanas'}</Text></View> : null}
         </View>

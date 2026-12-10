@@ -1,6 +1,6 @@
 import { WEEKLY_CARDS_2027, SPECIAL_CARDS } from '../src/utils/weeklyCardCalendar2027';
 import { albumMonths, currentWeekStart, keyFor, slotState, CARD_BY_KEY } from '../src/utils/weeklyCards';
-import { CARD_TITLES, LEGENDARY_KEYS, WEEKS_BY_SEDE } from '../easyfutbol-backend/src/services/weeklyCardRules';
+import { CARD_TITLES, EVENT_KEYS, LEGENDARY_KEYS, WEEKS_BY_SEDE } from '../easyfutbol-backend/src/services/weeklyCardRules';
 
 describe('cartas semanales: app y servidor usan el mismo calendario', () => {
   const all = [...SPECIAL_CARDS, ...WEEKLY_CARDS_2027];
@@ -8,6 +8,11 @@ describe('cartas semanales: app y servidor usan el mismo calendario', () => {
   it('las legendarias coinciden', () => {
     const app = all.filter((card) => card.level === 'legendary').map((card) => card.key).sort();
     expect(app).toEqual([...LEGENDARY_KEYS].sort());
+  });
+
+  it('las de evento (que traen portada) coinciden', () => {
+    const app = all.filter((card) => card.level === 'event').map((card) => card.key).sort();
+    expect(app).toEqual([...EVENT_KEYS].sort());
   });
 
   it('las semanas por sede coinciden', () => {
