@@ -1,10 +1,9 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, ImageBackground, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/client';
-import ScreenHeader from '../components/ScreenHeader';
 import { FramedAvatar, PlayerTitleBadge } from '../components/engagement/Cosmetics';
 import { SocialAvatar } from '../components/social/SocialComponents';
 import ProfileShareModal, { FORM_COLORS, FORM_LETTER } from '../components/profile/ProfileShareCard';
@@ -17,6 +16,10 @@ import WeeklyAwardsCard from '../components/weeklyAwards/WeeklyAwardsCard';
 import EvolutionChart from '../components/profile/EvolutionChart';
 import { DEFAULT_SECTIONS, FOOT_LABELS, POSITION_LABELS, accentFor, withAlpha } from '../utils/profileTheme';
 import ProfileCover from '../components/profile/ProfileCover';
+
+// Mismo fondo y tamaño de carta que el Perfil privado, para que se vean iguales.
+const FIELD_BG = require('../../assets/matches/match-1.jpg');
+const HERO_CARD_WIDTH = 230;
 
 const dateLabel = (value) => new Intl.DateTimeFormat('es-ES', {
   weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit',
@@ -259,7 +262,10 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
       : !isOwner && reactions.can_react ? <Text style={styles.reactionHint}>Toca un emoji para reaccionar. Puedes dar varios y quitarlos cuando quieras.</Text> : null}
   </View> : null;
   const card = publicData.card;
-  const cardSection = card ? <View style={styles.card}>
+  // Si la carta es pública va arriba, sobre la portada, como en el Perfil privado.
+  // Si el dueño la tiene oculta se queda abajo con el aviso "Solo tú lo ves".
+  const heroCard = card && sections.includes('card') ? card : null;
+  const cardSection = card && !heroCard ? <View style={styles.card}>
     {hiddenBar('card')}
     <SectionTitle color={accent.color} icon="id-card-outline" title="CARTA DE JUGADOR" />
     <View style={styles.cardWrap}>
@@ -285,28 +291,57 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
     <EvolutionChart months={publicData.evolution} accent={accent.color} />
   </View> : null;
   const sectionViews = { card: cardSection, evolution: evolutionSection, form: formSection, stats: statsSection, photos: photosSection, showcase: showcaseSection, reactions: reactionsSection };
-  const orderedSections = isOwner ? [...['card', 'evolution'].filter(hiddenForOwner), ...sections] : sections;
+  const orderedSections = (isOwner ? [...['card', 'evolution'].filter(hiddenForOwner), ...sections] : sections)
+    .filter((key) => !(heroCard && key === 'card'));
+  const openAlbum = () => navigation.navigate('WeeklyCardsAlbum', isOwner ? {} : { userId: data.user.id, name: data.user.name, nickname: publicData.user?.nickname, avatarUrl: data.user.avatar_url });
   return <View style={styles.page}>
-    <ScreenHeader title="Perfil de jugador" onBack={() => navigation.navigate('Social')} />
+    <ImageBackground source={FIELD_BG} style={styles.bg} resizeMode="cover">
+    <LinearGradient colors={['rgba(8,10,14,0.78)', 'rgba(8,10,14,0.98)']} style={StyleSheet.absoluteFill} />
+    <View style={styles.topBar}>
+      <TouchableOpacity onPress={() => (navigation.canGoBack?.() ? navigation.goBack() : navigation.navigate('Social'))} style={styles.backButton} hitSlop={8} accessibilityRole="button" accessibilityLabel="Volver">
+        <Ionicons name="chevron-back" size={24} color="#fff" />
+      </TouchableOpacity>
+      <Text style={styles.topTitle}>Perfil de jugador</Text>
+    </View>
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.hero}>
         <View style={styles.heroBanner}>
           <ProfileCover code={publicData.user?.cover_code} />
           <LinearGradient colors={['rgba(23,23,25,0)', 'rgba(23,23,25,.65)', '#171719']} locations={[0, 0.6, 1]} style={StyleSheet.absoluteFill} />
-          {streak?.current > 0 ? <View style={[styles.streakPill, { backgroundColor: accent.color }]}><Ionicons name="flame" size={14} color="#fff" /><Text style={styles.streakPillText}>{streak.current} {streak.current === 1 ? 'semana' : 'semanas'}</Text></View> : null}
         </View>
 
-        <View style={styles.identity}>
-          <View style={styles.heroAvatar}>
-            <FramedAvatar frame={cosmetics.frame} size={112} ring={5}><SocialAvatar uri={data.user.avatar_url} name={data.user.name} size={112} /></FramedAvatar>
-            {publicData.user?.shirt_number ? <View style={[styles.shirtBadge, { backgroundColor: accent.color }]}><Text style={styles.shirtBadgeText}>{publicData.user.shirt_number}</Text></View> : null}
-          </View>
+        <View style={[styles.identity, heroCard && styles.identityWithCard]}>
+          {heroCard ? (
+            <TouchableOpacity onPress={openAlbum} activeOpacity={0.9} style={{ width: HERO_CARD_WIDTH }} accessibilityRole="button" accessibilityLabel={isOwner ? 'Mi álbum de cartas' : `Ver el álbum de cartas de ${data.user.name}`}>
+              <EquippedPlayerCard equippedKey={publicData.user?.equipped_card_key} card={heroCard} name={data.user.name} nickname={publicData.user?.nickname} avatarUrl={data.user.avatar_url} shirtNumber={publicData.user?.shirt_number} width={HERO_CARD_WIDTH} />
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.heroAvatar}>
+              <FramedAvatar frame={cosmetics.frame} size={112} ring={5}><SocialAvatar uri={data.user.avatar_url} name={data.user.name} size={112} /></FramedAvatar>
+              {publicData.user?.shirt_number ? <View style={[styles.shirtBadge, { backgroundColor: accent.color }]}><Text style={styles.shirtBadgeText}>{publicData.user.shirt_number}</Text></View> : null}
+            </View>
+          )}
+          {heroCard ? (
+            <View style={styles.pillRow}>
+              <TouchableOpacity style={styles.pill} onPress={openAlbum} activeOpacity={0.85} accessibilityRole="button">
+                <Ionicons name="albums-outline" size={15} color="#fff" />
+                <Text style={styles.pillText}>{isOwner ? 'Mi álbum' : 'Su álbum'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.pill} onPress={() => navigation.navigate('CardRatingInfo', { position: heroCard.position, isOwner })} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="¿Cómo se calcula la media?">
+                <Ionicons name="help-circle-outline" size={15} color="#fff" />
+                <Text style={styles.pillText}>¿Cómo se calcula?</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
           <View style={styles.nameRow}>
             <Text style={[styles.name, publicData.user?.is_plus && styles.plusName]} numberOfLines={1}>{data.user.name}</Text>
             {publicData.user?.is_plus ? <View style={styles.plusBadge}><Text style={styles.plusBadgeText}>PLUS</Text></View> : null}
           </View>
           {publicData.user?.nickname ? <Text style={[styles.nickname, { color: accent.color }]}>«{publicData.user.nickname}»</Text> : null}
           <PlayerTitleBadge title={cosmetics.title} />
+          {streak?.current > 0 ? <View style={[styles.streakPill, { backgroundColor: accent.color }]}><Ionicons name="flame" size={14} color="#fff" /><Text style={styles.streakPillText}>{streak.current} {streak.current === 1 ? 'semana' : 'semanas'}</Text></View> : null}
+          {heroCard && isOwner && publicData.card_outlook ? <View style={styles.outlookWrap}><CardOutlook outlook={publicData.card_outlook} /></View> : null}
+          {heroCard && heroCard.provisional ? <Text style={styles.cardHint}>{`${isOwner ? 'Juega' : 'Le faltan'} ${3 - heroCard.matches_played} ${3 - heroCard.matches_played === 1 ? 'partido' : 'partidos'} más para ${isOwner ? 'desbloquear tu' : 'tener su'} media`}</Text> : null}
           {publicData.user?.bio ? <Text style={styles.bio}>{publicData.user.bio}</Text> : null}
           {chips.length ? <View style={styles.chips}>{chips.map((chip) => <View key={chip} style={styles.chip}><Text style={styles.chipText}>{chip}</Text></View>)}</View> : null}
 
@@ -409,6 +444,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
 
       {!publicData.is_owner && <View style={styles.safety}><TouchableOpacity style={styles.safetyButton} onPress={reportUser}><Ionicons name="flag-outline" color="#aaa" size={17}/><Text style={styles.safetyText}>Denunciar</Text></TouchableOpacity><TouchableOpacity style={styles.safetyButton} onPress={blockUser}><Ionicons name="ban-outline" color="#d66b6b" size={17}/><Text style={[styles.safetyText,{color:'#d66b6b'}]}>Bloquear</Text></TouchableOpacity></View>}
     </ScrollView>
+    </ImageBackground>
     {shareCard ? <ProfileShareModal
       visible
       onClose={() => setShareCard(null)}
@@ -433,7 +469,8 @@ const positionLabel = (value) => POSITION_LABELS[value] || 'Jugador';
 const footLabel = (value) => FOOT_LABELS[value] || '';
 
 const styles = StyleSheet.create({
-  page:{flex:1,backgroundColor:'#0b0b0d'},loader:{marginTop:80},content:{padding:18,paddingBottom:110},
+  page:{flex:1,backgroundColor:'#0b0b0d'},bg:{flex:1},topBar:{flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:12,paddingTop:6,paddingBottom:4,paddingRight:76},backButton:{width:40,height:40,borderRadius:20,alignItems:'center',justifyContent:'center',backgroundColor:'rgba(255,255,255,.08)'},topTitle:{color:'#fff',fontSize:20,fontWeight:'900'},identityWithCard:{marginTop:-56},
+  pillRow:{flexDirection:'row',gap:8,marginTop:14},pill:{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#26272c',borderRadius:999,paddingHorizontal:14,paddingVertical:9},pillText:{color:'#fff',fontSize:13,fontWeight:'800'},outlookWrap:{alignSelf:'stretch',marginTop:12},loader:{marginTop:80},content:{padding:18,paddingBottom:110},
   shirtBadge:{position:'absolute',right:2,bottom:6,minWidth:34,height:34,borderRadius:17,alignItems:'center',justifyContent:'center',paddingHorizontal:6,borderWidth:3,borderColor:'#171719'},shirtBadgeText:{color:'#fff',fontSize:14,fontWeight:'900'},
   nickname:{fontSize:14,fontWeight:'900',marginTop:2,letterSpacing:.4},bio:{color:'#c9cbd0',fontSize:13,lineHeight:19,textAlign:'center',marginTop:10,paddingHorizontal:6},
   hiddenBar:{flexDirection:'row',alignItems:'center',gap:7,marginBottom:14,padding:9,borderRadius:13,borderWidth:1,borderStyle:'dashed',backgroundColor:'#121214'},hiddenText:{color:'#a5a8ae',fontSize:11,fontWeight:'800',flex:1},
@@ -441,7 +478,7 @@ const styles = StyleSheet.create({
   cardWrap:{marginTop:18},cardHint:{color:'#77777e',fontSize:11,textAlign:'center',marginTop:14,lineHeight:16},cardInfoLink:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5,marginTop:10,paddingVertical:4},cardInfoText:{fontSize:12,fontWeight:'800'},
   hero:{borderRadius:26,backgroundColor:'#171719',borderWidth:1,borderColor:'#29292d',overflow:'hidden',marginBottom:14},
   heroBanner:{width:'100%',aspectRatio:16/9,overflow:'hidden',backgroundColor:'#1a1a1a'},
-  streakPill:{position:'absolute',top:12,right:12,flexDirection:'row',alignItems:'center',gap:4,backgroundColor:'#ff5a00',borderRadius:999,paddingHorizontal:10,paddingVertical:5},streakPillText:{color:'#fff',fontWeight:'900',fontSize:12},
+  streakPill:{marginTop:10,flexDirection:'row',alignItems:'center',gap:4,backgroundColor:'#ff5a00',borderRadius:999,paddingHorizontal:10,paddingVertical:5},streakPillText:{color:'#fff',fontWeight:'900',fontSize:12},
   identity:{alignItems:'center',paddingHorizontal:18,paddingBottom:18,marginTop:-64},heroAvatar:{borderRadius:999,padding:4,backgroundColor:'#171719'},
   nameRow:{flexDirection:'row',alignItems:'center',gap:8,marginTop:10,maxWidth:'100%'},name:{color:'#fff',fontSize:25,fontWeight:'900',flexShrink:1},plusName:{color:'#F4C95D'},
   plusBadge:{backgroundColor:'#F4C95D',borderRadius:6,paddingHorizontal:6,paddingVertical:2},plusBadgeText:{color:'#1a1405',fontSize:9,fontWeight:'900'},
