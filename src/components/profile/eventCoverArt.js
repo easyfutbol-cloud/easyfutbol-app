@@ -23,7 +23,7 @@
 // por debajo de la racha.
 import React from 'react';
 import { Circle, ClipPath, Ellipse, G, Image as SvgImage, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
-import { Firework, FootballBall, GALA_FONT, King, LOGO_WHITE, LiveFirework, LiveFlame, LiveHalo, LiveSpark, Piece, WEEKLY_ART, cycled, flamePath, star4 } from './weeklyCardArt';
+import { Firework, FootballBall, GALA_FONT, King, LOGO_WHITE, LiveFirework, LiveFlame, LiveHalo, LiveSpark, Piece, RIBBON_COLORS, WEEKLY_ART, cycled, flamePath, star4 } from './weeklyCardArt';
 import { AnimatedCircle, AnimatedLine, AnimatedPath, AnimatedRect, pulse, twinkle } from './legendMotion';
 
 // Brillo que cruza la portada una vez por ciclo, como en las cartas
@@ -1191,4 +1191,46 @@ const diaPadre = {
   },
 };
 
-export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, founders };
+// --- Día del Deporte (S14) ----------------------------------------------------
+// Grafito con las tres franjas de color de la carta cruzando en diagonal y, a
+// la derecha, la medalla de oro con el balón en relieve colgada de su cinta
+// tricolor, en grande.
+const DEPORTE_MEDAL = { x: 266, y: 104, scale: 3.3 }; // la medalla de la carta está en (100, 262)
+const DEPORTE_BAND = (k) => `M${150 + k * 22} 190 L${300 + k * 22} -10 L${314 + k * 22} -10 L${164 + k * 22} 190 Z`;
+
+const diaDeporte = {
+  defs: (id) => [
+    <RadialGradient key="sky" id={`${id}-sky`} cx="80%" cy="50%" r="90%">
+      <Stop offset="0" stopColor="#5b616e" />
+      <Stop offset="0.5" stopColor="#1f232b" />
+      <Stop offset="1" stopColor="#08090c" />
+    </RadialGradient>,
+    <LinearGradient key="silver" id={`${id}-silver`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#ffffff" />
+      <Stop offset="0.6" stopColor="#e3e6ea" />
+      <Stop offset="1" stopColor="#9aa1aa" />
+    </LinearGradient>,
+    ...WEEKLY_ART.diaDeporte.defs(id),
+  ],
+  draw: (id) => {
+    const m = DEPORTE_MEDAL;
+    return (
+      <G>
+        <Rect width={320} height={180} fill={`url(#${id}-sky)`} />
+        {/* Las tres franjas de color, en diagonal por detrás de la medalla */}
+        {RIBBON_COLORS.map((c, k) => <Path key={c} d={DEPORTE_BAND(k)} fill={c} opacity={0.22} />)}
+        {/* Pista de atletismo: dos calles curvas abajo a la izquierda */}
+        {[0, 1, 2].map((k) => <Path key={k} d={`M-10 ${150 + k * 9} Q 80 ${118 + k * 9} 170 ${136 + k * 9}`} stroke="#ffffff" strokeWidth={0.8} fill="none" opacity={0.14} />)}
+        <G transform={`translate(${m.x - 100 * m.scale} ${m.y - 262 * m.scale}) scale(${m.scale})`}>
+          {WEEKLY_ART.diaDeporte.over(id)}
+        </G>
+        {/* Nombre */}
+        <SvgText x={20} y={40} fontSize={9} fontWeight="800" fill="#fff" letterSpacing={3.5}>SEMANA 14 · 2027</SvgText>
+        <SvgText x={16} y={73} fontFamily={GALA_FONT} fontWeight="700" fontSize={26} letterSpacing={0.5} fill={`url(#${id}-silver)`}>Día del Deporte</SvgText>
+        <SvgText x={20} y={94} fontSize={7.5} fontWeight="800" fill="#ffd23f" letterSpacing={2.5}>★ CARTA DE EVENTO</SvgText>
+      </G>
+    );
+  },
+};
+
+export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, diaDeporte, founders };

@@ -1221,7 +1221,7 @@ const primavera = {
 
 // Día del Deporte: grafito con franjas de colores; en la punta, una medalla de
 // oro con un balón en relieve, colgada de una cinta tricolor.
-const RIBBON_COLORS = ['#22b8cf', '#ffd23f', '#ff5ab4'];
+export const RIBBON_COLORS = ['#22b8cf', '#ffd23f', '#ff5ab4'];
 
 const diaDeporte = {
   hideEmblem: true,
