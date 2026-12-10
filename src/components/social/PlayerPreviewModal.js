@@ -1,7 +1,8 @@
 // Vista previa de un jugador al mantener pulsado su avatar (lista de inscritos
 // de un partido). Usa el mismo perfil público, así que respeta lo que cada
 // jugador decide enseñar; mientras carga muestra el nombre y la foto que ya
-// tenemos del partido.
+// tenemos del partido. Arriba va su portada, como en su perfil (mientras
+// carga, el degradado de su color).
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,6 +12,7 @@ import { radii, spacing } from '../../theme';
 import { FramedAvatar, PlayerTitleBadge } from '../engagement/Cosmetics';
 import { SocialAvatar } from './SocialComponents';
 import EquippedPlayerCard from '../profile/EquippedPlayerCard';
+import ProfileCover from '../profile/ProfileCover';
 import { POSITION_LABELS, accentFor, withAlpha } from '../../utils/profileTheme';
 
 const FORM_COLORS = { win: '#2fbf71', draw: '#8a8a8a', loss: '#e5383b' };
@@ -49,7 +51,10 @@ export default function PlayerPreviewModal({ player, onClose, onOpenProfile, fri
     <Modal visible={Boolean(player)} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar vista previa">
         <Pressable style={[styles.sheet, { borderColor: withAlpha(accent.color, 0.35) }]} onPress={() => {}}>
-          <LinearGradient colors={accent.banner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.band} />
+          <View style={styles.band}>
+            {data ? <ProfileCover code={user.cover_code} /> : <LinearGradient colors={accent.banner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
+            <LinearGradient colors={['rgba(17,21,27,0)', 'rgba(17,21,27,.6)', '#11151b']} locations={[0, 0.6, 1]} style={StyleSheet.absoluteFill} />
+          </View>
 
           <View style={styles.avatarWrap}>
             <FramedAvatar frame={user.cosmetics?.frame} size={84} ring={3}>
@@ -124,8 +129,9 @@ export default function PlayerPreviewModal({ player, onClose, onOpenProfile, fri
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,.72)', alignItems: 'center', justifyContent: 'center', padding: spacing(2) },
   sheet: { width: '100%', maxWidth: 360, backgroundColor: '#11151b', borderRadius: radii.large, borderWidth: 1, overflow: 'hidden', alignItems: 'center', paddingBottom: spacing(2) },
-  band: { position: 'absolute', top: 0, left: 0, right: 0, height: 76 },
-  avatarWrap: { marginTop: 30 },
+  // Misma proporción que la cabecera del perfil (360x150), para que la portada se lea igual
+  band: { position: 'absolute', top: 0, left: 0, right: 0, height: 150, overflow: 'hidden' },
+  avatarWrap: { marginTop: 90 },
   shirt: { position: 'absolute', right: -4, bottom: 0, minWidth: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, borderWidth: 2, borderColor: '#11151b' },
   shirtText: { color: '#fff', fontSize: 12, fontWeight: '900' },
   name: { color: '#fff', fontSize: 20, fontWeight: '900', marginTop: spacing(1), paddingHorizontal: spacing(2) },
