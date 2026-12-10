@@ -34,6 +34,15 @@ export const LEGENDARY_KEYS = new Set([
   '2027-w36-valladolid', '2027-w36-asturias', '2027-w43', '2027-w51', '2027-w52',
   WELCOME_KEY,
 ]);
+// Cartas de evento (fechas señaladas). Con las legendarias, son las que además
+// regalan su portada del perfil (profileCoverRules.js).
+export const EVENT_KEYS = new Set([
+  '2027-w6', '2027-w10', '2027-w11', '2027-w14', '2027-w16-valladolid', '2027-w16-asturias', '2027-w17',
+  '2027-w20-valladolid', '2027-w20-asturias', '2027-w25', '2027-w26', '2027-w29', '2027-w32-asturias',
+  '2027-w33', '2027-w38-asturias', '2027-w41', '2027-w42-valladolid', '2027-w47', '2027-w48', '2027-w49',
+]);
+/** ¿Esta carta trae portada? (legendarias, de evento y Founders). */
+export const hasEventCover = (key) => LEGENDARY_KEYS.has(key) || EVENT_KEYS.has(key) || key === FOUNDERS_KEY;
 export const WEEKS_BY_SEDE = new Set([16, 20, 28, 32, 36, 38, 42]);
 export const SEDES = ['valladolid', 'asturias'];
 

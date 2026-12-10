@@ -15,6 +15,8 @@ import { requireAuth } from '../middlewares/auth.js';
 import { createSocialNotification, positiveId } from '../services/socialService.js';
 import { getPlayerReputation, publicReputation } from '../services/playerReputationService.js';
 import { equippedCosmetics } from '../services/engagementRules.js';
+import { EVENT_COVER_TOTAL, evaluateCovers, isCoverUnlocked, publicCoverCode } from '../services/profileCoverRules.js';
+import { getCoverMetrics, getOwnedCardKeys } from '../services/profileCoverService.js';
 import { getProfileShowcase, getProfileViews, recordProfileView } from '../services/profileShowcaseService.js';
 import { MIN_MATCHES_TO_REACT, getProfileReactions, isValidReaction, reactionFor } from '../services/profileReactionsService.js';
 import { buildCardOutlook, computePlayerCard, getMonthlyEvolution, normalizeProfileCustomization, parseProfileSections } from '../services/playerCardService.js';
@@ -34,19 +36,6 @@ async function isBlocked(userId, otherId) {
   );
   return Boolean(row);
 }
-
-// --- almacenamiento de banners ---
-const bannerDir = path.join(process.cwd(), 'uploads/banners');
-if (!fs.existsSync(bannerDir)) fs.mkdirSync(bannerDir, { recursive: true });
-const BANNER_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
-const uploadBanner = multer({
-  storage: multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, bannerDir),
-    filename: (req, file, cb) => cb(null, `user-${req.user.id}-${Date.now()}${BANNER_EXT[file.mimetype] || '.jpg'}`),
-  }),
-  limits: { fileSize: 8 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => (BANNER_EXT[file.mimetype] ? cb(null, true) : cb(new Error('La portada debe ser una imagen (jpg, png o webp)'))),
-});
 
 // --- almacenamiento de fotos de perfil/partido ---
 const photoDir = path.join(process.cwd(), 'uploads/profile-photos');
@@ -70,8 +59,8 @@ router.get('/:userId', async (req, res) => {
     if (await isBlocked(req.user.id, targetId)) return fail(res, 403, 'Este perfil no está disponible');
 
     const [[user]] = await pool.query(
-      `SELECT u.id, u.name, u.avatar_url, u.banner_url, u.preferred_location, u.primary_position, u.secondary_position, u.dominant_foot,
-              u.equipped_frame, u.equipped_title, u.equipped_card_key, u.public_slug, u.nickname, u.shirt_number, u.bio, u.favorite_team, u.profile_accent,
+      `SELECT u.id, u.name, u.avatar_url, u.preferred_location, u.primary_position, u.secondary_position, u.dominant_foot,
+              u.equipped_frame, u.equipped_title, u.equipped_card_key, u.equipped_cover, u.public_slug, u.nickname, u.shirt_number, u.bio, u.favorite_team, u.profile_accent,
               ${activePlusSql('u.id')} AS is_plus
        FROM users u WHERE u.id=?`,
       [targetId]
@@ -81,6 +70,11 @@ router.get('/:userId', async (req, res) => {
     user.cosmetics = equippedCosmetics(user.equipped_frame, user.equipped_title);
     delete user.equipped_frame;
     delete user.equipped_title;
+    // Portada del catálogo (sin elegir = césped). banner_url va siempre a null para que
+    // las versiones viejas de la app dejen de enseñar las fotos subidas.
+    user.cover_code = publicCoverCode(user.equipped_cover);
+    user.banner_url = null;
+    delete user.equipped_cover;
     const shareUrl = profileShareUrl(user.public_slug);
     delete user.public_slug;
 
@@ -276,51 +270,45 @@ router.patch('/me/customization', async (req, res) => {
   }
 });
 
-/** POST /api/player-profile/me/banner — portada del perfil (form-data, clave "banner") */
-router.post('/me/banner', uploadBanner.single('banner'), async (req, res) => {
+/** GET /api/player-profile/me/covers — catálogo de portadas con las desbloqueadas */
+router.get('/me/covers', async (req, res) => {
   try {
-    if (!req.file) return fail(res, 400, 'No se ha recibido ninguna imagen');
-    const [[prev]] = await pool.query('SELECT banner_url FROM users WHERE id=? LIMIT 1', [req.user.id]);
-    const fileUrl = `/uploads/banners/${req.file.filename}`;
-    await pool.query('UPDATE users SET banner_url=? WHERE id=?', [fileUrl, req.user.id]);
-
-    try {
-      const prevUrl = prev?.banner_url || '';
-      if (prevUrl.startsWith('/uploads/banners/')) {
-        const prevPath = path.join(process.cwd(), prevUrl.replace(/^\//, '').split('?')[0]);
-        if (fs.existsSync(prevPath)) fs.unlinkSync(prevPath);
-      }
-    } catch (cleanupError) {
-      console.warn('[POST /player-profile/me/banner] No se pudo borrar la portada anterior:', cleanupError?.message || cleanupError);
-    }
-
-    res.json({ ok: true, banner_url: fileUrl });
+    const [[user]] = await pool.query('SELECT equipped_cover FROM users WHERE id=? LIMIT 1', [req.user.id]);
+    const [metrics, ownedCards] = await Promise.all([getCoverMetrics(pool, req.user.id), getOwnedCardKeys(pool, req.user.id)]);
+    const covers = evaluateCovers(metrics, ownedCards);
+    res.json({
+      ok: true,
+      equipped: publicCoverCode(user?.equipped_cover),
+      covers,
+      event_covers: { owned: covers.filter((c) => c.event).length, total: EVENT_COVER_TOTAL },
+    });
   } catch (error) {
-    console.error('[POST /player-profile/me/banner]', error);
-    fail(res, 500, 'Error subiendo la portada');
+    console.error('[GET /player-profile/me/covers]', error);
+    fail(res, 500, 'No se pudieron cargar las portadas');
   }
 });
 
-/** DELETE /api/player-profile/me/banner — quita la portada */
-router.delete('/me/banner', async (req, res) => {
+/** PUT /api/player-profile/me/cover — { code } elige portada; code null = la de por defecto */
+router.put('/me/cover', async (req, res) => {
   try {
-    const [[prev]] = await pool.query('SELECT banner_url FROM users WHERE id=? LIMIT 1', [req.user.id]);
-    await pool.query('UPDATE users SET banner_url=NULL WHERE id=?', [req.user.id]);
-    try {
-      const prevUrl = prev?.banner_url || '';
-      if (prevUrl.startsWith('/uploads/banners/')) {
-        const prevPath = path.join(process.cwd(), prevUrl.replace(/^\//, '').split('?')[0]);
-        if (fs.existsSync(prevPath)) fs.unlinkSync(prevPath);
-      }
-    } catch (cleanupError) {
-      console.warn('[DELETE /player-profile/me/banner]', cleanupError?.message || cleanupError);
+    const code = req.body?.code == null || req.body.code === '' ? null : String(req.body.code);
+    if (code && !isCoverUnlocked(code, await getCoverMetrics(pool, req.user.id), await getOwnedCardKeys(pool, req.user.id))) {
+      return fail(res, 403, 'Todavía no has desbloqueado esta portada');
     }
-    res.json({ ok: true });
+    await pool.query('UPDATE users SET equipped_cover=? WHERE id=?', [code, req.user.id]);
+    res.json({ ok: true, equipped: code });
   } catch (error) {
-    console.error('[DELETE /player-profile/me/banner]', error);
-    fail(res, 500, 'No se pudo quitar la portada');
+    console.error('[PUT /player-profile/me/cover]', error);
+    fail(res, 500, 'No se pudo cambiar la portada');
   }
 });
+
+/**
+ * POST|DELETE /api/player-profile/me/banner — ya no se pueden subir fotos de portada:
+ * solo se eligen las del catálogo. Se responde 410 a las versiones viejas de la app.
+ */
+router.post('/me/banner', (_req, res) => fail(res, 410, 'Las portadas ya no se suben: elige una de las portadas de EasyFutbol.'));
+router.delete('/me/banner', (_req, res) => res.json({ ok: true }));
 
 /** POST /api/player-profile/me/photos — sube una foto (form-data: "photo", opcional "match_id") */
 router.post('/me/photos', uploadPhoto.single('photo'), async (req, res) => {

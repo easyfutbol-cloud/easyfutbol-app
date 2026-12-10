@@ -9,7 +9,7 @@ import { concededInMatch, getDefenseIndex } from './defenseService.js';
 import { weekKey, shiftWeek } from './engagementRules.js';
 import { madridWallTimeToUtc, partsInMadrid, toMysqlUtc } from '../utils/madridDateTime.js';
 import {
-  ASTURIAS_FOUNDING_MATCHES, CARD_TITLES, CHALLENGES, FOUNDERS_FROM, FOUNDERS_KEY, FOUNDERS_SLOT, FOUNDERS_TO, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, cardForWeek, evaluateWeek,
+  ASTURIAS_FOUNDING_MATCHES, CARD_TITLES, CHALLENGES, FOUNDERS_FROM, FOUNDERS_KEY, FOUNDERS_SLOT, FOUNDERS_TO, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, cardForWeek, evaluateWeek, hasEventCover,
   isKnownCardKey, positionForWeek, sedeForWeek, sedeOf,
 } from './weeklyCardRules.js';
 
@@ -82,8 +82,10 @@ async function notifyEarned(db, userId, key, weekStart) {
     entityId: userId,
     title: welcome ? '🃏 Tu primera carta: Fin de año 2026' : `🃏 ¡Carta conseguida: ${title}!`,
     body: welcome
-      ? 'Gracias por jugar este año. Empieza tu álbum de cartas 2027.'
-      : `Ya tienes la carta «${title}» en tu álbum. Puedes ponértela en tu perfil.`,
+      ? 'Gracias por jugar este año. Empieza tu álbum de cartas 2027 y estrena su portada.'
+      : hasEventCover(key)
+        ? `Ya tienes la carta «${title}» en tu álbum y su portada para tu perfil.`
+        : `Ya tienes la carta «${title}» en tu álbum. Puedes ponértela en tu perfil.`,
     data: { screen: 'WeeklyCardsAlbum', card_key: key },
     dedupeKey: `weekly-card:${userId}:${weekStart}`,
   });
