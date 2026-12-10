@@ -66,6 +66,7 @@ const migrationOrder = [
   '20261115_app_error_reports.sql',
   '20261209_organizer_rating_reason.sql',
   '20261210_weekly_cards.sql',
+  '20261210_profile_covers.sql',
 ];
 
 const currentFile = fileURLToPath(import.meta.url);
