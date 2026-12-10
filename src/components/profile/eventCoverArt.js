@@ -1084,4 +1084,61 @@ const semanaFutbol = {
   },
 };
 
-export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, founders };
+// --- 8M · Fútbol para todas (S10) ---------------------------------------------
+// Violeta del 8M: el lazo grande junto al nombre y, a la derecha, la jugadora
+// de la carta (con su coleta) conduciendo el balón, en grande. Pétalos sueltos.
+const OCHO_PLAYER = { x: 266, y: 104, scale: 2.8 }; // la escena de la carta está en (100, 262)
+const OCHO_RIBBON = { x: 196, y: 70, scale: 1.7 }; // el lazo de la carta está en (100, 34)
+const OCHO_PETALS = [
+  [150, 116, 4, 30], [178, 22, 3.2, -20], [304, 140, 3.6, 60], [40, 124, 3.4, 10], [96, 136, 2.8, -40],
+  [214, 136, 3, 80], [132, 20, 2.6, 45], [236, 150, 2.6, -15], [8, 104, 2.4, 70],
+];
+const petalAt = (x, y, k, rot) => {
+  const a = (rot * Math.PI) / 180; const dx = Math.cos(a) * k; const dy = Math.sin(a) * k;
+  return `M${x - dx} ${y - dy} Q ${x - dy * 0.6} ${y + dx * 0.6} ${x + dx} ${y + dy} Q ${x + dy * 0.6} ${y - dx * 0.6} ${x - dx} ${y - dy} Z`;
+};
+
+const ochoM = {
+  defs: (id) => [
+    <RadialGradient key="sky" id={`${id}-sky`} cx="80%" cy="55%" r="90%">
+      <Stop offset="0" stopColor="#7c3aed" />
+      <Stop offset="0.5" stopColor="#33106b" />
+      <Stop offset="1" stopColor="#0f0420" />
+    </RadialGradient>,
+    <LinearGradient key="lilac" id={`${id}-lilac`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#ffffff" />
+      <Stop offset="0.6" stopColor="#ead9ff" />
+      <Stop offset="1" stopColor="#c4a1ff" />
+    </LinearGradient>,
+    <RadialGradient key="spot" id={`${id}-spot`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#c4a1ff" stopOpacity="0.4" />
+      <Stop offset="1" stopColor="#c4a1ff" stopOpacity="0" />
+    </RadialGradient>,
+    ...WEEKLY_ART.ochoM.defs(id),
+  ],
+  draw: (id) => {
+    const p = OCHO_PLAYER; const r = OCHO_RIBBON;
+    return (
+      <G>
+        <Rect width={320} height={180} fill={`url(#${id}-sky)`} />
+        {OCHO_PETALS.map(([x, y, k, rot]) => <Path key={`${x}-${y}`} d={petalAt(x, y, k, rot)} fill={x % 2 ? '#d4b8ff' : '#ffffff'} opacity={0.5} />)}
+        <Circle cx={p.x} cy={p.y + 6} r={62} fill={`url(#${id}-spot)`} />
+        {/* El lazo del 8M */}
+        <G transform={`translate(${r.x - 100 * r.scale} ${r.y - 34 * r.scale}) scale(${r.scale})`}>
+          {WEEKLY_ART.ochoM.back(id)}
+        </G>
+        {/* La jugadora conduciendo el balón, como en la punta de la carta */}
+        <G transform={`translate(${p.x - 100 * p.scale} ${p.y - 262 * p.scale}) scale(${p.scale})`}>
+          {WEEKLY_ART.ochoM.over(id)}
+        </G>
+        {/* Nombre */}
+        <SvgText x={20} y={36} fontSize={9} fontWeight="800" fill="#fff" letterSpacing={3.5}>SEMANA 10 · 2027</SvgText>
+        <SvgText x={17} y={62} fontFamily={GALA_FONT} fontWeight="700" fontSize={27} letterSpacing={0.5} fill={`url(#${id}-lilac)`}>Fútbol</SvgText>
+        <SvgText x={17} y={87} fontFamily={GALA_FONT} fontWeight="700" fontSize={27} letterSpacing={0.5} fill={`url(#${id}-lilac)`}>para todas</SvgText>
+        <SvgText x={20} y={100} fontSize={7.5} fontWeight="800" fill="#d4b8ff" letterSpacing={2.5}>8M · CARTA DE EVENTO</SvgText>
+      </G>
+    );
+  },
+};
+
+export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, founders };
