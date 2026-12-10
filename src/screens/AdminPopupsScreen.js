@@ -87,7 +87,7 @@ export default function AdminPopupsScreen({ navigation }) {
           />
         </View>
         <View style={styles.cardBottom}>
-          <Text style={styles.metaText}>{formatAudience(item.audience_locations)} · {FREQUENCY_LABELS[item.frequency]}</Text>
+          <Text style={styles.metaText}>{formatAudience(item.audience_locations)}{item.audience_card_key ? " · con carta Founders" : ""} · {FREQUENCY_LABELS[item.frequency]}</Text>
           <Text style={styles.metaText}>👁 {item.viewers} · 👆 {item.clickers}</Text>
         </View>
       </TouchableOpacity>

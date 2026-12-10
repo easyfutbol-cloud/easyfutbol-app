@@ -30,7 +30,15 @@ const SCREEN_LABELS = {
   Stats: 'Estadísticas',
   Achievements: 'Logros',
   Faq: 'Preguntas frecuentes',
+  MyPublicProfile: 'Mi perfil público',
+  WeeklyCardsAlbum: 'Álbum de cartas',
 };
+
+// Cartas por las que se puede filtrar (mismas claves que POPUP_CARDS en el backend).
+const CARD_OPTIONS = [
+  { key: null, label: 'Cualquiera' },
+  { key: '2026-founders', label: 'Solo con carta Founders' },
+];
 
 const LOCATION_OPTIONS = [
   { key: 'valladolid', label: 'Valladolid' },
@@ -83,6 +91,7 @@ export default function AdminPopupEditScreen({ navigation, route }) {
   const [actionScreen, setActionScreen] = useState('Matchs');
   const [frequency, setFrequency] = useState('once');
   const [audience, setAudience] = useState([]); // [] = todas las sedes
+  const [audienceCard, setAudienceCard] = useState(null);
   const [isActive, setIsActive] = useState(true);
   const [expiry, setExpiry] = useState(initialId ? 'keep' : 'none');
   const [currentEndsAt, setCurrentEndsAt] = useState(null);
@@ -105,6 +114,7 @@ export default function AdminPopupEditScreen({ navigation, route }) {
       if (p.action_type === 'screen') setActionScreen(p.action_value || 'Matchs');
       setFrequency(p.frequency || 'once');
       setAudience(p.audience_locations ? String(p.audience_locations).split(',') : []);
+      setAudienceCard(p.audience_card_key || null);
       setIsActive(!!p.is_active);
       setCurrentEndsAt(p.ends_at || null);
       setImageUrl(p.image_url || '');
@@ -161,6 +171,7 @@ export default function AdminPopupEditScreen({ navigation, route }) {
       action_value: actionType === 'url' ? actionUrl : actionType === 'screen' ? actionScreen : null,
       frequency,
       audience_locations: audience,
+      audience_card_key: audienceCard,
       is_active: isActive,
     };
     if (expiry !== 'keep') {
@@ -308,6 +319,18 @@ export default function AdminPopupEditScreen({ navigation, route }) {
       <Text style={styles.hint}>
         Se usa la sede que eligió cada jugador al registrarse; si no la tiene, la de sus partidos habituales. Quien no tenga ninguna solo verá los popups para todas las sedes.
       </Text>
+
+      <Text style={styles.label}>Con carta</Text>
+      <View style={styles.chips}>
+        {CARD_OPTIONS.map((option) => {
+          const active = audienceCard === option.key;
+          return (
+            <TouchableOpacity key={option.label} style={[styles.chip, active && styles.chipActive]} onPress={() => setAudienceCard(option.key)}>
+              <Text style={[styles.chipText, active && styles.chipTextActive]}>{option.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
 
       <Text style={styles.label}>Cuándo se muestra</Text>
       <Chips options={Object.entries(FREQUENCY_LABELS).map(([key, label]) => ({ key, label }))} value={frequency} onChange={setFrequency} />
