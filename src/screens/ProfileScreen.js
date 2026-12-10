@@ -33,6 +33,7 @@ const HERO_CARD_WIDTH = 230;
 const HERO_CARD_U = HERO_CARD_WIDTH / 200;
 // Preferencia guardada en el móvil: hay jugadores que prefieren su foto a la carta.
 const SHOW_CARD_KEY = 'profile.showCard';
+const CARD_WAS_PUBLIC_KEY = 'profile.cardWasPublic';
 
 export default function ProfileScreen({ navigation }) {
   const [data, setData] = useState(null);
@@ -60,9 +61,28 @@ export default function ProfileScreen({ navigation }) {
   useEffect(() => {
     AsyncStorage.getItem(SHOW_CARD_KEY).then((v) => { if (v === '0') setShowCardPref(false); }).catch(() => {});
   }, []);
-  const toggleShowCard = (value) => {
+  // Apagarla también la quita del perfil público (sección «card»); al volver a
+  // encenderla solo se devuelve si era pública antes, para no publicar nada sin querer.
+  const setPublicSections = async (next) => {
+    await api.patch('/player-profile/me/customization', { profile_sections: next });
+    setPublicProfile((p) => (p ? { ...p, sections: next } : p));
+  };
+  const toggleShowCard = async (value) => {
     setShowCardPref(value);
     AsyncStorage.setItem(SHOW_CARD_KEY, value ? '1' : '0').catch(() => {});
+    const sections = Array.isArray(publicProfile?.sections) ? publicProfile.sections : null;
+    if (!sections) return;
+    try {
+      if (!value && sections.includes('card')) {
+        await setPublicSections(sections.filter((k) => k !== 'card'));
+        await AsyncStorage.setItem(CARD_WAS_PUBLIC_KEY, '1');
+      } else if (value && !sections.includes('card') && (await AsyncStorage.getItem(CARD_WAS_PUBLIC_KEY)) === '1') {
+        await setPublicSections(['card', ...sections]);
+        await AsyncStorage.removeItem(CARD_WAS_PUBLIC_KEY);
+      }
+    } catch (error) {
+      Alert.alert('Carta', error?.response?.data?.msg || 'No se pudo actualizar tu perfil público');
+    }
   };
   // Selector de portada que se abre desde la cabecera
   const [coverPickerVisible, setCoverPickerVisible] = useState(false);

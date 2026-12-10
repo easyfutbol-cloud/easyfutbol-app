@@ -27,10 +27,18 @@ const PUBLIC = {
   user: { cover_code: 'CARD:2026-founders', nickname: 'El Mago', shirt_number: 10, equipped_card_key: '2026-founders', profile_accent: 'orange', avatar_url: null },
   card: { overall: 73, tier: 'gold', position: 'forward', matches_played: 12, attributes: [] },
 };
+// El falso servidor recuerda las secciones públicas entre una carga y otra.
+let publicSections = ['card', 'stats'];
 
 const json = (body, status = 200) => Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body), text: () => Promise.resolve('') });
 
 beforeEach(async () => {
+  publicSections = ['card', 'stats'];
+  api.patch.mockClear();
+  api.patch.mockImplementation((url, body) => {
+    if (body?.profile_sections) publicSections = body.profile_sections;
+    return Promise.resolve({ data: { ok: true } });
+  });
   await AsyncStorage.setItem('user', JSON.stringify({ id: USER.id }));
   global.fetch.mockImplementation((url) => {
     if (url.endsWith('/health')) return json({ ok: true });
@@ -39,7 +47,7 @@ beforeEach(async () => {
     return json({}, 404);
   });
   api.get.mockImplementation((url) => {
-    if (url === `/player-profile/${USER.id}`) return Promise.resolve({ data: PUBLIC });
+    if (url === `/player-profile/${USER.id}`) return Promise.resolve({ data: { ...PUBLIC, sections: publicSections } });
     if (url === '/player-profile/me/covers') return Promise.resolve({ data: { covers: [{ code: 'CESPED', name: 'Césped', free: true, unlocked: true }], event_covers: { owned: 0, total: 20 } } });
     return Promise.reject(new Error('Sin red en tests'));
   });
@@ -99,7 +107,7 @@ it('enseña la cabecera del perfil público con la carta y los botones arriba', 
   renderer.act(() => tree.unmount());
 });
 
-it('el interruptor «Mostrar mi carta» cambia la carta por la foto y lo recuerda', async () => {
+it('el interruptor «Mostrar mi carta» cambia la carta por la foto, lo recuerda y la quita del perfil público', async () => {
   const { Switch } = require('react-native');
   const tree = await renderProfile();
   expect(tree.root.findAllByType('EquippedPlayerCard')).toHaveLength(1);
@@ -109,11 +117,28 @@ it('el interruptor «Mostrar mi carta» cambia la carta por la foto y lo recuerd
   expect(tree.root.findAllByType('EquippedPlayerCard')).toHaveLength(0);
   expect(texts(tree)).not.toContain('Cambiar carta');
   expect(await AsyncStorage.getItem('profile.showCard')).toBe('0');
+  expect(api.patch).toHaveBeenCalledWith('/player-profile/me/customization', { profile_sections: ['stats'] });
   renderer.act(() => tree.unmount());
 
   const again = await renderProfile();
   expect(again.root.findAllByType('EquippedPlayerCard')).toHaveLength(0);
   expect(again.root.findByType(Switch).props.value).toBe(false);
+  // Al volver a encenderla, como era pública antes, se devuelve al perfil público.
+  api.patch.mockClear();
+  await renderer.act(async () => { again.root.findByType(Switch).props.onValueChange(true); });
+  expect(api.patch).toHaveBeenCalledWith('/player-profile/me/customization', { profile_sections: ['card', 'stats'] });
   renderer.act(() => again.unmount());
+  await AsyncStorage.multiRemove(['profile.showCard', 'profile.cardWasPublic']);
+});
+
+it('encender la carta no la publica si no era pública', async () => {
+  const { Switch } = require('react-native');
+  publicSections = ['stats'];
+  await AsyncStorage.setItem('profile.showCard', '0');
+  const tree = await renderProfile();
+  await renderer.act(async () => { tree.root.findByType(Switch).props.onValueChange(true); });
+  expect(api.patch).not.toHaveBeenCalledWith('/player-profile/me/customization', expect.anything());
+  expect(tree.root.findAllByType('EquippedPlayerCard')).toHaveLength(1);
+  renderer.act(() => tree.unmount());
   await AsyncStorage.removeItem('profile.showCard');
 });
