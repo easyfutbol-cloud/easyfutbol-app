@@ -12,7 +12,7 @@ import { SocialAvatar } from '../social/SocialComponents';
 import { CARD_TIERS, POSITION_SHORT } from '../../utils/profileTheme';
 import { CARD_RATIO, INNER, SHIELD } from './PlayerCard';
 import { WEEKLY_ART } from './weeklyCardArt';
-import { AnimatedPath, AnimatedRect, twinkle, useLegendClock } from './legendMotion';
+import { AnimatedPath, AnimatedRect, twinkle, useLegendClocks } from './legendMotion';
 
 const TIER_NAMES = { bronze: 'BRONCE', silver: 'PLATA', gold: 'ORO', elite: 'ÉLITE' };
 
@@ -187,7 +187,10 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
   const footerSide = art?.footerRibbon ? 56 : 30;
   const footerSpacing = theme.label.length > 20 ? 0.3 : theme.label.length > 16 ? 0.8 : 1.4;
   const footerSize = Math.min(8.5, ((200 - footerSide * 2) / footerText.length - footerSpacing) / 0.74);
-  const clock = useLegendClock(premium && animated);
+  const { js: clock, native: nativeClock } = useLegendClocks(premium && animated);
+  // Cartas con capas nativas (art.live): el SVG grande queda quieto y solo se
+  // mueven vistas por el driver nativo, más una capa ligera de brillos.
+  const live = !!(art?.live && clock && nativeClock);
   const motif = useMemo(() => <Motif kind={theme.motif} colors={theme.motifColors} seed={(theme.week || theme.year) * 7 + (theme.sede ? theme.sede.length : 0)} clock={clock} />, [theme, clock]);
 
   return (
@@ -232,12 +235,12 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
         <Path d={INNER} fill={`url(#${id}-base)`} />
         <G clipPath={`url(#${id}-clip)`}>
           {motif}
-          {art?.back ? art.back(id, clock, card) : null}
+          {art?.back ? art.back(id, clock, card, live) : null}
           <Rect x="0" y="146" width="200" height="144" fill={`url(#${id}-shade)`} />
           <Path d="M-20 200 L120 -20 L132 -20 L-8 200 Z" fill={`url(#${id}-shine)`} />
           <Path d="M30 230 L190 -20 L198 -20 L38 230 Z" fill={`url(#${id}-shine)`} />
           <Rect x="30" y="151" width="140" height="1.2" fill={`url(#${id}-line)`} />
-          {art?.over ? art.over(id, clock, card) : null}
+          {art?.over ? art.over(id, clock, card, live) : null}
         </G>
         <Path d={INNER} fill="none" stroke={theme.rim[1]} strokeOpacity="0.6" strokeWidth="0.6" />
         {/* Cinta del pie: separa "TEMA · AÑO" de las estadísticas */}
@@ -247,9 +250,9 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
             <Path d={`M52 ${footerTop - 0.8} L148 ${footerTop - 0.8}`} stroke={theme.accent} strokeOpacity="0.35" strokeWidth="0.4" />
           </G>
         ) : null}
-        {art?.rim ? art.rim(id, clock, card) : null}
+        {art?.rim ? art.rim(id, clock, card, live) : null}
         {/* Legendaria: un brillo cruza toda la carta, borde incluido, una vez por ciclo */}
-        {clock ? (
+        {clock && !live ? (
           <G clipPath={`url(#${id}-shield)`}>
             <G rotation={24} origin="100, 145">
               <AnimatedRect x={clock.interpolate({ inputRange: [0, 0.38, 1], outputRange: [-190, 300, 300] })} y={-120} width={52} height={540} fill={`url(#${id}-sweep)`} />
@@ -257,6 +260,27 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
           </G>
         ) : null}
       </Svg>
+
+      {live ? art.live({ id, u, clock: nativeClock, card }) : null}
+      {live ? (
+        <Svg width={width} height={height} viewBox="0 0 200 290" style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Defs>
+            {art.defs ? art.defs(`${id}-s`) : null}
+            <ClipPath id={`${id}-s-shield`}><Path d={SHIELD} /></ClipPath>
+            <LinearGradient id={`${id}-s-sweep`} x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+              <Stop offset="0.5" stopColor="#ffffff" stopOpacity="0.38" />
+              <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+            </LinearGradient>
+          </Defs>
+          {art.shine ? art.shine(`${id}-s`, clock) : null}
+          <G clipPath={`url(#${id}-s-shield)`}>
+            <G rotation={24} origin="100, 145">
+              <AnimatedRect x={clock.interpolate({ inputRange: [0, 0.38, 1], outputRange: [-190, 300, 300] })} y={-120} width={52} height={540} fill={`url(#${id}-s-sweep)`} />
+            </G>
+          </G>
+        </Svg>
+      ) : null}
 
       {/* Emblema de la semana, grande y suave detrás de la foto (si la carta no tiene ilustración propia) */}
       {art?.hideEmblem ? null : <View pointerEvents="none" style={[styles.emblem, { left: 58 * u, top: 66 * u }]}>

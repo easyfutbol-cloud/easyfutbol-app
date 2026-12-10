@@ -16,8 +16,8 @@
 //   franja del pie y 218–262 a los lados del texto del pie (x < 58 y x > 142)
 //   fondo general  todo, siempre con poca opacidad
 import React from 'react';
-import { Platform } from 'react-native';
-import { Circle, ClipPath, Ellipse, G, Image as SvgImage, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import { Animated, Platform, StyleSheet, View } from 'react-native';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, Image as SvgImage, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { AnimatedCircle, AnimatedLine, AnimatedPath, AnimatedRect, pulse, twinkle } from './legendMotion';
 import { INNER, SHIELD } from './PlayerCard';
 
@@ -2078,6 +2078,9 @@ export function cycled(clock, phase, keyframes) {
   return clock.interpolate({ inputRange: sorted.map(([t]) => t), outputRange: sorted.map(([, v]) => v) });
 }
 const SEAL = { cx: 100, cy: 263, r: 13 };
+const FOIL_BANDS = Array.from({ length: 9 }, (_, i) => [`M${i * 30 - 110} 300 L${i * 30 + 60} 0 L${i * 30 + 72} 0 L${i * 30 - 98} 300 Z`, HOLO[i % HOLO.length]]);
+const EMBER_FROM = 240;
+const EMBER_TO = 40;
 const sealPath = (() => {
   const n = 22;
   return `${Array.from({ length: n * 2 }, (_, i) => {
@@ -2086,6 +2089,49 @@ const sealPath = (() => {
     return `${i ? 'L' : 'M'}${(SEAL.cx + r * Math.cos(a)).toFixed(2)} ${(SEAL.cy + r * Math.sin(a)).toFixed(2)}`;
   }).join(' ')} Z`;
 })();
+function FounderSeal({ id, card }) {
+  const no = card?.founder_no ? String(card.founder_no) : null;
+  return (
+    <G>
+      <Path d={sealPath} fill={`url(#${id}-seal)`} stroke="#6b2200" strokeWidth={0.4} />
+      <Circle cx={SEAL.cx} cy={SEAL.cy} r={SEAL.r * 0.72} fill="none" stroke="#ffd9b8" strokeWidth={0.45} opacity={0.75} />
+      {no ? (
+        <G>
+          <SvgText x={SEAL.cx} y={SEAL.cy - 3.6} textAnchor="middle" fontSize={3.8} fontWeight="800" letterSpacing={0.4} fill="#ffe7d2">Nº</SvgText>
+          <SvgText x={SEAL.cx} y={SEAL.cy + 5.2} textAnchor="middle" fontSize={no.length > 2 ? 8.4 : 10.5} fontWeight="900" fill="#ffffff" stroke="#7a2700" strokeWidth={0.25}>{no}</SvgText>
+        </G>
+      ) : (
+        <SvgText x={SEAL.cx} y={SEAL.cy + 4.2} textAnchor="middle" fontSize={12} fontWeight="900" fill="#ffffff">F</SvgText>
+      )}
+    </G>
+  );
+}
+
+// Capa de la carta entera (viewBox de la carta) que no se redibuja: la mueve
+// el reloj nativo con opacidad/escala.
+const Layer = ({ u, children }) => (
+  <Svg width={200 * u} height={290 * u} viewBox="0 0 200 290" style={StyleSheet.absoluteFill}>{children}</Svg>
+);
+
+// Brillo circular que respira (escala nativa): radio r en unidades de carta.
+function Glow({ u, clock, cx, cy, r, color, peak, min, gid }) {
+  const size = r * 2 * u;
+  return (
+    <Animated.View style={{ position: 'absolute', left: (cx - r) * u, top: (cy - r) * u, width: size, height: size, transform: [{ scale: pulse(clock, min, 1, 2) }] }}>
+      <Svg width={size} height={size} viewBox="0 0 100 100">
+        <Defs>
+          <RadialGradient id={gid} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={color} stopOpacity={peak} />
+            <Stop offset="0.6" stopColor={color} stopOpacity={peak * 0.27} />
+            <Stop offset="1" stopColor={color} stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={50} cy={50} r={50} fill={`url(#${gid})`} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
 const founders = {
   hideEmblem: true,
   yearInArt: true, // "EST · 2026" arriba
@@ -2136,7 +2182,7 @@ const founders = {
       <Stop offset="1" stopColor="#ff5a00" stopOpacity="0" />
     </RadialGradient>,
   ],
-  back: (id, clock) => (
+  back: (id, clock, card, live) => (
     <G>
       {/* Guilloché: anillos finos como en un billete */}
       <G opacity={0.16} fill="none" stroke="#ff8a3d" strokeWidth={0.35}>
@@ -2146,11 +2192,12 @@ const founders = {
           return <Ellipse key={`e${i}`} cx={100 + 22 * Math.cos(a)} cy={128 + 22 * Math.sin(a)} rx={44} ry={44} strokeOpacity={0.5} />;
         })}
       </G>
-      {/* Logo de fondo: halo que respira, silueta naranja y un brillo que la cruza */}
-      {clock
+      {/* Logo de fondo: halo que respira, silueta naranja y un brillo que la cruza
+          (en movimiento van en capas nativas: ver founders.live y founders.shine) */}
+      {live ? null : clock
         ? <AnimatedCircle cx={LOGO_C.x} cy={LOGO_C.y} r={pulse(clock, 62, 80, 2)} fill={`url(#${id}-logohalo)`} />
         : <Circle cx={LOGO_C.x} cy={LOGO_C.y} r={70} fill={`url(#${id}-logohalo)`} />}
-      <G mask={`url(#${id}-logomask)`}>
+      {live ? null : <G mask={`url(#${id}-logomask)`}>
         {clock
           ? <AnimatedRect x={0} y={0} width={200} height={290} fill={`url(#${id}-logofill)`} opacity={pulse(clock, 0.3, 0.5, 2)} />
           : <Rect x={0} y={0} width={200} height={290} fill={`url(#${id}-logofill)`} opacity={0.4} />}
@@ -2159,11 +2206,9 @@ const founders = {
             ? <AnimatedRect x={clock.interpolate({ inputRange: [0, 0.55, 1], outputRange: [-90, 230, 230] })} y={-40} width={70} height={370} fill={`url(#${id}-logoshine)`} opacity={0.85} />
             : <Rect x={70} y={-40} width={70} height={370} fill={`url(#${id}-logoshine)`} opacity={0.6} />}
         </G>
-      </G>
+      </G>}
       {/* Foil holográfico: bandas diagonales que se encienden por turnos */}
-      {Array.from({ length: 9 }, (_, i) => {
-        const d = `M${i * 30 - 110} 300 L${i * 30 + 60} 0 L${i * 30 + 72} 0 L${i * 30 - 98} 300 Z`;
-        const color = HOLO[i % HOLO.length];
+      {live ? null : FOIL_BANDS.map(([d, color], i) => {
         return clock
           ? <AnimatedPath key={i} d={d} fill={color} opacity={twinkle(clock, (i * 0.11) % 0.9, 0.03, 0.16, 0.3)} />
           : <Path key={i} d={d} fill={color} opacity={0.07} />;
@@ -2174,15 +2219,15 @@ const founders = {
       <Path d={star4(100, 15.5, 2.6, 0.2)} fill="#ffd9b8" />
     </G>
   ),
-  over: (id, clock, card) => {
-    const no = card?.founder_no ? String(card.founder_no) : null;
+  over: (id, clock, card, live) => {
+    if (live) return null; // brasas, sello y estrellas van en founders.live
     return (
       <G>
         {/* Brasas que suben y se apagan */}
         {clock ? FOUNDER_EMBERS.map(([x, phase, r, drift, color], i) => (
           <AnimatedCircle key={`em${i}`} r={r} fill={color}
             cx={cycled(clock, phase, [[0, x], [1, x + drift]])}
-            cy={cycled(clock, phase, [[0, 258], [1, 40]])}
+            cy={cycled(clock, phase, [[0, EMBER_FROM], [1, EMBER_TO]])}
             opacity={cycled(clock, phase, [[0, 0], [0.15, 0.95], [0.7, 0.6], [1, 0]])} />
         )) : FOUNDER_EMBERS.slice(0, 8).map(([x, phase, r, , color], i) => (
           <Circle key={`em${i}`} cx={x} cy={250 - phase * 200} r={r} fill={color} opacity={0.5} />
@@ -2190,16 +2235,7 @@ const founders = {
         {clock
           ? <AnimatedCircle cx={SEAL.cx} cy={SEAL.cy} r={pulse(clock, 18, 23, 2)} fill={`url(#${id}-sealglow)`} />
           : <Circle cx={SEAL.cx} cy={SEAL.cy} r={20} fill={`url(#${id}-sealglow)`} />}
-        <Path d={sealPath} fill={`url(#${id}-seal)`} stroke="#6b2200" strokeWidth={0.4} />
-        <Circle cx={SEAL.cx} cy={SEAL.cy} r={SEAL.r * 0.72} fill="none" stroke="#ffd9b8" strokeWidth={0.45} opacity={0.75} />
-        {no ? (
-          <G>
-            <SvgText x={SEAL.cx} y={SEAL.cy - 3.6} textAnchor="middle" fontSize={3.8} fontWeight="800" letterSpacing={0.4} fill="#ffe7d2">Nº</SvgText>
-            <SvgText x={SEAL.cx} y={SEAL.cy + 5.2} textAnchor="middle" fontSize={no.length > 2 ? 8.4 : 10.5} fontWeight="900" fill="#ffffff" stroke="#7a2700" strokeWidth={0.25}>{no}</SvgText>
-          </G>
-        ) : (
-          <SvgText x={SEAL.cx} y={SEAL.cy + 4.2} textAnchor="middle" fontSize={12} fontWeight="900" fill="#ffffff">F</SvgText>
-        )}
+        <FounderSeal id={id} card={card} />
         {[[78, 262, 0.15], [122, 262, 0.55]].map(([x, y, phase], i) => (
           clock
             ? <AnimatedPath key={i} d={star4(x, y, 3.2, 0.18)} fill={HOLO[i + 1]} opacity={twinkle(clock, phase, 0.2, 1, 0.3)} />
@@ -2209,17 +2245,83 @@ const founders = {
     );
   },
   // Borde holográfico: una línea fina de foil por dentro del metal
-  rim: (id, clock) => (
+  rim: (id, clock, card, live) => (
     <G>
       <Path d={INNER} fill="none" stroke={`url(#${id}-holo)`} strokeWidth={1.1} strokeOpacity={0.9} />
       {/* Destello holográfico que recorre el marco */}
-      {clock ? (
+      {clock && !live ? (
         <G mask={`url(#${id}-rimmask)`}>
           <G rotation={-30} origin="100, 145">
             <AnimatedRect x={cycled(clock, 0.35, [[0, -120], [0.45, 260], [1, 260]])} y={-80} width={60} height={450} fill={`url(#${id}-rimshine)`} />
           </G>
         </G>
       ) : null}
+    </G>
+  ),
+  // En movimiento: todo lo que solo cambia de opacidad, escala o posición va en
+  // vistas animadas por el reloj nativo, sin redibujar el SVG de la carta.
+  live: ({ id, u, clock, card }) => {
+    const lid = `${id}-live`;
+    return (
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Glow u={u} clock={clock} cx={LOGO_C.x} cy={LOGO_C.y} r={80} color="#ff5a00" peak={0.38} min={0.775} gid={`${lid}-halo`} />
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: pulse(clock, 0.6, 1, 2) }]}>
+          <Layer u={u}>
+            <Defs>{founders.defs(lid)}<ClipPath id={`${lid}-clip`}><Path d={INNER} /></ClipPath></Defs>
+            <G clipPath={`url(#${lid}-clip)`}>
+              <G mask={`url(#${lid}-logomask)`}>
+                <Rect x={0} y={0} width={200} height={290} fill={`url(#${lid}-logofill)`} opacity={0.5} />
+              </G>
+            </G>
+          </Layer>
+        </Animated.View>
+        {[0, 1, 2].map((g) => (
+          <Animated.View key={`foil${g}`} style={[StyleSheet.absoluteFill, { opacity: twinkle(clock, g * 0.3, 0.2, 1, 0.3) }]}>
+            <Layer u={u}>
+              <Defs><ClipPath id={`${lid}-fclip${g}`}><Path d={INNER} /></ClipPath></Defs>
+              <G clipPath={`url(#${lid}-fclip${g})`}>
+                {FOIL_BANDS.filter((_, i) => i % 3 === g).map(([d, color], i) => <Path key={i} d={d} fill={color} opacity={0.16} />)}
+              </G>
+            </Layer>
+          </Animated.View>
+        ))}
+        {FOUNDER_EMBERS.map(([x, phase, r, drift, color], i) => (
+          <Animated.View key={`em${i}`} style={{
+            position: 'absolute', left: 0, top: 0, width: r * 2 * u, height: r * 2 * u, borderRadius: r * u, backgroundColor: color,
+            opacity: cycled(clock, phase, [[0, 0], [0.15, 0.95], [0.7, 0.6], [1, 0]]),
+            transform: [
+              { translateX: cycled(clock, phase, [[0, (x - r) * u], [1, (x + drift - r) * u]]) },
+              { translateY: cycled(clock, phase, [[0, (EMBER_FROM - r) * u], [1, (EMBER_TO - r) * u]]) },
+            ],
+          }} />
+        ))}
+        <Glow u={u} clock={clock} cx={SEAL.cx} cy={SEAL.cy} r={23} color="#ff5a00" peak={0.55} min={0.78} gid={`${lid}-sealglow2`} />
+        <Layer u={u}>
+          <Defs>{founders.defs(lid)}</Defs>
+          <FounderSeal id={lid} card={card} />
+        </Layer>
+        {[[78, 262, 0.15], [122, 262, 0.55]].map(([x, y, phase], i) => (
+          <Animated.View key={`st${i}`} style={{ position: 'absolute', left: (x - 4) * u, top: (y - 4) * u, opacity: twinkle(clock, phase, 0.2, 1, 0.3) }}>
+            <Svg width={8 * u} height={8 * u} viewBox={`${x - 4} ${y - 4} 8 8`}><Path d={star4(x, y, 3.2, 0.18)} fill={HOLO[i + 1]} /></Svg>
+          </Animated.View>
+        ))}
+      </View>
+    );
+  },
+  // Lo único que sigue en SVG animado: los brillos que cruzan el logo y el marco
+  // (van recortados por una máscara). Capa propia y ligera.
+  shine: (id, clock) => (
+    <G>
+      <G mask={`url(#${id}-logomask)`}>
+        <G rotation={18} origin={`${LOGO_C.x}, ${LOGO_C.y}`}>
+          <AnimatedRect x={clock.interpolate({ inputRange: [0, 0.55, 1], outputRange: [-90, 230, 230] })} y={-40} width={70} height={370} fill={`url(#${id}-logoshine)`} opacity={0.85} />
+        </G>
+      </G>
+      <G mask={`url(#${id}-rimmask)`}>
+        <G rotation={-30} origin="100, 145">
+          <AnimatedRect x={cycled(clock, 0.35, [[0, -120], [0.45, 260], [1, 260]])} y={-80} width={60} height={450} fill={`url(#${id}-rimshine)`} />
+        </G>
+      </G>
     </G>
   ),
   subText: (card) => {

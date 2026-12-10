@@ -17,6 +17,10 @@ export const AnimatedLine = Animated.createAnimatedComponent(Line);
 let clock = null;
 let users = 0;
 let loop = null;
+// Segundo reloj, con driver nativo: mueve vistas (transform/opacidad) sin
+// pasar por JavaScript ni redibujar el SVG en cada fotograma.
+let nativeClock = null;
+let nativeLoop = null;
 
 function start() {
   if (!clock) clock = new Animated.Value(0);
@@ -24,12 +28,20 @@ function start() {
     loop = Animated.loop(Animated.timing(clock, { toValue: 1, duration: CYCLE_MS, easing: Easing.linear, useNativeDriver: false }));
     loop.start();
   }
+  if (!nativeClock) nativeClock = new Animated.Value(0);
+  if (!nativeLoop) {
+    nativeLoop = Animated.loop(Animated.timing(nativeClock, { toValue: 1, duration: CYCLE_MS, easing: Easing.linear, useNativeDriver: true }));
+    nativeLoop.start();
+  }
 }
 
 function stop() {
   if (loop) loop.stop();
   loop = null;
   if (clock) clock.setValue(0);
+  if (nativeLoop) nativeLoop.stop();
+  nativeLoop = null;
+  if (nativeClock) nativeClock.setValue(0);
 }
 
 /**
@@ -57,6 +69,17 @@ export function useLegendClock(enabled) {
   if (!active) return null;
   if (!clock) clock = new Animated.Value(0);
   return clock;
+}
+
+/**
+ * Igual que useLegendClock, pero devuelve los dos relojes: `js` para
+ * propiedades de SVG y `native` para transform/opacidad de vistas.
+ */
+export function useLegendClocks(enabled) {
+  const js = useLegendClock(enabled);
+  if (!js) return { js: null, native: null };
+  if (!nativeClock) nativeClock = new Animated.Value(0);
+  return { js, native: nativeClock };
 }
 
 /** Parpadeo: sube de `min` a `max` y vuelve, una vez por ciclo, empezando en `phase` (0–0.8). */
