@@ -4,9 +4,16 @@
 // también aquí su portada. Las que aún no tienen entrada usan la portada
 // genérica de EventCover (fondo de la carta + escudo).
 //
-// Cada entrada: { defs(id), draw(id, clock) } en un viewBox de 320x180, que
-// se recorta con "slice" (en el perfil se ve más o menos la franja y 23–157).
-// clock: Animated 0→1 en bucle en las legendarias (o null si va quieta).
+// Cada entrada: { defs(id), draw(id, clock, live), live({ id, u, clock }) } en
+// un viewBox de 320x180, que se recorta con "slice" (en el perfil se ve más o
+// menos la franja y 23–157).
+// En la app las legendarias se mueven en CAPAS NATIVAS, como las cartas: draw
+// pinta una sola vez la portada quieta (con live = true deja fuera lo que se
+// mueve) y live() devuelve vistas pequeñas (Piece) que mueve el reloj nativo
+// sin pasar por JavaScript. Con u = píxeles por unidad del viewBox.
+// draw(id, clock) con un reloj de JS sigue funcionando (herramientas de
+// vista previa en src/dev), pero la app no lo usa: redibujaba todo el SVG en
+// cada fotograma y el perfil iba lento.
 //
 // Medido sobre una maqueta del perfil (cabecera 360x150 con degradado):
 //   franja buena: y 25–95. Por debajo de y 100 el degradado lo oscurece casi todo.
@@ -16,7 +23,7 @@
 // por debajo de la racha.
 import React from 'react';
 import { Circle, Ellipse, G, Image as SvgImage, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
-import { Firework, GALA_FONT, King, LOGO_WHITE, WEEKLY_ART, cycled, star4 } from './weeklyCardArt';
+import { Firework, GALA_FONT, King, LOGO_WHITE, LiveFirework, LiveHalo, LiveSpark, Piece, WEEKLY_ART, cycled, star4 } from './weeklyCardArt';
 import { AnimatedCircle, AnimatedLine, AnimatedPath, AnimatedRect, pulse, twinkle } from './legendMotion';
 
 // Brillo que cruza la portada una vez por ciclo, como en las cartas
@@ -37,6 +44,51 @@ export function CoverSweep({ id, clock }) {
       <AnimatedRect x={clock.interpolate({ inputRange: [0, 0.38, 1], outputRange: [-220, 440, 440] })} y={-160} width={70} height={500} fill={`url(#${id}-sweep)`} />
     </G>
   );
+}
+
+/** El mismo brillo, en capa nativa. */
+export function LiveCoverSweep({ id, u, clock }) {
+  return (
+    <Piece u={u} box={[-220, -160, 70, 500]} defs={coverSweepDefs(`${id}-ls`)} style={{
+      transform: [
+        { translateX: clock.interpolate({ inputRange: [0, 0.38, 1], outputRange: [0, 660 * u, 660 * u] }) },
+        { rotate: '22deg' },
+      ],
+    }}>
+      <Rect x={-220} y={-160} width={70} height={500} fill={`url(#${id}-ls-sweep)`} />
+    </Piece>
+  );
+}
+
+/** Confeti de FallingConfetti en capa nativa: cae, se mece y "gira". */
+function LiveFallingConfetti({ items, u, clock, top = -10, bottom = 190, opacity = 0.85 }) {
+  return items.map((c, i) => (
+    <Piece key={i} u={u} box={[c.x, top, c.w, c.h]} origin={[c.x + c.w / 2, top + c.h / 2]} style={{
+      opacity,
+      transform: [
+        { translateX: clock.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, c.sway * u, 0, -c.sway * u, 0] }) },
+        { translateY: cycled(clock, c.phase, [[0, 0], [1, (bottom - top) * u]]) },
+        { scaleY: clock.interpolate({ inputRange: [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1], outputRange: [1, 0.25, 1, 0.25, 1, 0.25, 1, 0.25, 1] }) },
+      ],
+    }}>
+      <Rect x={c.x} y={top} width={c.w} height={c.h} fill={c.color} />
+    </Piece>
+  ));
+}
+
+// Lo que parpadea a la vez va en una sola capa: se reparte en 3 grupos por fase.
+const PHASE_GROUPS = [0.1, 0.37, 0.64];
+const phaseGroup = (phase) => Math.min(2, Math.floor(phase / 0.27));
+function LiveTwinkleGroups({ u, clock, box, items, phaseOf, min, max, length, render }) {
+  return PHASE_GROUPS.map((phase, g) => {
+    const group = items.filter((item) => phaseGroup(phaseOf(item)) === g);
+    if (!group.length) return null;
+    return (
+      <Piece key={g} u={u} box={box} style={{ opacity: twinkle(clock, phase, min, max, length) }}>
+        {group.map(render)}
+      </Piece>
+    );
+  });
 }
 
 /**
@@ -95,6 +147,49 @@ const NYE_BUILDINGS = (() => {
 
 const TOWER = { x: 236, w: 26, top: 74, clockY: 92 };
 
+// Estrellas y ventanas, calculadas una sola vez (antes en cada render).
+// En movimiento, una de cada tres estrellas parpadea.
+const NYE_STARS = (() => {
+  const rnd = seeded(31);
+  return Array.from({ length: 26 }, (_, i) => ({ i, cx: rnd() * 320, cy: 8 + rnd() * 90, r: 0.4 + rnd() * 0.8, base: 0.25 + rnd() * 0.5, tw: i % 3 === 0, phase: (i * 0.29) % 0.8 }));
+})();
+const NYE_WINDOWS = NYE_BUILDINGS.map((b) => {
+  const top = 180 - b.h;
+  const wr = seeded(Math.round(b.seed * 10000) + 1);
+  const windows = [];
+  for (let wy = top + 5; wy < 176; wy += 7) {
+    for (let wx = b.x + 3; wx < b.x + b.w - 4; wx += 6) {
+      if (wr() > 0.55) {
+        const base = 0.35 + wr() * 0.5;
+        // Unas pocas ventanas se encienden y apagan (gente celebrando).
+        // Se sortea siempre, para que quieta y en movimiento sean iguales.
+        const flicker = wr() > 0.9;
+        const phase = wr() * 0.8;
+        windows.push({ x: wx, y: wy, base, flicker, phase });
+      }
+    }
+  }
+  return windows;
+});
+const NYE_FLICKER = NYE_WINDOWS.flat().filter((w) => w.flicker);
+
+function NyeClockFace({ cx }) {
+  return (
+    <G>
+      <Circle cx={cx} cy={TOWER.clockY} r={9.5} fill="#120e24" stroke="#ffd56b" strokeWidth={1.4} />
+      {Array.from({ length: 12 }, (_, k) => {
+        const a = (k / 12) * Math.PI * 2 - Math.PI / 2;
+        const r1 = k % 3 === 0 ? 5.6 : 6.6;
+        return <Path key={`t${k}`} d={`M${cx + r1 * Math.cos(a)} ${TOWER.clockY + r1 * Math.sin(a)} L${cx + 7.6 * Math.cos(a)} ${TOWER.clockY + 7.6 * Math.sin(a)}`} stroke="#ffd56b" strokeWidth={k % 3 === 0 ? 0.9 : 0.45} strokeLinecap="round" />;
+      })}
+      <Path d={`M${cx} ${TOWER.clockY} L${cx} ${TOWER.clockY - 6.8}`} stroke="#fff4bf" strokeWidth={1.1} strokeLinecap="round" />
+      <Path d={`M${cx} ${TOWER.clockY} L${cx} ${TOWER.clockY - 4.4}`} stroke="#ffd56b" strokeWidth={1.7} strokeLinecap="round" />
+      <Circle cx={cx} cy={TOWER.clockY} r={0.9} fill="#ffd56b" />
+    </G>
+  );
+}
+const NYE_SPARKS = [[136, 48, 0.2], [132, 80, 0.6]];
+
 // Confeti solo a la derecha del nombre y el año, para no taparlos al caer.
 const NYE_CONFETTI_COLORS = ['#ffd56b', '#ffffff', '#ff9ee0', '#fff4bf'];
 const NYE_CONFETTI = Array.from({ length: 26 }, (_, i) => ({
@@ -128,84 +223,77 @@ const finDeAno = {
       <Stop offset="1" stopColor="#ffd56b" stopOpacity="0" />
     </RadialGradient>,
   ],
-  draw: (id, clock) => {
-    const rnd = seeded(31);
+  draw: (id, clock, live) => {
     const cx = TOWER.x + TOWER.w / 2;
     return (
       <G>
         <Rect width={320} height={180} fill={`url(#${id}-sky)`} />
 
         {/* Estrellas */}
-        {Array.from({ length: 26 }, (_, i) => {
-          const cx0 = rnd() * 320; const cy0 = 8 + rnd() * 90; const r = 0.4 + rnd() * 0.8; const base = 0.25 + rnd() * 0.5;
-          // En movimiento, una de cada tres parpadea
-          return clock && i % 3 === 0
-            ? <AnimatedCircle key={`s${i}`} cx={cx0} cy={cy0} r={r + 0.3} fill="#fff" opacity={twinkle(clock, (i * 0.29) % 0.8, base * 0.3, 1)} />
-            : <Circle key={`s${i}`} cx={cx0} cy={cy0} r={r} fill="#fff" opacity={base} />;
+        {NYE_STARS.map((st) => {
+          if (live && st.tw) return null;
+          return clock && st.tw
+            ? <AnimatedCircle key={`s${st.i}`} cx={st.cx} cy={st.cy} r={st.r + 0.3} fill="#fff" opacity={twinkle(clock, st.phase, st.base * 0.3, 1)} />
+            : <Circle key={`s${st.i}`} cx={st.cx} cy={st.cy} r={st.r} fill="#fff" opacity={st.base} />;
         })}
 
         {/* Fuegos artificiales */}
-        {NYE_FIREWORKS.map(([x, y, r, phase, color], i) => <Firework key={`f${i}`} x={x} y={y} r={r} phase={phase} color={color} clock={clock} />)}
+        {live ? null : NYE_FIREWORKS.map(([x, y, r, phase, color], i) => <Firework key={`f${i}`} x={x} y={y} r={r} phase={phase} color={color} clock={clock} />)}
 
         {/* Confeti cayendo */}
-        <FallingConfetti items={NYE_CONFETTI} clock={clock} />
+        {live ? null : <FallingConfetti items={NYE_CONFETTI} clock={clock} />}
 
         {/* Resplandor de la ciudad */}
         <Rect x={120} y={70} width={260} height={130} fill={`url(#${id}-horizon)`} />
 
         {/* La ciudad, con ventanas encendidas */}
-        {NYE_BUILDINGS.map((b, i) => {
-          const top = 180 - b.h;
-          const wr = seeded(Math.round(b.seed * 10000) + 1);
-          const windows = [];
-          for (let wy = top + 5; wy < 176; wy += 7) {
-            for (let wx = b.x + 3; wx < b.x + b.w - 4; wx += 6) {
-              if (wr() > 0.55) {
-                const base = 0.35 + wr() * 0.5;
-                // Unas pocas ventanas se encienden y apagan (gente celebrando).
-                // Se sortea siempre, para que quieta y en movimiento sean iguales.
-                const flicker = wr() > 0.9;
-                const phase = wr() * 0.8;
-                windows.push(clock && flicker
-                  ? <AnimatedRect key={`${wx}-${wy}`} x={wx} y={wy} width={2.6} height={3.2} fill="#ffd56b" opacity={twinkle(clock, phase, 0.08, 0.95, 0.3)} />
-                  : <Rect key={`${wx}-${wy}`} x={wx} y={wy} width={2.6} height={3.2} fill="#ffd56b" opacity={base} />);
-              }
-            }
-          }
-          return (
-            <G key={`b${i}`}>
-              <Rect x={b.x} y={top} width={b.w} height={b.h} fill="#0b0818" />
-              {windows}
-            </G>
-          );
-        })}
+        {NYE_BUILDINGS.map((b, i) => (
+          <G key={`b${i}`}>
+            <Rect x={b.x} y={180 - b.h} width={b.w} height={b.h} fill="#0b0818" />
+            {NYE_WINDOWS[i].map((w) => {
+              if (live && w.flicker) return null;
+              return clock && w.flicker
+                ? <AnimatedRect key={`${w.x}-${w.y}`} x={w.x} y={w.y} width={2.6} height={3.2} fill="#ffd56b" opacity={twinkle(clock, w.phase, 0.08, 0.95, 0.3)} />
+                : <Rect key={`${w.x}-${w.y}`} x={w.x} y={w.y} width={2.6} height={3.2} fill="#ffd56b" opacity={w.base} />;
+            })}
+          </G>
+        ))}
 
         {/* Torre del reloj dando las doce */}
         <Path d={`M${TOWER.x} 180 L${TOWER.x} ${TOWER.top} L${cx} ${TOWER.top - 22} L${TOWER.x + TOWER.w} ${TOWER.top} L${TOWER.x + TOWER.w} 180 Z`} fill="#0b0818" />
         <Path d={`M${cx} ${TOWER.top - 22} L${cx} ${TOWER.top - 30}`} stroke="#ffd56b" strokeWidth={1} strokeLinecap="round" />
-        {clock
+        {live ? null : clock
           ? <AnimatedCircle cx={cx} cy={TOWER.clockY} r={pulse(clock, 15, 21, 2)} fill={`url(#${id}-clockglow)`} />
           : <Circle cx={cx} cy={TOWER.clockY} r={18} fill={`url(#${id}-clockglow)`} />}
-        <Circle cx={cx} cy={TOWER.clockY} r={9.5} fill="#120e24" stroke="#ffd56b" strokeWidth={1.4} />
-        {Array.from({ length: 12 }, (_, k) => {
-          const a = (k / 12) * Math.PI * 2 - Math.PI / 2;
-          const r1 = k % 3 === 0 ? 5.6 : 6.6;
-          return <Path key={`t${k}`} d={`M${cx + r1 * Math.cos(a)} ${TOWER.clockY + r1 * Math.sin(a)} L${cx + 7.6 * Math.cos(a)} ${TOWER.clockY + 7.6 * Math.sin(a)}`} stroke="#ffd56b" strokeWidth={k % 3 === 0 ? 0.9 : 0.45} strokeLinecap="round" />;
-        })}
-        <Path d={`M${cx} ${TOWER.clockY} L${cx} ${TOWER.clockY - 6.8}`} stroke="#fff4bf" strokeWidth={1.1} strokeLinecap="round" />
-        <Path d={`M${cx} ${TOWER.clockY} L${cx} ${TOWER.clockY - 4.4}`} stroke="#ffd56b" strokeWidth={1.7} strokeLinecap="round" />
-        <Circle cx={cx} cy={TOWER.clockY} r={0.9} fill="#ffd56b" />
+        <NyeClockFace cx={cx} />
 
         {/* Nombre y año, en dorado de gala */}
         <SvgText x={20} y={40} fontSize={11} fontWeight="800" fill="#fff" letterSpacing={4.5}>FIN DE AÑO</SvgText>
         <SvgText x={16} y={82} fontFamily={GALA_FONT} fontWeight="700" fontSize={46} letterSpacing={2} fill={`url(#${id}-gold)`} stroke="#6b4b0f" strokeWidth={0.5}>2026</SvgText>
         <SvgText x={20} y={96} fontSize={7.5} fontWeight="800" fill="#ffd56b" letterSpacing={2.5}>★ CARTA LEGENDARIA</SvgText>
-        {[[136, 48, 0.2], [132, 80, 0.6]].map(([x, y, phase], i) => (
+        {live ? null : NYE_SPARKS.map(([x, y, phase], i) => (
           clock
             ? <AnimatedPath key={`d${i}`} d={star4(x, y, 4.5, 0.18)} fill="#fff4bf" opacity={twinkle(clock, phase, 0.2, 1, 0.3)} />
             : <Path key={`d${i}`} d={star4(x, y, 3.8, 0.18)} fill="#fff4bf" opacity={0.85} />
         ))}
       </G>
+    );
+  },
+  live: ({ id, u, clock }) => {
+    const pid = `${id}-lv`;
+    const cx = TOWER.x + TOWER.w / 2;
+    return (
+      <>
+        <LiveTwinkleGroups u={u} clock={clock} box={[0, 0, 320, 110]} items={NYE_STARS.filter((st) => st.tw)} phaseOf={(st) => st.phase} min={0.15} max={1} length={0.18}
+          render={(st) => <Circle key={st.i} cx={st.cx} cy={st.cy} r={st.r + 0.3} fill="#fff" />} />
+        {NYE_FIREWORKS.map(([x, y, r, phase, color], i) => <LiveFirework key={`f${i}`} u={u} clock={clock} x={x} y={y} r={r} phase={phase} color={color} />)}
+        <LiveFallingConfetti items={NYE_CONFETTI} u={u} clock={clock} />
+        <LiveTwinkleGroups u={u} clock={clock} box={[0, 90, 320, 90]} items={NYE_FLICKER} phaseOf={(w) => w.phase} min={0.08} max={0.95} length={0.3}
+          render={(w) => <Rect key={`${w.x}-${w.y}`} x={w.x} y={w.y} width={2.6} height={3.2} fill="#ffd56b" />} />
+        <LiveHalo u={u} defs={finDeAno.defs(pid)} clock={clock} cx={cx} cy={TOWER.clockY} rMin={15} rMax={21} cycles={2} fill={`url(#${pid}-clockglow)`} />
+        <Piece u={u} box={[cx - 11, TOWER.clockY - 11, 22, 22]}><NyeClockFace cx={cx} /></Piece>
+        {NYE_SPARKS.map(([x, y, phase]) => <LiveSpark key={x} u={u} clock={clock} x={x} y={y} r={4.5} k={0.18} fill="#fff4bf" phase={phase} min={0.2} max={1} length={0.3} />)}
+      </>
     );
   },
 };
@@ -218,6 +306,12 @@ const finDeAno = {
 const EAST_STAR = { x: 186, y: 52 };
 // [x, y de los pies, escala, tocado, color de la capa] — por debajo de la racha
 const COVER_KINGS = [[250, 120, 0.66, 'crown', '#c21d45'], [298, 122, 0.66, 'cap', '#1fa36b'], [274, 125, 0.7, 'turban', '#2f6dff']];
+
+const REYES_STARS = (() => {
+  const rnd = seeded(106);
+  return Array.from({ length: 34 }, (_, i) => ({ i, cx: rnd() * 320, cy: 6 + rnd() * 100, r: 0.4 + rnd() * 0.8, base: 0.25 + rnd() * 0.5, tw: i % 3 === 0, phase: (i * 0.31) % 0.8 }));
+})();
+const REYES_GLINTS = [[132, 26, 3], [314, 70, 2.4], [222, 22, 2.2], [160, 98, 2]];
 
 const reyes = {
   defs: (id) => [
@@ -250,8 +344,7 @@ const reyes = {
       <Stop offset="1" stopColor="#a8791a" />
     </LinearGradient>,
   ],
-  draw: (id, clock) => {
-    const rnd = seeded(106);
+  draw: (id, clock, live) => {
     const { x: sx, y: sy } = EAST_STAR;
     return (
       <G>
@@ -260,13 +353,13 @@ const reyes = {
         <Path d="M-20 120 Q 140 40 340 0 L340 40 Q 150 80 -20 160 Z" fill="#b9a2ff" opacity={0.07} />
 
         {/* Cielo estrellado */}
-        {Array.from({ length: 34 }, (_, i) => {
-          const cx0 = rnd() * 320; const cy0 = 6 + rnd() * 100; const r = 0.4 + rnd() * 0.8; const base = 0.25 + rnd() * 0.5;
-          return clock && i % 3 === 0
-            ? <AnimatedCircle key={`s${i}`} cx={cx0} cy={cy0} r={r + 0.3} fill="#fff" opacity={twinkle(clock, (i * 0.31) % 0.8, base * 0.3, 1)} />
-            : <Circle key={`s${i}`} cx={cx0} cy={cy0} r={r} fill="#fff" opacity={base} />;
+        {REYES_STARS.map((st) => {
+          if (live && st.tw) return null;
+          return clock && st.tw
+            ? <AnimatedCircle key={`s${st.i}`} cx={st.cx} cy={st.cy} r={st.r + 0.3} fill="#fff" opacity={twinkle(clock, st.phase, st.base * 0.3, 1)} />
+            : <Circle key={`s${st.i}`} cx={st.cx} cy={st.cy} r={st.r} fill="#fff" opacity={st.base} />;
         })}
-        {[[132, 26, 3], [314, 70, 2.4], [222, 22, 2.2], [160, 98, 2]].map(([x, y, r], i) => (
+        {live ? null : REYES_GLINTS.map(([x, y, r], i) => (
           clock
             ? <AnimatedPath key={`b${i}`} d={star4(x, y, r)} fill="#e9dcff" opacity={twinkle(clock, 0.1 + i * 0.2, 0.25, 0.9, 0.25)} />
             : <Path key={`b${i}`} d={star4(x, y, r)} fill="#e9dcff" opacity={0.6} />
@@ -289,11 +382,11 @@ const reyes = {
         {/* Estrella de Oriente: la cola señala hacia los Reyes */}
         <Path d={`M${sx} ${sy} L${sx + 62} ${sy + 62} L${sx + 52} ${sy + 68} Z`} fill={`url(#${id}-tail)`} opacity={0.5} />
         <Path d={`M${sx} ${sy} L${sx + 36} ${sy + 68} L${sx + 30} ${sy + 70} Z`} fill={`url(#${id}-tail)`} opacity={0.3} />
-        {clock
+        {live ? null : clock
           ? <AnimatedCircle cx={sx} cy={sy} r={pulse(clock, 20, 28, 3)} opacity={pulse(clock, 0.75, 1, 3)} fill={`url(#${id}-halo)`} />
           : <Circle cx={sx} cy={sy} r={23} fill={`url(#${id}-halo)`} />}
         <Path d={star4(sx, sy, 14, 0.16)} fill="#fff6d0" />
-        {clock
+        {live ? null : clock
           ? <AnimatedPath d={star4(sx, sy, 9, 0.2)} fill="#ffffff" rotation={45} originX={sx} originY={sy} opacity={pulse(clock, 0.25, 1, 3)} />
           : <Path d={star4(sx, sy, 7, 0.2)} fill="#ffffff" rotation={45} originX={sx} originY={sy} opacity={0.9} />}
 
@@ -306,7 +399,7 @@ const reyes = {
         {COVER_KINGS.map(([x, y, sc, kind, trim]) => (
           <King key={kind} x={x} y={y} s={sc} kind={kind} fill="#07031a" gold="#e8b84f" trim={trim} />
         ))}
-        {clock ? COVER_KINGS.map(([x, y, sc], i) => (
+        {clock && !live ? COVER_KINGS.map(([x, y, sc], i) => (
           <AnimatedPath key={`k${i}`} d={star4(x, y - 75 * sc, 3, 0.16)} fill="#ffffff" opacity={twinkle(clock, 0.15 + i * 0.3, 0, 1, 0.14)} />
         )) : null}
 
@@ -316,6 +409,33 @@ const reyes = {
         {/* Más aire que en Fin de año: la «y» de Didot baja y acaba en bola */}
         <SvgText x={20} y={99} fontSize={7.5} fontWeight="800" fill="#ffd56b" letterSpacing={2.5}>★ CARTA LEGENDARIA</SvgText>
       </G>
+    );
+  },
+  live: ({ id, u, clock }) => {
+    const pid = `${id}-lv`;
+    const { x: sx, y: sy } = EAST_STAR;
+    return (
+      <>
+        <LiveTwinkleGroups u={u} clock={clock} box={[0, 0, 320, 110]} items={REYES_STARS.filter((st) => st.tw)} phaseOf={(st) => st.phase} min={0.15} max={1} length={0.18}
+          render={(st) => <Circle key={st.i} cx={st.cx} cy={st.cy} r={st.r + 0.3} fill="#fff" />} />
+        {REYES_GLINTS.map(([x, y, r], i) => <LiveSpark key={x} u={u} clock={clock} x={x} y={y} r={r} k={0.28} fill="#e9dcff" phase={0.1 + i * 0.2} min={0.25} max={0.9} length={0.25} />)}
+        {/* Estrella fugaz: entra por arriba a la izquierda y se apaga */}
+        <Piece u={u} box={[103, 33, 28, 9]} style={{
+          opacity: clock.interpolate({ inputRange: [0, 0.55, 0.58, 0.64, 0.67, 1], outputRange: [0, 0, 0.9, 0.9, 0, 0] }),
+          transform: [
+            { translateX: clock.interpolate({ inputRange: [0, 0.55, 0.66, 1], outputRange: [-84 * u, -84 * u, 0, 0] }) },
+            { translateY: clock.interpolate({ inputRange: [0, 0.55, 0.66, 1], outputRange: [-24 * u, -24 * u, 0, 0] }) },
+          ],
+        }}>
+          <Path d="M104 34 L130 41" stroke="#fff6d0" strokeWidth={1.2} strokeLinecap="round" />
+        </Piece>
+        <LiveHalo u={u} defs={reyes.defs(pid)} clock={clock} cx={sx} cy={sy} rMin={20} rMax={28} cycles={3} opacity={pulse(clock, 0.75, 1, 3)} fill={`url(#${pid}-halo)`} />
+        <Piece u={u} box={[sx - 15, sy - 15, 30, 30]}><Path d={star4(sx, sy, 14, 0.16)} fill="#fff6d0" /></Piece>
+        <Piece u={u} box={[sx - 10, sy - 10, 20, 20]} style={{ opacity: pulse(clock, 0.25, 1, 3) }}>
+          <Path d={star4(sx, sy, 9, 0.2)} fill="#ffffff" rotation={45} originX={sx} originY={sy} />
+        </Piece>
+        {COVER_KINGS.map(([x, y, sc], i) => <LiveSpark key={i} u={u} clock={clock} x={x} y={y - 75 * sc} r={3} k={0.16} fill="#ffffff" phase={0.15 + i * 0.3} min={0} max={1} length={0.14} />)}
+      </>
     );
   },
 };
@@ -373,21 +493,21 @@ const carnaval = {
     </LinearGradient>,
     ...WEEKLY_ART.carnaval.defs(id),
   ],
-  draw: (id, clock) => {
+  draw: (id, clock, live) => {
     const { x: bx, y: by, scale } = MASKED_BALL;
     return (
       <G>
         <Rect width={320} height={180} fill={`url(#${id}-sky)`} />
 
-        {/* Luces de verbena */}
+        {/* Luces de verbena (en capas nativas se quedan quietas: irían encima del balón) */}
         {CARNIVAL_BOKEH.map(([x, y, r, color, phase]) => (
-          clock
+          clock && !live
             ? <AnimatedCircle key={`l${x}`} cx={x} cy={y} r={r} fill={color} opacity={twinkle(clock, phase, 0.08, 0.3, 0.4)} />
             : <Circle key={`l${x}`} cx={x} cy={y} r={r} fill={color} opacity={0.16} />
         ))}
 
         {/* Serpentinas colgando, que ondean */}
-        {COVER_STREAMERS.map((st) => {
+        {live ? null : COVER_STREAMERS.map((st) => {
           const d = clock ? clock.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, 1, 0, -1, 0].map((sw) => coverStreamerPath(st, sw)) }) : coverStreamerPath(st, 0);
           const P = clock ? AnimatedPath : Path;
           return (
@@ -398,11 +518,11 @@ const carnaval = {
           );
         })}
 
-        <FallingConfetti items={CARNIVAL_CONFETTI} clock={clock} />
+        {live ? null : <FallingConfetti items={CARNIVAL_CONFETTI} clock={clock} />}
 
         {/* El balón disfrazado, como en la punta de la carta, en grande */}
         <G transform={`translate(${bx - 100 * scale} ${by - 262 * scale}) scale(${scale})`}>
-          {WEEKLY_ART.carnaval.over(id, clock)}
+          {WEEKLY_ART.carnaval.over(id, clock, null, live)}
         </G>
 
         {/* Nombre, en dorado de gala */}
@@ -410,6 +530,32 @@ const carnaval = {
         <SvgText x={16} y={76} fontFamily={GALA_FONT} fontWeight="700" fontSize={40} letterSpacing={0.5} fill={`url(#${id}-gold)`} stroke="#6b4b0f" strokeWidth={0.5}>Carnaval</SvgText>
         <SvgText x={20} y={96} fontSize={7.5} fontWeight="800" fill="#ff9ee0" letterSpacing={2.5}>★ CARTA LEGENDARIA</SvgText>
       </G>
+    );
+  },
+  live: ({ u, clock }) => {
+    const { x: bx, y: by, scale } = MASKED_BALL;
+    return (
+      <>
+        {/* Serpentinas: se mecen colgadas de su punto de arriba */}
+        {COVER_STREAMERS.map((st, i) => {
+          const [x, y, n, amp] = st;
+          const d = coverStreamerPath(st, 0);
+          const half = amp * 1.6 + 3;
+          return (
+            <Piece key={i} u={u} box={[x - half, y - 2, half * 2, n * 22 + 4]} origin={[x, y]} style={{
+              transform: [{ rotate: clock.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: (i % 2 ? [0, 3, 0, -3, 0] : [0, -3, 0, 3, 0]).map((v) => `${v}deg`) }) }],
+            }}>
+              <Path d={d} stroke="#000000" strokeWidth={2.6} fill="none" opacity={0.25} transform="translate(0.8 1)" />
+              <Path d={d} stroke={st[4]} strokeWidth={2} fill="none" strokeLinecap="round" opacity={0.95} />
+            </Piece>
+          );
+        })}
+        <LiveFallingConfetti items={CARNIVAL_CONFETTI} u={u} clock={clock} />
+        {/* Destellos del antifaz, en la escala del balón grande */}
+        {[[-10, -9, 2.2, 0.1], [13.5, -6, 1.6, 0.45], [-15, 1, 1.4, 0.7]].map(([dx, dy, r, ph]) => (
+          <LiveSpark key={dx} u={u} clock={clock} x={bx + dx * scale} y={by + dy * scale} r={r * scale} k={0.28} fill="#ffffff" phase={ph} min={0.1} max={1} length={0.24} />
+        ))}
+      </>
     );
   },
 };
@@ -485,6 +631,9 @@ const F_EMBERS = Array.from({ length: 22 }, (_, i) => {
   const r = (k) => ((Math.sin((i + 3) * 78.233 * k) * 43758.5453) % 1 + 1) % 1;
   return [8 + r(1) * 304, r(2), 0.7 + r(3) * 1.4, (r(4) - 0.5) * 26, ['#ff8a3d', '#ffd56b', '#ff5a00', '#ffd9b8'][i % 4]];
 });
+const F_STRIPE = (i) => `M${i * 34 - 120} 190 L${i * 34 + 20} -10 L${i * 34 + 32} -10 L${i * 34 - 108} 190 Z`;
+const F_SPARKS = [[128, 26, 0.2], [176, 46, 0.6]];
+
 const founders = {
   defs: (id) => [
     <RadialGradient key="bg" id={`${id}-fbg`} cx="72%" cy="40%" r="85%">
@@ -521,7 +670,7 @@ const founders = {
       <Stop offset="1" stopColor="#a33200" />
     </LinearGradient>,
   ],
-  draw: (id, clock) => (
+  draw: (id, clock, live) => (
     <G>
       <Rect width={320} height={180} fill={`url(#${id}-fbg)`} />
       {/* Guilloché alrededor del logo */}
@@ -530,16 +679,16 @@ const founders = {
       </G>
       {/* Foil holográfico en diagonal */}
       {Array.from({ length: 12 }, (_, i) => {
-        const d = `M${i * 34 - 120} 190 L${i * 34 + 20} -10 L${i * 34 + 32} -10 L${i * 34 - 108} 190 Z`;
-        return clock
+        const d = F_STRIPE(i);
+        return clock && !live
           ? <AnimatedPath key={i} d={d} fill={F_HOLO[i % 4]} opacity={twinkle(clock, (i * 0.09) % 0.9, 0.03, 0.15, 0.3)} />
           : <Path key={i} d={d} fill={F_HOLO[i % 4]} opacity={0.07} />;
       })}
       {/* Logo: halo que respira, silueta naranja y brillo que la cruza */}
-      {clock
+      {live ? null : clock
         ? <AnimatedCircle cx={F_LOGO_C.x} cy={F_LOGO_C.y} r={pulse(clock, 58, 76, 2)} fill={`url(#${id}-fhalo)`} />
         : <Circle cx={F_LOGO_C.x} cy={F_LOGO_C.y} r={66} fill={`url(#${id}-fhalo)`} />}
-      <G mask={`url(#${id}-flogo)`}>
+      {live ? null : <G mask={`url(#${id}-flogo)`}>
         {clock
           ? <AnimatedRect x={0} y={0} width={320} height={180} fill={`url(#${id}-ffill)`} opacity={pulse(clock, 0.55, 0.85, 2)} />
           : <Rect x={0} y={0} width={320} height={180} fill={`url(#${id}-ffill)`} opacity={0.75} />}
@@ -548,9 +697,9 @@ const founders = {
             ? <AnimatedRect x={cycled(clock, 0.1, [[0, 120], [0.55, 340], [1, 340]])} y={-60} width={60} height={300} fill={`url(#${id}-fshine)`} opacity={0.9} />
             : <Rect x={200} y={-60} width={60} height={300} fill={`url(#${id}-fshine)`} opacity={0.6} />}
         </G>
-      </G>
+      </G>}
       {/* Brasas que suben */}
-      {clock ? F_EMBERS.map(([x, phase, r, drift, color], i) => (
+      {live ? null : clock ? F_EMBERS.map(([x, phase, r, drift, color], i) => (
         <AnimatedCircle key={`e${i}`} r={r} fill={color}
           cx={cycled(clock, phase, [[0, x], [1, x + drift]])}
           cy={cycled(clock, phase, [[0, 175], [1, 10]])}
@@ -569,13 +718,44 @@ const founders = {
         <Circle cx={110} cy={31} r={6.2} fill="none" stroke="#ffd9b8" strokeWidth={0.45} opacity={0.75} />
         <SvgText x={110} y={34.4} textAnchor="middle" fontSize={8} fontWeight="900" fill="#ffffff">F</SvgText>
       </G>
-      {[[128, 26, 0.2], [176, 46, 0.6]].map(([x, y, phase], i) => (
+      {live ? null : F_SPARKS.map(([x, y, phase], i) => (
         clock
           ? <AnimatedPath key={`d${i}`} d={star4(x, y, 4, 0.18)} fill={F_HOLO[i + 1]} opacity={twinkle(clock, phase, 0.2, 1, 0.3)} />
           : <Path key={`d${i}`} d={star4(x, y, 3.4, 0.18)} fill={F_HOLO[i + 1]} opacity={0.85} />
       ))}
     </G>
   ),
+  live: ({ id, u, clock }) => {
+    const pid = `${id}-lv`;
+    const defs = founders.defs(pid);
+    return (
+      <>
+        {/* Foil: las 12 franjas en 3 capas que se encienden por turnos */}
+        <LiveTwinkleGroups u={u} clock={clock} box={[0, 0, 320, 180]} items={Array.from({ length: 12 }, (_, i) => i)} phaseOf={(i) => (i * 0.09) % 0.9 * 0.8} min={0.03} max={0.15} length={0.3}
+          render={(i) => <Path key={i} d={F_STRIPE(i)} fill={F_HOLO[i % 4]} />} />
+        <LiveHalo u={u} defs={defs} clock={clock} cx={F_LOGO_C.x} cy={F_LOGO_C.y} rMin={58} rMax={76} cycles={2} fill={`url(#${pid}-fhalo)`} />
+        {/* El logo encima de su halo (capa del tamaño de la portada, como en la carta: la máscara va en sus coordenadas) */}
+        <Piece u={u} box={[0, 0, 320, 180]} defs={defs} style={{ opacity: pulse(clock, 0.75, 1, 2) }}>
+          <G mask={`url(#${pid}-flogo)`}>
+            <Rect x={0} y={0} width={320} height={180} fill={`url(#${pid}-ffill)`} opacity={0.85} />
+          </G>
+        </Piece>
+        {/* Brasas que suben */}
+        {F_EMBERS.map(([x, phase, r, drift, color], i) => (
+          <Piece key={`e${i}`} u={u} box={[x - r, 175 - r, r * 2, r * 2]} style={{
+            opacity: cycled(clock, phase, [[0, 0], [0.15, 0.95], [0.7, 0.6], [1, 0]]),
+            transform: [
+              { translateX: cycled(clock, phase, [[0, 0], [1, drift * u]]) },
+              { translateY: cycled(clock, phase, [[0, 0], [1, -165 * u]]) },
+            ],
+          }}>
+            <Circle cx={x} cy={175} r={r} fill={color} />
+          </Piece>
+        ))}
+        {F_SPARKS.map(([x, y, phase], i) => <LiveSpark key={x} u={u} clock={clock} x={x} y={y} r={4} k={0.18} fill={F_HOLO[i + 1]} phase={phase} min={0.2} max={1} length={0.3} />)}
+      </>
+    );
+  },
 };
 
 export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, sanValentin, founders };

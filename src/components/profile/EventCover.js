@@ -3,23 +3,27 @@
 // pinta esa; si no, esta genérica, que usa el mismo diseño que la carta: fondo y decoración de la
 // semana a lo ancho, el nombre del evento a la izquierda y, a la derecha, el
 // escudo con su ilustración (o su emblema si aún no tiene ilustración).
-// Las legendarias se mueven como la carta: su decoración, su ilustración y
-// un brillo que cruza toda la portada (CoverSweep).
+// Las legendarias se mueven en CAPAS NATIVAS: el SVG grande se pinta una sola
+// vez, quieto, y encima van vistas pequeñas que mueve el reloj nativo (las
+// define cada portada en eventCoverArt.js con live()), más el brillo que cruza
+// la portada. Nada se recalcula en JavaScript en cada fotograma. Las capas
+// se montan cuando acaba la transición de pantalla, para que entrar no dé
+// tirones. Las genéricas solo llevan el brillo.
 //
 // Hueco libre en el perfil (ver eventCoverArt.js): el avatar tapa el centro de
 // abajo, la racha la esquina de arriba a la derecha y el degradado todo lo que
 // queda por debajo de y≈100. Por eso el escudo va arriba a la izquierda y el
 // nombre a su lado, sin llegar a la racha.
-import React, { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { memo, useEffect, useMemo, useState } from 'react';
+import { InteractionManager, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { CARD_BY_KEY } from '../../utils/weeklyCards';
 import { INNER, SHIELD } from './PlayerCard';
 import { Motif } from './WeeklyCard';
 import { WEEKLY_ART } from './weeklyCardArt';
-import { CoverSweep, EVENT_COVER_ART, coverSweepDefs } from './eventCoverArt';
-import { useLegendClock } from './legendMotion';
+import { EVENT_COVER_ART, LiveCoverSweep } from './eventCoverArt';
+import { useNativeLegendClock } from './legendMotion';
 
 const W = 320;
 const H = 180;
@@ -40,31 +44,64 @@ function splitLabel(label) {
 export const CARD_COVER_PREFIX = 'CARD:';
 export const eventCoverTheme = (code) => (String(code || '').startsWith(CARD_COVER_PREFIX) ? CARD_BY_KEY[code.slice(CARD_COVER_PREFIX.length)] || null : null);
 
-export default function EventCover({ code, idBase, animated = true }) {
+/** true cuando ha terminado la animación de entrar en la pantalla. */
+function useAfterTransition(enabled) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const task = InteractionManager.runAfterInteractions(() => setReady(true));
+    return () => task.cancel();
+  }, [enabled]);
+  return ready;
+}
+
+function EventCover({ code, idBase, animated = true }) {
   const theme = eventCoverTheme(code);
   const legendary = theme?.level === 'legendary';
   // Las de edición especial (Founders) también se mueven
-  const clock = useLegendClock(Boolean(theme) && (legendary || theme.level === 'special') && animated);
+  const moving = Boolean(theme) && (legendary || theme.level === 'special') && animated;
+  const ready = useAfterTransition(moving);
+  const clock = useNativeLegendClock(moving && ready);
   const [size, setSize] = useState(null);
   const id = `${idBase}ev`;
   const seed = theme ? (theme.week || theme.year) * 7 + (theme.sede ? theme.sede.length : 0) : 0;
-  const wideMotif = useMemo(() => (theme ? <Motif kind={theme.motif} colors={theme.motifColors} seed={seed + 1} clock={clock} /> : null), [theme, seed, clock]);
-  const crestMotif = useMemo(() => (theme ? <Motif kind={theme.motif} colors={theme.motifColors} seed={seed} clock={clock} /> : null), [theme, seed, clock]);
+  const custom = theme?.art ? EVENT_COVER_ART[theme.art] : null;
+  const live = Boolean(clock && size && (!custom || custom.live));
+
+  // El "slice" del SVG: dónde cae el viewBox de 320x180 en la vista.
+  const k = size ? Math.max(size.width / W, size.height / H) : 1;
+  const stage = size ? { position: 'absolute', left: (size.width - W * k) / 2, top: (size.height - H * k) / 2, width: W * k, height: H * k } : null;
+
+  // La portada quieta: se pinta una vez y no vuelve a renderizarse mientras se mueve.
+  const still = useMemo(() => {
+    if (!custom) return null;
+    return (
+      <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
+        <Defs>{custom.defs ? custom.defs(id) : null}</Defs>
+        {custom.draw(id, null, live)}
+      </Svg>
+    );
+  }, [custom, id, live]);
+  const wideMotif = useMemo(() => (theme && !custom ? <Motif kind={theme.motif} colors={theme.motifColors} seed={seed + 1} clock={null} /> : null), [theme, custom, seed]);
+  const crestMotif = useMemo(() => (theme && !custom ? <Motif kind={theme.motif} colors={theme.motifColors} seed={seed} clock={null} /> : null), [theme, custom, seed]);
   if (!theme) return null;
 
+  const onLayout = (e) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (!size || size.width !== width || size.height !== height) setSize({ width, height });
+  };
+
   // Portada dibujada a mano para esta carta (eventCoverArt.js), si ya la tiene.
-  const custom = theme.art ? EVENT_COVER_ART[theme.art] : null;
   if (custom) {
     return (
-      <View style={StyleSheet.absoluteFill}>
-        <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
-          <Defs>
-            {custom.defs ? custom.defs(id) : null}
-            {coverSweepDefs(id)}
-          </Defs>
-          {custom.draw(id, clock)}
-          <CoverSweep id={id} clock={clock} />
-        </Svg>
+      <View style={styles.root} onLayout={onLayout}>
+        {still}
+        {live ? (
+          <View pointerEvents="none" style={stage}>
+            {custom.live({ id, u: k, clock })}
+            <LiveCoverSweep id={id} u={k} clock={clock} />
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -81,19 +118,16 @@ export default function EventCover({ code, idBase, animated = true }) {
   // El SVG recorta con "slice": se calcula dónde cae el escudo en pantalla.
   let emblem = null;
   if (size) {
-    const k = Math.max(size.width / W, size.height / H);
-    const offX = (size.width - W * k) / 2;
-    const offY = (size.height - H * k) / 2;
     const iconSize = 100 * CREST.scale * k;
     emblem = (
-      <View pointerEvents="none" style={{ position: 'absolute', left: offX + (CREST.x + 100 * CREST.scale) * k - iconSize / 2, top: offY + (CREST.y + 120 * CREST.scale) * k - iconSize / 2 }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: stage.left + (CREST.x + 100 * CREST.scale) * k - iconSize / 2, top: stage.top + (CREST.y + 120 * CREST.scale) * k - iconSize / 2 }}>
         <MaterialCommunityIcons name={theme.icon} size={iconSize} color={theme.accent} style={{ opacity: art ? 0.75 : 0.9 }} />
       </View>
     );
   }
 
   return (
-    <View style={StyleSheet.absoluteFill} onLayout={(e) => setSize(e.nativeEvent.layout)}>
+    <View style={styles.root} onLayout={onLayout}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
         <Defs>
           <RadialGradient id={`${id}bg`} cx="20%" cy="35%" r="90%">
@@ -119,7 +153,6 @@ export default function EventCover({ code, idBase, animated = true }) {
           </LinearGradient>
           <ClipPath id={`${id}clip`}><Path d={INNER} /></ClipPath>
           {art?.defs ? art.defs(id) : null}
-          {coverSweepDefs(id)}
         </Defs>
 
         {/* Fondo a lo ancho con la decoración de la carta */}
@@ -141,15 +174,19 @@ export default function EventCover({ code, idBase, animated = true }) {
           <Path d={INNER} fill={`url(#${id}base)`} />
           <G clipPath={`url(#${id}clip)`}>
             {crestMotif}
-            {art?.back ? art.back(id, clock) : null}
-            {art?.over ? art.over(id, clock) : null}
+            {art?.back ? art.back(id, null) : null}
+            {art?.over ? art.over(id, null) : null}
           </G>
           <Path d={INNER} fill="none" stroke={theme.rim[1]} strokeOpacity="0.6" strokeWidth="1" />
-          {art?.rim ? art.rim(id, clock) : null}
+          {art?.rim ? art.rim(id, null) : null}
         </G>
-        <CoverSweep id={id} clock={clock} />
       </Svg>
       {emblem}
+      {live ? <View pointerEvents="none" style={stage}><LiveCoverSweep id={id} u={k} clock={clock} /></View> : null}
     </View>
   );
 }
+
+const styles = StyleSheet.create({ root: { ...StyleSheet.absoluteFillObject, overflow: 'hidden' } });
+
+export default memo(EventCover);

@@ -1,6 +1,6 @@
 // Selector de portada en "Editar perfil": las libres y las que ya has ganado
 // arriba (no se pueden subir fotos); debajo, las que faltan con su reto y tu progreso.
-import React from 'react';
+import React, { memo } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CoverArt, DEFAULT_COVER, hasCoverArt } from './ProfileCover';
@@ -22,7 +22,7 @@ function Thumb({ selected, locked, onPress, children, label, badge }) {
   );
 }
 
-export default function CoverPicker({ covers, eventCovers, equipped, onSelect, onOpenAlbum }) {
+function CoverPicker({ covers, eventCovers, equipped, onSelect, onOpenAlbum }) {
   // La app puede ir por delante del catálogo: solo se enseñan las que sabe dibujar.
   const known = (covers || []).filter((cover) => hasCoverArt(cover.code));
   // Las de cartas del álbum, las más especiales, van primero.
@@ -102,3 +102,5 @@ const styles = StyleSheet.create({
   progressFill: { height: 4, borderRadius: 2, backgroundColor: ORANGE },
   progressText: { color: '#ccc', fontSize: 12, fontWeight: '700', minWidth: 42, textAlign: 'right' },
 });
+
+export default memo(CoverPicker);

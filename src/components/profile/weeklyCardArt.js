@@ -35,15 +35,15 @@ export function Piece({ u, box, defs, style, origin, children }) {
     </Animated.View>
   );
 }
-const LiveRoot = ({ children }) => <View pointerEvents="none" style={StyleSheet.absoluteFill}>{children}</View>;
+export const LiveRoot = ({ children }) => <View pointerEvents="none" style={StyleSheet.absoluteFill}>{children}</View>;
 // Halo que late: círculo de radio rMax con la escala entre rMin/rMax y 1.
-const LiveHalo = ({ u, defs, clock, cx, cy, rMin, rMax, fill, cycles = 3, opacity }) => (
+export const LiveHalo = ({ u, defs, clock, cx, cy, rMin, rMax, fill, cycles = 3, opacity }) => (
   <Piece u={u} box={[cx - rMax, cy - rMax, rMax * 2, rMax * 2]} defs={defs} style={{ opacity: opacity || 1, transform: [{ scale: pulse(clock, rMin / rMax, 1, cycles) }] }}>
     <Circle cx={cx} cy={cy} r={rMax} fill={fill} />
   </Piece>
 );
 // Destello que parpadea
-const LiveSpark = ({ u, clock, x, y, r, k, fill, phase, min, max, length }) => (
+export const LiveSpark = ({ u, clock, x, y, r, k, fill, phase, min, max, length }) => (
   <Piece u={u} box={[x - r - 0.5, y - r - 0.5, r * 2 + 1, r * 2 + 1]} style={{ opacity: twinkle(clock, phase, min, max, length) }}>
     <Path d={star4(x, y, r, k)} fill={fill} />
   </Piece>
@@ -295,7 +295,7 @@ export function Firework({ x, y, r, phase, color, clock }) {
 
 // Fuego artificial en capa nativa: los rayos (de 0,55·r a r) crecen desde el
 // centro con la escala y se apagan con la opacidad, como en Firework.
-function LiveFirework({ u, clock, x, y, r, phase, color }) {
+export function LiveFirework({ u, clock, x, y, r, phase, color }) {
   const p = Math.min(phase, 0.7);
   const grow = clock.interpolate({ inputRange: [0, p, p + 0.12, p + 0.3, 1], outputRange: [0.15, 0.15, 0.85, 1.1, 1.1] });
   const fade = clock.interpolate({ inputRange: [0, p, p + 0.04, p + 0.2, p + 0.3, 1], outputRange: [0, 0, 1, 0.8, 0, 0] });

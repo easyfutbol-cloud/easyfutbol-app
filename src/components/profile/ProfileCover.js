@@ -2,7 +2,7 @@
 // (vectorial, sin imágenes: llega por OTA y se ve nítida a cualquier tamaño);
 // si no, su foto subida; y si tampoco, el degradado de su color.
 // El catálogo (nombres y retos) viene del backend: profileCoverRules.js.
-import React, { useId } from 'react';
+import React, { memo, useId } from 'react';
 import { StyleSheet, View } from 'react-native';
 import EventCover, { eventCoverTheme } from './EventCover';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
@@ -284,7 +284,7 @@ const ART = {
 export const hasCoverArt = (code) => Boolean(code && (ART[code] || eventCoverTheme(code)));
 
 /** Solo el dibujo de una portada del catálogo (para la portada y las miniaturas). */
-export function CoverArt({ code, style, animated = false }) {
+function CoverArtBase({ code, style, animated = false }) {
   const rawId = useId();
   const id = `cv${rawId.replace(/[^a-zA-Z0-9]/g, '')}`;
   if (eventCoverTheme(code)) return <EventCover code={code} idBase={id} animated={animated} />;
@@ -296,12 +296,16 @@ export function CoverArt({ code, style, animated = false }) {
     </Svg>
   );
 }
+// Memo: la pantalla de editar perfil se renderiza en cada tecla; las portadas no.
+export const CoverArt = memo(CoverArtBase);
 
 // Ya no hay portadas con foto: quien no ha elegido ninguna lleva el césped.
 export const DEFAULT_COVER = 'CESPED';
 
 /** Portada completa del catálogo (la elegida o la de por defecto). Rellena a su contenedor. */
-export default function ProfileCover({ code }) {
+function ProfileCover({ code }) {
   const shown = hasCoverArt(code) ? code : DEFAULT_COVER;
   return <View style={StyleSheet.absoluteFill}><CoverArt code={shown} animated /></View>;
 }
+
+export default memo(ProfileCover);

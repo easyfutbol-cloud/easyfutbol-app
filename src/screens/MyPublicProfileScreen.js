@@ -191,16 +191,18 @@ export default function MyPublicProfileScreen({ navigation }) {
     saveSettings(visibleStats, value);
   };
 
-  const selectCover = async (code) => {
-    const previous = coverCode;
-    setCoverCode(code);
+  // Estables (useCallback) para que el selector de portadas no se repinte en cada tecla.
+  const selectCover = useCallback(async (code) => {
+    let previous = null;
+    setCoverCode((current) => { previous = current; return code; });
     try {
       await api.put('/player-profile/me/cover', { code });
     } catch (e) {
       setCoverCode(previous);
       Alert.alert('Portada', e?.response?.data?.msg || e.message || 'No se pudo cambiar la portada');
     }
-  };
+  }, []);
+  const openAlbum = useCallback(() => navigation.navigate('WeeklyCardsAlbum'), [navigation]);
 
   const openMatchPicker = async (localUri) => {
     setPendingPhotoUri(localUri);
@@ -295,7 +297,7 @@ export default function MyPublicProfileScreen({ navigation }) {
             <CoverPicker
               covers={covers}
               eventCovers={eventCovers}
-              onOpenAlbum={() => navigation.navigate('WeeklyCardsAlbum')}
+              onOpenAlbum={openAlbum}
               equipped={coverCode}
               onSelect={selectCover}
             />
