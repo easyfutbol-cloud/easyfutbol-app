@@ -1379,4 +1379,49 @@ const diaMadre = {
   },
 };
 
-export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, diaDeporte, villalar, diaLibro, diaMadre, founders };
+// --- San Pedro Regalado (S20 Valladolid) ---------------------------------------
+// Granate de fiestas: fuegos artificiales apagados en el cielo, una línea de
+// tejados al fondo y, a la derecha, la torre dorada del campanario bajo sus dos
+// palmeras de fuego (la escena de la punta de la carta, en grande).
+const SPR_SCENE = { x: 262, y: 100, scale: 2.6 }; // la escena de la carta está en (100, 260)
+const SPR_FIREWORKS = [[192, 62, 11, '#f7d58a'], [206, 118, 9, '#ff9a3d'], [300, 34, 8, '#f7d58a']];
+// Tejados: [x, ancho, alto]
+const SPR_ROOFS = [[214, 14, 12], [228, 12, 18], [284, 12, 14], [298, 16, 21], [314, 14, 12]];
+
+const sanPedroRegalado = {
+  defs: (id) => [
+    <RadialGradient key="sky" id={`${id}-sky`} cx="80%" cy="55%" r="90%">
+      <Stop offset="0" stopColor="#a3203d" />
+      <Stop offset="0.45" stopColor="#4a0a19" />
+      <Stop offset="1" stopColor="#140308" />
+    </RadialGradient>,
+    <LinearGradient key="title" id={`${id}-title`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#fff3cc" />
+      <Stop offset="0.55" stopColor="#f7d58a" />
+      <Stop offset="1" stopColor="#d9a23a" />
+    </LinearGradient>,
+    ...WEEKLY_ART.sanPedroRegalado.defs(id),
+  ],
+  draw: (id) => {
+    const p = SPR_SCENE;
+    const ground = p.y + 14 * p.scale;
+    return (
+      <G>
+        <Rect width={320} height={180} fill={`url(#${id}-sky)`} />
+        {SPR_FIREWORKS.map(([x, y, r, c]) => <Firework key={`${x}-${y}`} x={x} y={y} r={r} phase={0} color={c} clock={null} />)}
+        {SPR_ROOFS.map(([x, w, h]) => <Path key={x} d={`M${x} ${ground} L${x} ${ground - h} L${x + w / 2} ${ground - h - 5} L${x + w} ${ground - h} L${x + w} ${ground} Z`} fill="#2a0610" opacity={0.9} />)}
+        <Rect x={140} y={ground} width={190} height={40} fill="#1c040b" />
+        <G transform={`translate(${p.x - 100 * p.scale} ${p.y - 260 * p.scale}) scale(${p.scale})`}>
+          {WEEKLY_ART.sanPedroRegalado.over(id)}
+        </G>
+        {/* Nombre */}
+        <SvgText x={20} y={38} fontSize={9} fontWeight="800" fill="#fff" letterSpacing={3.5}>SEMANA 20 · 2027</SvgText>
+        <SvgText x={17} y={64} fontFamily={GALA_FONT} fontWeight="700" fontSize={27} letterSpacing={0.5} fill={`url(#${id}-title)`}>San Pedro</SvgText>
+        <SvgText x={17} y={88} fontFamily={GALA_FONT} fontWeight="700" fontSize={27} letterSpacing={0.5} fill={`url(#${id}-title)`}>Regalado</SvgText>
+        <SvgText x={20} y={100} fontSize={7.5} fontWeight="800" fill="#f7d58a" letterSpacing={2.5}>★ FIESTAS DE VALLADOLID</SvgText>
+      </G>
+    );
+  },
+};
+
+export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, diaDeporte, villalar, diaLibro, diaMadre, sanPedroRegalado, founders };
