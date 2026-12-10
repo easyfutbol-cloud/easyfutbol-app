@@ -1233,4 +1233,48 @@ const diaDeporte = {
   },
 };
 
-export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, diaDeporte, founders };
+// --- Villalar · Día de Castilla y León (S16, Valladolid) ---------------------
+// Morado comunero con franjas suaves, campos de Castilla al atardecer y, a la
+// derecha, el castillo dorado de la carta, en grande.
+const VILLALAR_CASTLE = { x: 264, y: 106, scale: 2.6 }; // el castillo de la carta está en (100, 261)
+const VILLALAR_STARS = [[196, 40, 2.2], [150, 24, 1.6], [312, 96, 1.8], [182, 112, 1.6]];
+
+const villalar = {
+  defs: (id) => [
+    <RadialGradient key="sky" id={`${id}-sky`} cx="80%" cy="60%" r="90%">
+      <Stop offset="0" stopColor="#a64fc0" />
+      <Stop offset="0.45" stopColor="#4a1454" />
+      <Stop offset="1" stopColor="#100413" />
+    </RadialGradient>,
+    <LinearGradient key="goldt" id={`${id}-goldt`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#fff4bf" />
+      <Stop offset="0.5" stopColor="#f2c14e" />
+      <Stop offset="1" stopColor="#a8791a" />
+    </LinearGradient>,
+    ...WEEKLY_ART.villalar.defs(id),
+  ],
+  draw: (id) => {
+    const c = VILLALAR_CASTLE;
+    return (
+      <G>
+        <Rect width={320} height={180} fill={`url(#${id}-sky)`} />
+        {/* Franjas del pendón, muy suaves */}
+        {[0, 1, 2, 3].map((k) => <Path key={k} d={`M${-40 + k * 46} 190 L${120 + k * 46} -10 L${140 + k * 46} -10 L${-20 + k * 46} 190 Z`} fill="#e3a6f5" opacity={0.05} />)}
+        {/* Campos de Castilla */}
+        <Path d="M150 146 Q 220 124 330 132 L330 190 L150 190 Z" fill="#2a0a30" />
+        <Path d="M-10 150 Q 80 128 190 142 L190 190 L-10 190 Z" fill="#1c0620" />
+        <Path d="M150 146 Q 220 124 330 132" stroke="#f2c14e" strokeWidth={0.7} fill="none" opacity={0.4} />
+        {VILLALAR_STARS.map(([x, y, r]) => <Path key={x} d={star4(x, y, r)} fill="#ffe8a3" opacity={0.75} />)}
+        <G transform={`translate(${c.x - 100 * c.scale} ${c.y - 261 * c.scale}) scale(${c.scale})`}>
+          {WEEKLY_ART.villalar.over(id)}
+        </G>
+        {/* Nombre */}
+        <SvgText x={20} y={40} fontSize={9} fontWeight="800" fill="#fff" letterSpacing={3.5}>SEMANA 16 · 2027</SvgText>
+        <SvgText x={16} y={76} fontFamily={GALA_FONT} fontWeight="700" fontSize={36} letterSpacing={0.5} fill={`url(#${id}-goldt)`} stroke="#4a1454" strokeWidth={0.4}>Villalar</SvgText>
+        <SvgText x={20} y={95} fontSize={7.5} fontWeight="800" fill="#e3a6f5" letterSpacing={2.5}>★ CASTILLA Y LEÓN</SvgText>
+      </G>
+    );
+  },
+};
+
+export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, diaDeporte, villalar, founders };
