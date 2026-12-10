@@ -17,10 +17,11 @@
 //   fondo general  todo, siempre con poca opacidad
 import React from 'react';
 import { Platform } from 'react-native';
-import { Circle, ClipPath, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import { Circle, ClipPath, Ellipse, G, Image as SvgImage, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { AnimatedCircle, AnimatedLine, AnimatedPath, AnimatedRect, pulse, twinkle } from './legendMotion';
+import { INNER, SHIELD } from './PlayerCard';
 
-const star4 = (x, y, r, k = 0.28) => `M${x} ${y - r} L${x + r * k} ${y - r * k} L${x + r} ${y} L${x + r * k} ${y + r * k} L${x} ${y + r} L${x - r * k} ${y + r * k} L${x - r} ${y} L${x - r * k} ${y - r * k} Z`;
+export const star4 = (x, y, r, k = 0.28) => `M${x} ${y - r} L${x + r * k} ${y - r * k} L${x + r} ${y} L${x + r * k} ${y + r * k} L${x} ${y + r} L${x - r * k} ${y + r * k} L${x - r} ${y} L${x - r * k} ${y - r * k} Z`;
 
 // Rey Mago visto de espaldas, mirando a la estrella. Pies en (0,0), mide unas
 // 80 unidades hacia arriba. kind: 'crown' (corona de picos y melena), 'turban'
@@ -213,7 +214,7 @@ const FIREWORKS = [
   [170, 44, 15, 0.8, '#ff9ee0'],
 ];
 
-function Firework({ x, y, r, phase, color, clock }) {
+export function Firework({ x, y, r, phase, color, clock }) {
   const rays = 12;
   if (!clock) {
     return (
@@ -249,7 +250,7 @@ function Firework({ x, y, r, phase, color, clock }) {
 }
 
 // Tipografía de gala para el año: Didot en iOS (serif de alto contraste), serif en Android
-const GALA_FONT = Platform.select({ ios: 'Didot', default: 'serif' });
+export const GALA_FONT = Platform.select({ ios: 'Didot', default: 'serif' });
 
 const finDeAno = {
   hideEmblem: true,
@@ -2042,4 +2043,189 @@ const piscina = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, mundialFemenino, piscina, finDeAno };
+// Founders (edición especial): negro mate con foil holográfico que brilla en
+// diagonal, guilloché de billete detrás y, en la punta, un sello de lacre
+// naranja con el número de fundador (orden de su primer partido).
+const HOLO = ['#ff5a00', '#ff8fd0', '#8fe3ff', '#ffd56b'];
+// Logo de EasyFutbol de fondo: la silueta blanca hace de máscara y por dentro
+// pasa un brillo holográfico; detrás, un halo naranja que respira.
+export const LOGO_WHITE = require('../../../assets/wrapped/logo-white.png');
+const LOGO = { x: 12, y: 68, w: 176, h: 176 * (544 / 868) };
+const LOGO_C = { x: LOGO.x + LOGO.w * 0.48, y: LOGO.y + LOGO.h * 0.55 };
+const FOUNDER_TIERS = { bronze: 'BRONCE', silver: 'PLATA', gold: 'ORO', elite: 'ÉLITE' };
+// Brasas que suben de la punta y se apagan: [x, fase, tamaño, deriva, color]
+const FOUNDER_EMBERS = Array.from({ length: 16 }, (_, i) => {
+  const r = (k) => ((Math.sin((i + 1) * 12.9898 * k) * 43758.5453) % 1 + 1) % 1;
+  return [22 + r(1) * 156, r(2), 0.7 + r(3) * 1.3, (r(4) - 0.5) * 22, ['#ff8a3d', '#ffd56b', '#ff5a00', '#ffd9b8'][i % 4]];
+});
+/**
+ * Valor que recorre un ciclo desfasado: keyframes [[progreso 0–1, valor]] y la
+ * pieza empieza en `phase` del reloj (vuelve a empezar al llegar al final).
+ */
+export function cycled(clock, phase, keyframes) {
+  const at = (p) => {
+    for (let k = 1; k < keyframes.length; k += 1) {
+      const [p0, v0] = keyframes[k - 1]; const [p1, v1] = keyframes[k];
+      if (p <= p1) return v0 + ((p - p0) / (p1 - p0 || 1)) * (v1 - v0);
+    }
+    return keyframes[keyframes.length - 1][1];
+  };
+  const points = new Map([[0, at(phase)], [1, at(phase)]]);
+  for (const [p, v] of keyframes) points.set(((p - phase) % 1 + 1) % 1, v);
+  const cut = 1 - phase; // aquí la pieza vuelve al principio
+  if (cut > 0 && cut < 1) { points.set(cut, at(1)); points.set(Math.min(cut + 0.0001, 1), at(0)); }
+  const sorted = [...points.entries()].sort((x, y) => x[0] - y[0]);
+  return clock.interpolate({ inputRange: sorted.map(([t]) => t), outputRange: sorted.map(([, v]) => v) });
+}
+const SEAL = { cx: 100, cy: 263, r: 13 };
+const sealPath = (() => {
+  const n = 22;
+  return `${Array.from({ length: n * 2 }, (_, i) => {
+    const a = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2;
+    const r = i % 2 ? SEAL.r * 0.9 : SEAL.r;
+    return `${i ? 'L' : 'M'}${(SEAL.cx + r * Math.cos(a)).toFixed(2)} ${(SEAL.cy + r * Math.sin(a)).toFixed(2)}`;
+  }).join(' ')} Z`;
+})();
+const founders = {
+  hideEmblem: true,
+  yearInArt: true, // "EST · 2026" arriba
+  footerTop: 229,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="seal" id={`${id}-seal`} x1="0" y1="0" x2="1" y2="1">
+      <Stop offset="0" stopColor="#ff9a4d" />
+      <Stop offset="0.55" stopColor="#ff5a00" />
+      <Stop offset="1" stopColor="#a33200" />
+    </LinearGradient>,
+    <RadialGradient key="sealglow" id={`${id}-sealglow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ff5a00" stopOpacity="0.55" />
+      <Stop offset="1" stopColor="#ff5a00" stopOpacity="0" />
+    </RadialGradient>,
+    <LinearGradient key="holo" id={`${id}-holo`} x1="0" y1="0" x2="1" y2="1">
+      {HOLO.map((c, i) => <Stop key={c} offset={i / (HOLO.length - 1)} stopColor={c} />)}
+    </LinearGradient>,
+    <Mask key="logomask" id={`${id}-logomask`} maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="290">
+      <SvgImage href={LOGO_WHITE} x={LOGO.x} y={LOGO.y} width={LOGO.w} height={LOGO.h} preserveAspectRatio="xMidYMid meet" />
+    </Mask>,
+    <LinearGradient key="logofill" id={`${id}-logofill`} x1="0" y1="0" x2="1" y2="1">
+      <Stop offset="0" stopColor="#ff8a3d" />
+      <Stop offset="0.6" stopColor="#ff5a00" />
+      <Stop offset="1" stopColor="#b33a00" />
+    </LinearGradient>,
+    <LinearGradient key="logoshine" id={`${id}-logoshine`} x1="0" y1="0" x2="1" y2="0">
+      <Stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+      <Stop offset="0.35" stopColor="#ffd9b8" stopOpacity="0.7" />
+      <Stop offset="0.5" stopColor="#ffffff" stopOpacity="1" />
+      <Stop offset="0.65" stopColor="#8fe3ff" stopOpacity="0.7" />
+      <Stop offset="1" stopColor="#ff8fd0" stopOpacity="0" />
+    </LinearGradient>,
+    <Mask key="rimmask" id={`${id}-rimmask`} maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="290">
+      <Path d={SHIELD} fill="#ffffff" />
+      <Path d={INNER} fill="#000000" />
+    </Mask>,
+    <LinearGradient key="rimshine" id={`${id}-rimshine`} x1="0" y1="0" x2="1" y2="0">
+      <Stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+      <Stop offset="0.3" stopColor="#ff8fd0" stopOpacity="0.9" />
+      <Stop offset="0.5" stopColor="#ffffff" stopOpacity="1" />
+      <Stop offset="0.7" stopColor="#8fe3ff" stopOpacity="0.9" />
+      <Stop offset="1" stopColor="#ffd56b" stopOpacity="0" />
+    </LinearGradient>,
+    <RadialGradient key="logohalo" id={`${id}-logohalo`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ff5a00" stopOpacity="0.38" />
+      <Stop offset="0.6" stopColor="#ff5a00" stopOpacity="0.1" />
+      <Stop offset="1" stopColor="#ff5a00" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  back: (id, clock) => (
+    <G>
+      {/* Guilloché: anillos finos como en un billete */}
+      <G opacity={0.16} fill="none" stroke="#ff8a3d" strokeWidth={0.35}>
+        {Array.from({ length: 26 }, (_, i) => <Circle key={i} cx={100} cy={128} r={8 + i * 6.5} />)}
+        {Array.from({ length: 24 }, (_, i) => {
+          const a = (i / 24) * Math.PI * 2;
+          return <Ellipse key={`e${i}`} cx={100 + 22 * Math.cos(a)} cy={128 + 22 * Math.sin(a)} rx={44} ry={44} strokeOpacity={0.5} />;
+        })}
+      </G>
+      {/* Logo de fondo: halo que respira, silueta naranja y un brillo que la cruza */}
+      {clock
+        ? <AnimatedCircle cx={LOGO_C.x} cy={LOGO_C.y} r={pulse(clock, 62, 80, 2)} fill={`url(#${id}-logohalo)`} />
+        : <Circle cx={LOGO_C.x} cy={LOGO_C.y} r={70} fill={`url(#${id}-logohalo)`} />}
+      <G mask={`url(#${id}-logomask)`}>
+        {clock
+          ? <AnimatedRect x={0} y={0} width={200} height={290} fill={`url(#${id}-logofill)`} opacity={pulse(clock, 0.3, 0.5, 2)} />
+          : <Rect x={0} y={0} width={200} height={290} fill={`url(#${id}-logofill)`} opacity={0.4} />}
+        <G rotation={18} origin={`${LOGO_C.x}, ${LOGO_C.y}`}>
+          {clock
+            ? <AnimatedRect x={clock.interpolate({ inputRange: [0, 0.55, 1], outputRange: [-90, 230, 230] })} y={-40} width={70} height={370} fill={`url(#${id}-logoshine)`} opacity={0.85} />
+            : <Rect x={70} y={-40} width={70} height={370} fill={`url(#${id}-logoshine)`} opacity={0.6} />}
+        </G>
+      </G>
+      {/* Foil holográfico: bandas diagonales que se encienden por turnos */}
+      {Array.from({ length: 9 }, (_, i) => {
+        const d = `M${i * 30 - 110} 300 L${i * 30 + 60} 0 L${i * 30 + 72} 0 L${i * 30 - 98} 300 Z`;
+        const color = HOLO[i % HOLO.length];
+        return clock
+          ? <AnimatedPath key={i} d={d} fill={color} opacity={twinkle(clock, (i * 0.11) % 0.9, 0.03, 0.16, 0.3)} />
+          : <Path key={i} d={d} fill={color} opacity={0.07} />;
+      })}
+      {/* EST · 2026 arriba en el centro */}
+      <Path d="M76 24 L88 24 M112 24 L124 24" stroke="#ffb07a" strokeWidth={0.5} opacity={0.8} />
+      <SvgText x={100} y={26} textAnchor="middle" fontSize={6.4} fontWeight="800" letterSpacing={1.4} fill="#ffb07a">EST · 2026</SvgText>
+      <Path d={star4(100, 15.5, 2.6, 0.2)} fill="#ffd9b8" />
+    </G>
+  ),
+  over: (id, clock, card) => {
+    const no = card?.founder_no ? String(card.founder_no) : null;
+    return (
+      <G>
+        {/* Brasas que suben y se apagan */}
+        {clock ? FOUNDER_EMBERS.map(([x, phase, r, drift, color], i) => (
+          <AnimatedCircle key={`em${i}`} r={r} fill={color}
+            cx={cycled(clock, phase, [[0, x], [1, x + drift]])}
+            cy={cycled(clock, phase, [[0, 258], [1, 40]])}
+            opacity={cycled(clock, phase, [[0, 0], [0.15, 0.95], [0.7, 0.6], [1, 0]])} />
+        )) : FOUNDER_EMBERS.slice(0, 8).map(([x, phase, r, , color], i) => (
+          <Circle key={`em${i}`} cx={x} cy={250 - phase * 200} r={r} fill={color} opacity={0.5} />
+        ))}
+        {clock
+          ? <AnimatedCircle cx={SEAL.cx} cy={SEAL.cy} r={pulse(clock, 18, 23, 2)} fill={`url(#${id}-sealglow)`} />
+          : <Circle cx={SEAL.cx} cy={SEAL.cy} r={20} fill={`url(#${id}-sealglow)`} />}
+        <Path d={sealPath} fill={`url(#${id}-seal)`} stroke="#6b2200" strokeWidth={0.4} />
+        <Circle cx={SEAL.cx} cy={SEAL.cy} r={SEAL.r * 0.72} fill="none" stroke="#ffd9b8" strokeWidth={0.45} opacity={0.75} />
+        {no ? (
+          <G>
+            <SvgText x={SEAL.cx} y={SEAL.cy - 3.6} textAnchor="middle" fontSize={3.8} fontWeight="800" letterSpacing={0.4} fill="#ffe7d2">Nº</SvgText>
+            <SvgText x={SEAL.cx} y={SEAL.cy + 5.2} textAnchor="middle" fontSize={no.length > 2 ? 8.4 : 10.5} fontWeight="900" fill="#ffffff" stroke="#7a2700" strokeWidth={0.25}>{no}</SvgText>
+          </G>
+        ) : (
+          <SvgText x={SEAL.cx} y={SEAL.cy + 4.2} textAnchor="middle" fontSize={12} fontWeight="900" fill="#ffffff">F</SvgText>
+        )}
+        {[[78, 262, 0.15], [122, 262, 0.55]].map(([x, y, phase], i) => (
+          clock
+            ? <AnimatedPath key={i} d={star4(x, y, 3.2, 0.18)} fill={HOLO[i + 1]} opacity={twinkle(clock, phase, 0.2, 1, 0.3)} />
+            : <Path key={i} d={star4(x, y, 2.8, 0.18)} fill={HOLO[i + 1]} opacity={0.8} />
+        ))}
+      </G>
+    );
+  },
+  // Borde holográfico: una línea fina de foil por dentro del metal
+  rim: (id, clock) => (
+    <G>
+      <Path d={INNER} fill="none" stroke={`url(#${id}-holo)`} strokeWidth={1.1} strokeOpacity={0.9} />
+      {/* Destello holográfico que recorre el marco */}
+      {clock ? (
+        <G mask={`url(#${id}-rimmask)`}>
+          <G rotation={-30} origin="100, 145">
+            <AnimatedRect x={cycled(clock, 0.35, [[0, -120], [0.45, 260], [1, 260]])} y={-80} width={60} height={450} fill={`url(#${id}-rimshine)`} />
+          </G>
+        </G>
+      ) : null}
+    </G>
+  ),
+  subText: (card) => {
+    const base = `${FOUNDER_TIERS[card.tier] || ''} · ${card.matches_played} PJ`;
+    return card.founder_no && card.founders_total ? `${base} · Nº ${card.founder_no}/${card.founders_total}` : base;
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, mundialFemenino, piscina, finDeAno, founders };

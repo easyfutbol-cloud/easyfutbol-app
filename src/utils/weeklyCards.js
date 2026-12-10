@@ -7,6 +7,8 @@ export const CARD_BY_KEY = Object.fromEntries([...SPECIAL_CARDS, ...WEEKLY_CARDS
 export const WEEKS_BY_SEDE = new Set(WEEKLY_CARDS_2027.filter((card) => card.sede).map((card) => card.week));
 export const WELCOME_WEEK = '2026-12-28';
 export const WELCOME_KEY = '2026-fin-de-ano';
+/** Cartas de edición especial (Founders…): van aparte de las 53 semanas. */
+export const isSpecialCard = (key) => CARD_BY_KEY[key]?.level === 'special';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FIRST_MONDAY = Date.UTC(2027, 0, 4);
@@ -19,6 +21,7 @@ export const VIA_LABELS = {
   legendary: 'Jugando en una semana legendaria',
   two_matches: 'Jugando 2 partidos esa semana',
   challenge: 'Cumpliendo el reto de su posición',
+  founders: 'Por jugar en abril de 2026 o en los primeros partidos de Asturias',
 };
 
 export const POSITION_NAMES = { goalkeeper: 'Portero', defender: 'Defensa', midfielder: 'Centrocampista', forward: 'Delantero' };

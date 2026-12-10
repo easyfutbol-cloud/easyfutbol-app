@@ -2,7 +2,8 @@
 // (hora de Madrid). La semana 1 empieza el lunes 4 de enero; del 1 al 3 de
 // enero cuentan como la semana de Nochevieja de 2026.
 //
-// level: 'legendary' (6–8 al año, diseño más trabajado), 'event' (fechas
+// level: 'special' (edición especial: no se gana por semana, p. ej. Founders),
+// 'legendary' (6–8 al año, diseño más trabajado), 'event' (fechas
 // conocidas) o 'theme' (semana temática). Las semanas con `bySede` tienen un
 // diseño distinto en cada sede.
 //
@@ -19,6 +20,7 @@
 const GOLD = ['#fff4bf', '#d4a52c', '#ffe08a', '#8a6414'];
 const SILVER = ['#ffffff', '#9aa1aa', '#e3e6ea', '#5d636b'];
 const ORANGE = ['#ffd29a', '#ff5a00', '#ff9a3d', '#b32700'];
+const HOLO = ['#ffe0c2', '#ff5a00', '#ffd56b', '#ff8fd0', '#8fe3ff', '#ff7a1a'];
 const BRONZE = ['#f0b383', '#8a4f26', '#d99a62', '#5c3216'];
 
 const t = (title, label, level, base, rim, accent, motif, motifColors, icon, extra = {}) => ({ title, label, level, base, rim, accent, motif, motifColors, icon, ...extra });
@@ -99,7 +101,7 @@ const WEEKS = [
   [52, '27 dic–2 ene', t('Nochevieja y Año Nuevo', 'NOCHEVIEJA', 'legendary', ['#171717', '#0a0a0a', '#000000'], GOLD, '#facc15', 'confetti', ['#facc15', '#e5e7eb', '#fde68a'], 'glass-flute')],
 ];
 
-export const LEVEL_NAMES = { legendary: 'Legendaria', event: 'Evento', theme: 'Temática' };
+export const LEVEL_NAMES = { special: 'Edición especial', legendary: 'Legendaria', event: 'Evento', theme: 'Temática' };
 
 /**
  * Lista plana para la galería: una entrada por semana y, en las semanas por
@@ -119,5 +121,11 @@ export const SPECIAL_CARDS = [
   {
     key: '2026-fin-de-ano', year: 2026, week: null, dates: '31 dic 2026', sede: null,
     ...t('Fin de año 2026', 'FIN DE AÑO', 'legendary', ['#2a2347', '#110e24', '#05040c'], GOLD, '#ffd56b', 'stars', ['#ffe08a', '#ffffff'], 'party-popper', { art: 'finDeAno' }),
+  },
+  {
+    // Edición especial para quienes jugaron en abril de 2026 (Valladolid) o en
+    // los 4 primeros partidos de Asturias. Lleva su número de fundador.
+    key: '2026-founders', year: 2026, week: null, dates: 'Abril 2026', sede: null,
+    ...t('Founders', 'FOUNDERS', 'special', ['#3a1a08', '#120905', '#040302'], HOLO, '#ffb07a', 'none', [], 'flag-variant', { art: 'founders' }),
   },
 ];

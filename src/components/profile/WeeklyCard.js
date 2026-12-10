@@ -34,7 +34,7 @@ const FLAMES = [
 ];
 
 /** Decoración de fondo, dentro del escudo (viewBox 200x290). */
-function Motif({ kind, colors, seed, clock }) {
+export function Motif({ kind, colors, seed, clock }) {
   const rnd = seeded(seed);
   const c = (i) => colors[i % colors.length];
   switch (kind) {
@@ -163,7 +163,7 @@ function Motif({ kind, colors, seed, clock }) {
   }
 }
 
-// animated: las legendarias se mueven (brillo que cruza, estrellas, ilustración).
+// animated: las legendarias y las de edición especial se mueven (brillo que cruza, estrellas, ilustración).
 // Ponlo a false para capturas o listas largas.
 export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, width = 230, animated = true }) {
   const height = width * CARD_RATIO;
@@ -175,6 +175,9 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
   const displayName = (nickname || name || '').toUpperCase();
   const avatarSize = 78 * u;
   const legendary = theme.level === 'legendary';
+  // Edición especial: se mueve y brilla como una legendaria, con su propio diseño
+  const special = theme.level === 'special';
+  const premium = legendary || special;
   const glowStyle = { textShadowColor: theme.accent, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 };
   const art = theme.art ? WEEKLY_ART[theme.art] : null;
   const footerTop = art?.footerTop ?? 232;
@@ -184,7 +187,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
   const footerSide = art?.footerRibbon ? 56 : 30;
   const footerSpacing = theme.label.length > 20 ? 0.3 : theme.label.length > 16 ? 0.8 : 1.4;
   const footerSize = Math.min(8.5, ((200 - footerSide * 2) / footerText.length - footerSpacing) / 0.74);
-  const clock = useLegendClock(legendary && animated);
+  const clock = useLegendClock(premium && animated);
   const motif = useMemo(() => <Motif kind={theme.motif} colors={theme.motifColors} seed={(theme.week || theme.year) * 7 + (theme.sede ? theme.sede.length : 0)} clock={clock} />, [theme, clock]);
 
   return (
@@ -206,7 +209,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
           </LinearGradient>
           <LinearGradient id={`${id}-shine`} x1="0" y1="0" x2="1" y2="0">
             <Stop offset="0" stopColor="#ffffff" stopOpacity="0" />
-            <Stop offset="0.5" stopColor="#ffffff" stopOpacity={legendary ? 0.22 : 0.12} />
+            <Stop offset="0.5" stopColor="#ffffff" stopOpacity={premium ? 0.22 : 0.12} />
             <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
           </LinearGradient>
           <LinearGradient id={`${id}-line`} x1="0" y1="0" x2="1" y2="0">
@@ -225,16 +228,16 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
         </Defs>
 
         <Path d={SHIELD} fill={`url(#${id}-rim)`} />
-        {legendary ? <Path d={SHIELD} fill="none" stroke={theme.rim[0]} strokeWidth="1.2" strokeOpacity="0.9" /> : null}
+        {premium ? <Path d={SHIELD} fill="none" stroke={theme.rim[0]} strokeWidth="1.2" strokeOpacity="0.9" /> : null}
         <Path d={INNER} fill={`url(#${id}-base)`} />
         <G clipPath={`url(#${id}-clip)`}>
           {motif}
-          {art?.back ? art.back(id, clock) : null}
+          {art?.back ? art.back(id, clock, card) : null}
           <Rect x="0" y="146" width="200" height="144" fill={`url(#${id}-shade)`} />
           <Path d="M-20 200 L120 -20 L132 -20 L-8 200 Z" fill={`url(#${id}-shine)`} />
           <Path d="M30 230 L190 -20 L198 -20 L38 230 Z" fill={`url(#${id}-shine)`} />
           <Rect x="30" y="151" width="140" height="1.2" fill={`url(#${id}-line)`} />
-          {art?.over ? art.over(id, clock) : null}
+          {art?.over ? art.over(id, clock, card) : null}
         </G>
         <Path d={INNER} fill="none" stroke={theme.rim[1]} strokeOpacity="0.6" strokeWidth="0.6" />
         {/* Cinta del pie: separa "TEMA · AÑO" de las estadísticas */}
@@ -244,7 +247,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
             <Path d={`M52 ${footerTop - 0.8} L148 ${footerTop - 0.8}`} stroke={theme.accent} strokeOpacity="0.35" strokeWidth="0.4" />
           </G>
         ) : null}
-        {art?.rim ? art.rim(id, clock) : null}
+        {art?.rim ? art.rim(id, clock, card) : null}
         {/* Legendaria: un brillo cruza toda la carta, borde incluido, una vez por ciclo */}
         {clock ? (
           <G clipPath={`url(#${id}-shield)`}>
@@ -290,7 +293,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
         {footerText}
       </Text>
       <Text style={[styles.sub, { top: (footerTop + (art?.footerRibbon ? 13.5 : 14)) * u, fontSize: 6.5 * u, letterSpacing: 1.6 * u }]}>
-        {`${TIER_NAMES[card.tier] || ''} · ${card.matches_played} PJ${theme.week ? ` · SEM ${theme.week}` : ''}${(art?.footerRibbon || !theme.week) && !art?.yearInArt ? ` · ${theme.year}` : ''}`}
+        {art?.subText ? art.subText(card) : `${TIER_NAMES[card.tier] || ''} · ${card.matches_played} PJ${theme.week ? ` · SEM ${theme.week}` : ''}${(art?.footerRibbon || !theme.week) && !art?.yearInArt ? ` · ${theme.year}` : ''}`}
       </Text>
     </View>
   );

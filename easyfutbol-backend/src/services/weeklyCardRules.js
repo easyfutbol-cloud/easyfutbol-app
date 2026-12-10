@@ -18,6 +18,14 @@ export const FIRST_WEEK_2027 = '2027-01-04';
 export const LAST_WEEK = 52;
 export const WELCOME_WEEK = '2026-12-28';
 export const WELCOME_KEY = '2026-fin-de-ano';
+// Founders (edición especial): una sola vez, a quien jugó en abril de 2026
+// (hora de Madrid) o en uno de los 4 primeros partidos de Asturias. No es de
+// ninguna semana: se guarda con un día que nunca es lunes para no chocar.
+export const FOUNDERS_KEY = '2026-founders';
+export const FOUNDERS_SLOT = '2026-04-01';
+export const FOUNDERS_FROM = '2026-03-31 22:00:00';
+export const FOUNDERS_TO = '2026-04-30 22:00:00';
+export const ASTURIAS_FOUNDING_MATCHES = 4;
 /** Partidos de 2026 que cuentan para la carta de bienvenida (UTC, hora de Madrid -1 h). */
 export const WELCOME_PLAYED_FROM = '2025-12-31 23:00:00';
 
@@ -71,7 +79,7 @@ export function cardForWeek(weekStart, sede = 'valladolid') {
 
 /** Todas las claves de carta que existen (para validar "ponérmela"). */
 export function isKnownCardKey(key) {
-  if (key === WELCOME_KEY) return true;
+  if (key === WELCOME_KEY || key === FOUNDERS_KEY) return true;
   const match = /^2027-w(\d{1,2})(?:-(valladolid|asturias))?$/.exec(String(key || ''));
   if (!match) return false;
   const week = Number(match[1]);
@@ -137,6 +145,7 @@ export function sedeForWeek(matches = []) {
 /** Nombre de cada carta, para los avisos (copiado del calendario de la app). */
 export const CARD_TITLES = {
   '2026-fin-de-ano': 'Fin de año 2026',
+  '2026-founders': 'Founders',
   '2027-w1': 'Reyes',
   '2027-w2': 'Cuesta de enero',
   '2027-w3': 'Blue Monday',

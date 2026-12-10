@@ -9,7 +9,7 @@ import { concededInMatch, getDefenseIndex } from './defenseService.js';
 import { weekKey, shiftWeek } from './engagementRules.js';
 import { madridWallTimeToUtc, partsInMadrid, toMysqlUtc } from '../utils/madridDateTime.js';
 import {
-  CARD_TITLES, CHALLENGES, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, cardForWeek, evaluateWeek,
+  ASTURIAS_FOUNDING_MATCHES, CARD_TITLES, CHALLENGES, FOUNDERS_FROM, FOUNDERS_KEY, FOUNDERS_SLOT, FOUNDERS_TO, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, cardForWeek, evaluateWeek,
   isKnownCardKey, positionForWeek, sedeForWeek, sedeOf,
 } from './weeklyCardRules.js';
 
@@ -150,6 +150,67 @@ export async function grantWeek(weekStart, { db = pool, notify = true, now = new
     }
   }
   return granted;
+}
+
+/**
+ * Founders: lista de fundadores con su número (orden de su primer partido
+ * fundador). Con apply, les da la carta (una vez) y les avisa. El número no
+ * cambia entre ejecuciones porque esos partidos ya están jugados.
+ */
+export async function grantFounders({ db = pool, apply = false, notify = true, now = new Date() } = {}) {
+  const at = toMysqlUtc(now);
+  const [asturias] = await db.query(
+    `SELECT m.id FROM matches m WHERE ${LOCATION} = 2 AND ${PLAYED} ORDER BY m.starts_at, m.id LIMIT ?`,
+    [at, ASTURIAS_FOUNDING_MATCHES]
+  );
+  const asturiasIds = asturias.map((row) => Number(row.id));
+  const [rows] = await db.query(
+    `SELECT mps.user_id, u.name, u.primary_position, m.id AS match_id, m.starts_at, ${LOCATION} AS location_id
+     FROM match_player_stats mps JOIN matches m ON m.id = mps.match_id JOIN users u ON u.id = mps.user_id
+     WHERE ${PLAYED} AND ((m.starts_at >= ? AND m.starts_at < ?) ${asturiasIds.length ? 'OR m.id IN (?)' : ''})
+     ORDER BY m.starts_at, m.id, mps.user_id`,
+    [at, FOUNDERS_FROM, FOUNDERS_TO, ...(asturiasIds.length ? [asturiasIds] : [])]
+  );
+  const founders = [];
+  const seen = new Set();
+  for (const row of rows) {
+    const userId = Number(row.user_id);
+    if (seen.has(userId)) continue;
+    seen.add(userId);
+    founders.push({
+      user_id: userId, name: row.name, position: row.primary_position || null, founder_no: founders.length + 1,
+      first_match_id: Number(row.match_id), first_match_at: row.starts_at, sede: sedeOf(row.location_id),
+    });
+  }
+  const result = { asturias_match_ids: asturiasIds, founders, granted: 0, skipped: [] };
+  if (!apply || !founders.length) return result;
+
+  const stats = await getSeasonStatsForUsers(db, founders.map((f) => f.user_id));
+  for (const founder of founders) {
+    const season = stats.get(founder.user_id);
+    if (!season) { result.skipped.push(founder.user_id); continue; }
+    const snapshot = { ...computePlayerCard(season, founder.position), founder_no: founder.founder_no, founders_total: founders.length };
+    const [insert] = await db.query(
+      `INSERT IGNORE INTO user_weekly_cards (user_id, week_start, card_key, sede, via, card_json)
+       VALUES (?, ?, ?, ?, 'founders', CAST(? AS JSON))`,
+      [founder.user_id, FOUNDERS_SLOT, FOUNDERS_KEY, founder.sede, JSON.stringify(snapshot)]
+    );
+    if (!insert.affectedRows) continue;
+    result.granted += 1;
+    if (notify) {
+      await createSocialNotification(db, {
+        userId: founder.user_id,
+        type: 'weekly_card',
+        entityType: 'user',
+        entityId: founder.user_id,
+        title: `🧡 Eres Founder Nº ${founder.founder_no}`,
+        body: 'Estuviste desde el principio. Tu carta de edición especial Founders ya está en tu álbum: póntela en el perfil.',
+        data: { screen: 'WeeklyCardsAlbum', card_key: FOUNDERS_KEY },
+        dedupeKey: `weekly-card:${founder.user_id}:${FOUNDERS_SLOT}`,
+      }).catch((error) => console.error('[founders notify]', error?.message || error));
+    }
+  }
+  return result;
 }
 
 /** Sábado: aviso a quien ha jugado 1 partido en una semana normal y aún no tiene la carta. */

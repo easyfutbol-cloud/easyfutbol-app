@@ -8,7 +8,7 @@ import { api } from '../api/client';
 import WeeklyCard from '../components/profile/WeeklyCard';
 import { SHIELD } from '../components/profile/PlayerCard';
 import {
-  CARD_BY_KEY, POSITION_NAMES, VIA_LABELS, albumMonths, currentWeekStart, keyFor, shortDate, slotState,
+  CARD_BY_KEY, POSITION_NAMES, VIA_LABELS, albumMonths, currentWeekStart, isSpecialCard, keyFor, shortDate, slotState,
 } from '../utils/weeklyCards';
 
 // Álbum de cartas semanales: un hueco por semana. Las ganadas se ven con la
@@ -30,8 +30,8 @@ function Shield({ width, fill, stroke, dashed, children }) {
   );
 }
 
-function Slot({ slot, state, owned, theme, width, mine, equipped, player, onOpen }) {
-  const label = slot.week ? `Sem ${slot.week} · ${shortDate(slot.week_start)}` : 'Fin de año';
+function Slot({ slot, state, owned, theme, width, mine, equipped, player, onOpen, label: customLabel }) {
+  const label = customLabel || (slot.week ? `Sem ${slot.week} · ${shortDate(slot.week_start)}` : 'Fin de año');
   let body;
   if (state === 'earned') {
     body = (
@@ -74,6 +74,7 @@ function Slot({ slot, state, owned, theme, width, mine, equipped, player, onOpen
       {body}
       <Text style={styles.slotLabel} numberOfLines={1}>{label}</Text>
       {theme?.level === 'legendary' && state !== 'future' ? <Text style={styles.slotLegend}>Legendaria</Text> : null}
+      {theme?.level === 'special' ? <Text style={styles.slotSpecial}>Edición especial</Text> : null}
     </TouchableOpacity>
   );
 }
@@ -141,11 +142,13 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
   }, [mine, otherId]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const byWeek = useMemo(() => Object.fromEntries((album?.cards || []).map((c) => [c.week_start, c])), [album]);
+  const weekly = useMemo(() => (album?.cards || []).filter((c) => !isSpecialCard(c.key)), [album]);
+  const specials = useMemo(() => (album?.cards || []).filter((c) => isSpecialCard(c.key)), [album]);
+  const byWeek = useMemo(() => Object.fromEntries(weekly.map((c) => [c.week_start, c])), [weekly]);
   const currentWeek = album?.current?.week_start || currentWeekStart();
   const tile = Math.floor((screenWidth - 32 - 2 * 12) / 3);
-  const legendaries = (album?.cards || []).filter((c) => CARD_BY_KEY[c.key]?.level === 'legendary').length;
-  const total = album?.cards?.length || 0;
+  const legendaries = weekly.filter((c) => CARD_BY_KEY[c.key]?.level === 'legendary').length;
+  const total = weekly.length;
 
   const equip = async (key) => {
     try {
@@ -171,13 +174,28 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {album ? (
         <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.count}>{total} de 53 cartas{legendaries ? ` · ${legendaries} ${legendaries === 1 ? 'legendaria' : 'legendarias'}` : ''}</Text>
+          <Text style={styles.count}>{total} de 53 cartas{legendaries ? ` · ${legendaries} ${legendaries === 1 ? 'legendaria' : 'legendarias'}` : ''}{specials.length ? ` · ${specials.length} edición especial` : ''}</Text>
           <View style={styles.bar}><View style={[styles.barFill, { width: `${Math.round((total / 53) * 100)}%` }]} /></View>
           {mine ? (
             <Text style={styles.rules}>Cada semana hay una carta nueva. Es tuya si juegas 2 partidos o cumples el reto de tu posición en uno. En las legendarias basta con jugar 1. La que no consigas esa semana, se pierde.</Text>
           ) : null}
           {mine ? (
             <CurrentWeek current={album.current} position={album.position} positionFrom={album.position_counts_from} challenges={album.challenges} onChoosePosition={() => navigation.navigate('SportProfile')} />
+          ) : null}
+          {specials.length ? (
+            <View style={styles.month}>
+              <View style={styles.rowBetween}>
+                <Text style={styles.monthTitle}>Edición especial</Text>
+                <Text style={[styles.monthCount, { color: '#ffb07a' }]}>No cuentan para las 53</Text>
+              </View>
+              <View style={styles.grid}>
+                {specials.map((owned) => (
+                  <Slot key={owned.key} slot={{ week: null, week_start: owned.week_start }} state="earned" owned={owned} theme={CARD_BY_KEY[owned.key]} width={tile} mine={mine}
+                    equipped={owned.key === album.equipped_card_key} player={player} onOpen={setOpen}
+                    label={owned.card?.founder_no ? `${CARD_BY_KEY[owned.key].title} · Nº ${owned.card.founder_no}` : CARD_BY_KEY[owned.key].title} />
+                ))}
+              </View>
+            </View>
           ) : null}
           {MONTHS.map((month) => {
             const got = month.slots.filter((s) => byWeek[s.week_start]).length;
@@ -209,9 +227,10 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
           {open && openTheme ? (
             <Pressable style={styles.modalBody} onPress={() => {}}>
               {openTheme.level === 'legendary' ? <Text style={styles.legendTag}>Legendaria</Text> : null}
+              {openTheme.level === 'special' ? <Text style={styles.specialTag}>Edición especial</Text> : null}
               <WeeklyCard theme={openTheme} card={open.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} width={Math.min(screenWidth - 80, 300)} animated />
               <Text style={styles.modalTitle}>{openTheme.title}</Text>
-              <Text style={styles.modalSub}>{openTheme.week ? `Semana ${openTheme.week} · ${openTheme.dates}` : 'Carta especial · 2026'}</Text>
+              <Text style={styles.modalSub}>{openTheme.week ? `Semana ${openTheme.week} · ${openTheme.dates}` : open.card?.founder_no ? `Founder Nº ${open.card.founder_no} · ${openTheme.dates}` : 'Carta especial · 2026'}</Text>
               <Text style={styles.modalSub}>{VIA_LABELS[open.via] || ''} · media de entonces</Text>
               {mine ? (
                 album.equipped_card_key === open.key ? (
@@ -266,6 +285,8 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 10 },
   slot: { alignItems: 'center' },
   slotLabel: { color: '#a1a1aa', fontSize: 11, marginTop: 5 },
+  slotSpecial: { color: '#ffb07a', fontSize: 10, fontWeight: '800', marginTop: 1 },
+  specialTag: { color: '#2a0f00', backgroundColor: '#ffb07a', fontSize: 11, fontWeight: '800', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden', alignSelf: 'center' },
   slotLegend: { color: GOLD, fontSize: 10, fontWeight: '800', marginTop: 1 },
   slotStrong: { color: '#fdba74', fontSize: 12, fontWeight: '800', marginTop: 6 },
   slotSmall: { color: '#d4d4d8', fontSize: 11, marginTop: 3, textAlign: 'center', paddingHorizontal: 10 },
