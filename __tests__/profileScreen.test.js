@@ -79,6 +79,13 @@ it('enseña la cabecera del perfil público con la carta y los botones arriba', 
   await renderer.act(async () => { press('Cambiar portada'); });
   expect(api.get).toHaveBeenCalledWith('/player-profile/me/covers');
   expect(texts(tree)).toContain('Elige tu portada');
+  const { Alert, Linking } = require('react-native');
+  const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  renderer.act(() => press('WhatsApp'));
+  expect(alertSpy).toHaveBeenCalledWith('Grupos de WhatsApp', expect.any(String), expect.any(Array));
+  const options = alertSpy.mock.calls[0][2];
+  expect(options.map((o) => o.text)).toEqual(['Valladolid', 'Asturias', 'Cancelar']);
+  alertSpy.mockRestore();
   renderer.act(() => press('Colaboraciones'));
   expect(texts(tree)).toContain('Colaboraciones activas');
   renderer.act(() => tree.unmount());

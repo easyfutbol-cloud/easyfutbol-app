@@ -198,6 +198,14 @@ export default function ProfileScreen({ navigation }) {
     }
   };
 
+  const chooseWhatsAppGroup = () => {
+    Alert.alert('Grupos de WhatsApp', 'Únete al grupo de tu ciudad para enterarte de novedades, partidos y avisos.', [
+      { text: 'Valladolid', onPress: () => openWhatsAppGroup(WHATSAPP_VALLADOLID_URL) },
+      { text: 'Asturias', onPress: () => openWhatsAppGroup(WHATSAPP_ASTURIAS_URL) },
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
+  };
+
   const openWhatsAppGroup = async (url) => {
     try {
       const supported = await Linking.canOpenURL(url);
@@ -670,6 +678,11 @@ export default function ProfileScreen({ navigation }) {
               <Text style={styles.quickLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>Colaboraciones</Text>
               <Text style={styles.quickValue} numberOfLines={1}>Ofertas</Text>
             </TouchableOpacity>
+            <TouchableOpacity style={styles.quickTile} onPress={chooseWhatsAppGroup} activeOpacity={0.84} accessibilityRole="button" accessibilityLabel="Unirme a los grupos de WhatsApp">
+              <Ionicons name="logo-whatsapp" size={22} color="#25D366" />
+              <Text style={styles.quickLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>WhatsApp</Text>
+              <Text style={styles.quickValue} numberOfLines={1}>Únete al grupo</Text>
+            </TouchableOpacity>
           </View>
 
           <Text style={styles.moreLabel}>MÁS OPCIONES</Text>
@@ -782,21 +795,6 @@ export default function ProfileScreen({ navigation }) {
                 <TouchableOpacity style={styles.editBtn} onPress={() => setEditing(true)}><Text style={styles.editText}>Editar perfil</Text></TouchableOpacity>
               </>
             )}
-          </View>
-
-          <View style={styles.communityCard}>
-            <Text style={styles.section}>📣 Novedades EasyFutbol</Text>
-            <Text style={styles.communityText}>
-              Únete al grupo de tu ciudad para enterarte de todas las novedades, partidos y avisos.
-            </Text>
-            <View style={styles.communityActions}>
-              <TouchableOpacity style={styles.communityBtn} onPress={() => openWhatsAppGroup(WHATSAPP_VALLADOLID_URL)} activeOpacity={0.85} accessibilityRole="link">
-                <Text style={styles.communityBtnText}>Grupo de Valladolid</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.communityBtnSecondary} onPress={() => openWhatsAppGroup(WHATSAPP_ASTURIAS_URL)} activeOpacity={0.85} accessibilityRole="link">
-                <Text style={styles.communityBtnSecondaryText}>Grupo de Asturias</Text>
-              </TouchableOpacity>
-            </View>
           </View>
 
           <LinearGradient colors={['#2A180C', '#14171C']} style={styles.referralCard}>
@@ -1171,8 +1169,8 @@ const styles = StyleSheet.create({
   pubActionFlex:{ flex:1 },
   pubActionSecondary:{ backgroundColor:'#26272c' },
   pubActionText:{ color:'#fff', fontSize:14, fontWeight:'900' },
-  quickRow:{ flexDirection:'row', gap:10, marginBottom:spacing(2.5) },
-  quickTile:{ flex:1, backgroundColor:'rgba(17,21,27,0.94)', borderRadius:18, borderWidth:1, borderColor:'#2a2d33', paddingVertical:14, paddingHorizontal:8, alignItems:'center', gap:4 },
+  quickRow:{ flexDirection:'row', flexWrap:'wrap', gap:10, marginBottom:spacing(2.5) },
+  quickTile:{ flexBasis:'47%', flexGrow:1, backgroundColor:'rgba(17,21,27,0.94)', borderRadius:18, borderWidth:1, borderColor:'#2a2d33', paddingVertical:14, paddingHorizontal:8, alignItems:'center', gap:4 },
   quickTilePlus:{ borderColor:'rgba(244,201,93,0.45)', backgroundColor:'rgba(67,49,11,0.6)' },
   quickLabel:{ color:'#fff', fontSize:13, fontWeight:'900', marginTop:2 },
   quickValue:{ color:'#9a9da4', fontSize:11, fontWeight:'700' },
