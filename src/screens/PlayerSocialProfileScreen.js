@@ -291,7 +291,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.hero}>
         <View style={styles.heroBanner}>
-          <ProfileCover code={data.user.cover_code} />
+          <ProfileCover code={publicData.user?.cover_code} />
           <LinearGradient colors={['rgba(23,23,25,0)', 'rgba(23,23,25,.65)', '#171719']} locations={[0, 0.6, 1]} style={StyleSheet.absoluteFill} />
           {streak?.current > 0 ? <View style={[styles.streakPill, { backgroundColor: accent.color }]}><Ionicons name="flame" size={14} color="#fff" /><Text style={styles.streakPillText}>{streak.current} {streak.current === 1 ? 'semana' : 'semanas'}</Text></View> : null}
         </View>
@@ -440,7 +440,7 @@ const styles = StyleSheet.create({
   hiddenButton:{borderRadius:10,paddingHorizontal:10,paddingVertical:7},hiddenButtonText:{color:'#fff',fontSize:11,fontWeight:'900'},
   cardWrap:{marginTop:18},cardHint:{color:'#77777e',fontSize:11,textAlign:'center',marginTop:14,lineHeight:16},cardInfoLink:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5,marginTop:10,paddingVertical:4},cardInfoText:{fontSize:12,fontWeight:'800'},
   hero:{borderRadius:26,backgroundColor:'#171719',borderWidth:1,borderColor:'#29292d',overflow:'hidden',marginBottom:14},
-  heroBanner:{height:150,backgroundColor:'#1a1a1a'},
+  heroBanner:{width:'100%',aspectRatio:16/9,overflow:'hidden',backgroundColor:'#1a1a1a'},
   streakPill:{position:'absolute',top:12,right:12,flexDirection:'row',alignItems:'center',gap:4,backgroundColor:'#ff5a00',borderRadius:999,paddingHorizontal:10,paddingVertical:5},streakPillText:{color:'#fff',fontWeight:'900',fontSize:12},
   identity:{alignItems:'center',paddingHorizontal:18,paddingBottom:18,marginTop:-64},heroAvatar:{borderRadius:999,padding:4,backgroundColor:'#171719'},
   nameRow:{flexDirection:'row',alignItems:'center',gap:8,marginTop:10,maxWidth:'100%'},name:{color:'#fff',fontSize:25,fontWeight:'900',flexShrink:1},plusName:{color:'#F4C95D'},
