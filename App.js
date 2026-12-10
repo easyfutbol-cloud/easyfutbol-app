@@ -1,7 +1,7 @@
 // App.js — arranque: comprobación de versión, splash, navegación y notificaciones.
 // Las pantallas están en src/app/AppNavigator.js.
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as ExpoLinking from 'expo-linking';
@@ -16,6 +16,7 @@ import { checkMinimumAppVersion } from './src/app/versionCheck';
 import AppShell from './src/app/AppNavigator';
 import ForceUpdateScreen from './src/app/ForceUpdateScreen';
 import LaunchSplash from './src/app/LaunchSplash';
+import { createOtaUpdater } from './src/app/otaUpdates';
 
 export { navigationRef };
 
@@ -56,6 +57,17 @@ export default function App() {
   const [forceUpdateData, setForceUpdateData] = useState(null);
   const [showSplash, setShowSplash] = useState(true);
   const hideSplash = useRef(() => setShowSplash(false)).current;
+  const [updating, setUpdating] = useState(false);
+  const otaUpdater = useRef(null);
+  if (!otaUpdater.current) {
+    otaUpdater.current = createOtaUpdater({
+      getRouteName: () => (navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : null),
+      onUpdating: () => setUpdating(true),
+    });
+  }
+
+  // OTA nueva al abrir o al volver a la app → se descarga y se recarga sola.
+  useEffect(() => otaUpdater.current.start(), []);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -155,12 +167,19 @@ export default function App() {
               const route = navigationRef.getCurrentRoute();
               setCurrentRouteName(route?.name ?? null);
               trackRoute(route?.name);
+              otaUpdater.current.applyPending();
             }}
           >
             <AppShell currentRouteName={currentRouteName} />
           </NavigationContainer>
         </AppErrorBoundary>
         {splash}
+        {updating ? (
+          <View style={styles.updating} accessibilityLiveRegion="polite">
+            <ActivityIndicator color="#FF5A00" size="large" />
+            <Text style={styles.updatingText}>Actualizando…</Text>
+          </View>
+        ) : null}
       </View>
     </SafeAreaProvider>
   );
@@ -168,4 +187,6 @@ export default function App() {
 
 const styles = StyleSheet.create({
   splashRoot: { flex: 1, backgroundColor: '#000000' },
+  updating: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.88)', alignItems: 'center', justifyContent: 'center', gap: 14, zIndex: 100 },
+  updatingText: { color: '#fff', fontSize: 16, fontWeight: '800' },
 });
