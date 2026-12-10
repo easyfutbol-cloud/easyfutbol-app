@@ -2,7 +2,8 @@
 // CYCLE_MS, en bucle) que mueven todas las legendarias a la vez, para que una
 // vitrina con varias no lance un bucle por carta. Va sin driver nativo porque
 // anima propiedades de SVG (opacidad, radio, posición).
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { NavigationContext } from '@react-navigation/native';
 import { AccessibilityInfo, Animated, Easing } from 'react-native';
 import { Circle, G, Line, Path, Rect } from 'react-native-svg';
 
@@ -62,6 +63,28 @@ function useReduceMotion() {
   return reduceMotion;
 }
 
+function acquireNative() { nativeUsers += 1; startNative(); }
+function releaseNative() { nativeUsers -= 1; if (nativeUsers === 0) stopNative(); }
+function acquireBoth() { users += 1; startJs(); acquireNative(); }
+function releaseBoth() { users -= 1; if (users === 0) stopJs(); releaseNative(); }
+
+// Cuenta como usuario del reloj solo mientras su pantalla está delante: una
+// carta o portada que queda debajo en la pila deja de mover el reloj. Se hace
+// con los eventos de navegación y no con estado, porque la pantalla de debajo
+// está congelada (freezeOnBlur) y no volvería a renderizarse para soltarlo.
+function useWhileScreenFocused(active, acquire, release) {
+  const navigation = useContext(NavigationContext);
+  useEffect(() => {
+    if (!active) return undefined;
+    let held = false;
+    const take = () => { if (!held) { held = true; acquire(); } };
+    const drop = () => { if (held) { held = false; release(); } };
+    if (!navigation || navigation.isFocused()) take();
+    const unsubscribe = navigation ? [navigation.addListener('focus', take), navigation.addListener('blur', drop)] : [];
+    return () => { unsubscribe.forEach((off) => off()); drop(); };
+  }, [active, navigation, acquire, release]);
+}
+
 /**
  * Reloj de las legendarias, o null si no hay que animar (carta normal,
  * captura para compartir, o el usuario tiene "Reducir movimiento").
@@ -69,19 +92,7 @@ function useReduceMotion() {
 export function useLegendClock(enabled) {
   const reduceMotion = useReduceMotion();
   const active = enabled && !reduceMotion;
-  useEffect(() => {
-    if (!active) return undefined;
-    users += 1;
-    nativeUsers += 1;
-    startJs();
-    startNative();
-    return () => {
-      users -= 1;
-      nativeUsers -= 1;
-      if (users === 0) stopJs();
-      if (nativeUsers === 0) stopNative();
-    };
-  }, [active]);
+  useWhileScreenFocused(active, acquireBoth, releaseBoth);
   if (!active) return null;
   if (!clock) clock = new Animated.Value(0);
   return clock;
@@ -105,15 +116,7 @@ export function useLegendClocks(enabled) {
 export function useNativeLegendClock(enabled) {
   const reduceMotion = useReduceMotion();
   const active = enabled && !reduceMotion;
-  useEffect(() => {
-    if (!active) return undefined;
-    nativeUsers += 1;
-    startNative();
-    return () => {
-      nativeUsers -= 1;
-      if (nativeUsers === 0) stopNative();
-    };
-  }, [active]);
+  useWhileScreenFocused(active, acquireNative, releaseNative);
   if (!active) return null;
   if (!nativeClock) nativeClock = new Animated.Value(0);
   return nativeClock;

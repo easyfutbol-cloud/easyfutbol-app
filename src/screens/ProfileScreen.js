@@ -12,6 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, CommonActions } from '@react-navigation/native';
+import useFocusLoad from '../utils/useFocusLoad';
 import { FramedAvatar, PlayerTitleBadge } from '../components/engagement/Cosmetics';
 import FriendSearchCard from '../components/social/FriendSearchCard';
 import ProfileCover from '../components/profile/ProfileCover';
@@ -387,7 +388,7 @@ export default function ProfileScreen({ navigation }) {
   };
 
   useEffect(() => { loadProfile(); }, []);
-  useFocusEffect(useCallback(() => {
+  useFocusLoad(useCallback(() => {
     loadProfile();
     loadEasyPass();
     loadReferrals();

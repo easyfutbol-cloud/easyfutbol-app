@@ -113,6 +113,9 @@ export default function AppShell({ currentRouteName }) {
         initialRouteName="Home"
         screenOptions={{
           headerShown: false,
+          // Las pantallas que quedan debajo en la pila (al cambiar de pestaña se
+          // apilan) dejan de redibujarse hasta que se vuelve a ellas.
+          freezeOnBlur: true,
           contentStyle: {
             backgroundColor: '#0b0b0d',
             paddingTop: (insets.top || (Platform.OS === 'android' ? 24 : 0)) + extraTop,

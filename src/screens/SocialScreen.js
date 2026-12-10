@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import useFocusLoad from '../utils/useFocusLoad';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../api/client';
@@ -131,8 +131,8 @@ export default function SocialScreen({ navigation, route }) {
     }
   }, [tab, topPeriod, topScope, loadSummary]);
 
-  useFocusEffect(useCallback(() => { load(); loadSummary(); }, [load, loadSummary]));
-  useFocusEffect(useCallback(() => { loadSuggestions(); }, [loadSuggestions]));
+  useFocusLoad(useCallback(() => { load(); loadSummary(); }, [load, loadSummary]));
+  useFocusLoad(loadSuggestions);
 
   // Buscador: resultados con un pequeño retardo mientras se escribe.
   useEffect(() => {
