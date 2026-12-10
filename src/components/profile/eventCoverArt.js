@@ -1141,4 +1141,54 @@ const ochoM = {
   },
 };
 
-export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, founders };
+// --- Día del Padre (S11) ------------------------------------------------------
+// Cuero antiguo, como la carta: un campo de tierra al atardecer y, a la
+// derecha, padre e hijo de la mano con el balón a los pies del pequeño (la
+// escena de la punta de la carta, en grande).
+const PADRE_SCENE = { x: 262, y: 100, scale: 2.9 }; // la escena de la carta está en (100, 260)
+const PADRE_SPARKS = [[208, 46, 2.6], [318, 92, 2.2], [176, 120, 2], [150, 26, 1.8]];
+
+const diaPadre = {
+  defs: (id) => [
+    <RadialGradient key="sky" id={`${id}-sky`} cx="80%" cy="55%" r="90%">
+      <Stop offset="0" stopColor="#c08a4a" />
+      <Stop offset="0.45" stopColor="#4a2810" />
+      <Stop offset="1" stopColor="#160b04" />
+    </RadialGradient>,
+    <LinearGradient key="cream" id={`${id}-cream`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#fff7e6" />
+      <Stop offset="0.6" stopColor="#fde7c3" />
+      <Stop offset="1" stopColor="#e0b77a" />
+    </LinearGradient>,
+    <RadialGradient key="sun" id={`${id}-sun`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ffd8a0" stopOpacity="0.5" />
+      <Stop offset="1" stopColor="#ffd8a0" stopOpacity="0" />
+    </RadialGradient>,
+    ...WEEKLY_ART.diaPadre.defs(id),
+  ],
+  draw: (id) => {
+    const p = PADRE_SCENE;
+    const ground = p.y + 12 * p.scale; // donde pisan
+    return (
+      <G>
+        <Rect width={320} height={180} fill={`url(#${id}-sky)`} />
+        {/* Sol bajo detrás de ellos y el campo de tierra */}
+        <Circle cx={p.x} cy={ground - 34} r={70} fill={`url(#${id}-sun)`} />
+        <Circle cx={p.x} cy={ground - 6} r={30} fill="#ffd8a0" opacity={0.16} />
+        <Path d={`M150 ${ground + 1} Q 240 ${ground - 5} 330 ${ground + 1} L330 190 L150 190 Z`} fill="#2a1608" opacity={0.85} />
+        <Path d={`M150 ${ground + 1} Q 240 ${ground - 5} 330 ${ground + 1}`} stroke="#f5d3a1" strokeWidth={0.8} fill="none" opacity={0.45} />
+        {PADRE_SPARKS.map(([x, y, r]) => <Path key={x} d={star4(x, y, r)} fill="#fde7c3" opacity={0.7} />)}
+        {/* Padre e hijo, como en la punta de la carta */}
+        <G transform={`translate(${p.x - 100 * p.scale} ${p.y - 260 * p.scale}) scale(${p.scale})`}>
+          {WEEKLY_ART.diaPadre.over(id)}
+        </G>
+        {/* Nombre */}
+        <SvgText x={20} y={40} fontSize={9} fontWeight="800" fill="#fff" letterSpacing={3.5}>SEMANA 11 · 2027</SvgText>
+        <SvgText x={16} y={74} fontFamily={GALA_FONT} fontWeight="700" fontSize={28} letterSpacing={0.5} fill={`url(#${id}-cream)`}>Día del Padre</SvgText>
+        <SvgText x={20} y={95} fontSize={7.5} fontWeight="800" fill="#f5d3a1" letterSpacing={2.5}>♥ CARTA DE EVENTO</SvgText>
+      </G>
+    );
+  },
+};
+
+export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, founders };
