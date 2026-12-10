@@ -22,8 +22,8 @@
 // Lo importante va arriba a la izquierda o en el centro-arriba; la derecha,
 // por debajo de la racha.
 import React from 'react';
-import { Circle, Ellipse, G, Image as SvgImage, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
-import { Firework, GALA_FONT, King, LOGO_WHITE, LiveFirework, LiveHalo, LiveSpark, Piece, WEEKLY_ART, cycled, star4 } from './weeklyCardArt';
+import { Circle, ClipPath, Ellipse, G, Image as SvgImage, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import { Firework, FootballBall, GALA_FONT, King, LOGO_WHITE, LiveFirework, LiveFlame, LiveHalo, LiveSpark, Piece, WEEKLY_ART, cycled, flamePath, star4 } from './weeklyCardArt';
 import { AnimatedCircle, AnimatedLine, AnimatedPath, AnimatedRect, pulse, twinkle } from './legendMotion';
 
 // Brillo que cruza la portada una vez por ciclo, como en las cartas
@@ -758,4 +758,330 @@ const founders = {
   },
 };
 
-export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, sanValentin, founders };
+// --- Semana Santa (S12) --------------------------------------------------------
+// Granate y oro, como la carta: bajo un arco ojival, una fila de cirios
+// encendidos sobre el altar. En movimiento: las llamas titilan, el resplandor
+// late y suben chispas de luz.
+const SS_CANDLES = [
+  // [x, altura, fase]
+  [240, 22, 0.1], [254, 31, 0.55], [268, 40, 0.3], [282, 31, 0.8], [296, 22, 0.45],
+];
+const SS_BASE = 134;
+const SS_TALL = 1.7;
+const SS_EMBERS = Array.from({ length: 10 }, (_, i) => ({ x: 232 + ((i * 17.3) % 72), phase: (i * 0.29) % 1, drift: (i % 2 ? 1 : -1) * (3 + (i % 3) * 2), r: 0.9 + (i % 3) * 0.3 }));
+const SS_RAYS = Array.from({ length: 11 }, (_, i) => -150 + i * 12);
+
+function SsCandle({ id, x, h }) {
+  const top = SS_BASE - h;
+  return (
+    <G>
+      <Path d={`M${x - 4} ${SS_BASE} L${x - 4} ${top + 1.8} Q ${x - 4} ${top} ${x - 2.2} ${top} L${x + 2.2} ${top} Q ${x + 4} ${top} ${x + 4} ${top + 1.8} L${x + 4} ${SS_BASE} Z`} fill={`url(#${id}-wax)`} />
+      <Path d={`M${x + 1} ${top} L${x + 1} ${top + 6} Q ${x + 2.3} ${top + 8.2} ${x + 3.6} ${top + 6} L${x + 3.6} ${top + 1}`} fill="#fbf3df" />
+      <Path d={`M${x} ${top} L${x} ${top - 2}`} stroke="#2a1a10" strokeWidth={0.8} />
+    </G>
+  );
+}
+
+const semanaSanta = {
+  defs: (id) => [
+    <LinearGradient key="sky" id={`${id}-sky`} x1="0" y1="0" x2="1" y2="1">
+      <Stop offset="0" stopColor="#7a1426" />
+      <Stop offset="0.55" stopColor="#3a0811" />
+      <Stop offset="1" stopColor="#120205" />
+    </LinearGradient>,
+    <LinearGradient key="wax" id={`${id}-wax`} x1="0" y1="0" x2="1" y2="0">
+      <Stop offset="0" stopColor="#d9c49a" />
+      <Stop offset="0.45" stopColor="#fbf3df" />
+      <Stop offset="1" stopColor="#bfa877" />
+    </LinearGradient>,
+    <LinearGradient key="flame" id={`${id}-flame`} x1="0" y1="1" x2="0" y2="0">
+      <Stop offset="0" stopColor="#ff7a1a" />
+      <Stop offset="0.45" stopColor="#ffd56b" />
+      <Stop offset="1" stopColor="#fff8e0" />
+    </LinearGradient>,
+    <RadialGradient key="halo" id={`${id}-halo`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ffc861" stopOpacity="0.6" />
+      <Stop offset="0.5" stopColor="#ff9a3d" stopOpacity="0.18" />
+      <Stop offset="1" stopColor="#ff9a3d" stopOpacity="0" />
+    </RadialGradient>,
+    <LinearGradient key="gold" id={`${id}-gold`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#fff4bf" />
+      <Stop offset="0.5" stopColor="#f0cf8a" />
+      <Stop offset="1" stopColor="#a8791a" />
+    </LinearGradient>,
+  ],
+  draw: (id, clock, live) => (
+    <G>
+      <Rect width={320} height={180} fill={`url(#${id}-sky)`} />
+      {/* Rayos de luz que salen de los cirios */}
+      {SS_RAYS.map((a) => {
+        const r = (a * Math.PI) / 180; const cx = 268; const cy = 100;
+        const p = (d, da) => `${(cx + Math.cos(r + da) * d).toFixed(1)} ${(cy + Math.sin(r + da) * d).toFixed(1)}`;
+        return <Path key={a} d={`M${cx} ${cy} L${p(260, -0.025)} L${p(260, 0.025)} Z`} fill="#f0cf8a" opacity={0.07} />;
+      })}
+      {/* Arco ojival, como la nave de una iglesia */}
+      <Path d="M212 180 L212 78 Q 212 34 268 12 Q 324 34 324 78 L324 180" stroke="#f0cf8a" strokeWidth={1.1} fill="none" opacity={0.5} />
+      <Path d="M219 180 L219 80 Q 219 42 268 22 Q 317 42 317 80 L317 180" stroke="#f0cf8a" strokeWidth={0.5} fill="none" opacity={0.35} />
+      {/* Resplandor */}
+      {live ? null : <Circle cx={268} cy={100} r={44} fill={`url(#${id}-halo)`} />}
+      {/* Altar con su paño */}
+      <Rect x={222} y={SS_BASE} width={98} height={46} fill="#1c0307" />
+      <Path d={`M222 ${SS_BASE} L320 ${SS_BASE}`} stroke="#f0cf8a" strokeWidth={1.2} />
+      <Path d={`M222 ${SS_BASE + 4} L320 ${SS_BASE + 4}`} stroke="#f0cf8a" strokeWidth={0.4} opacity={0.6} />
+      {SS_CANDLES.map(([x, h]) => <SsCandle key={x} id={id} x={x} h={h} />)}
+      {live ? null : SS_CANDLES.map(([x, h]) => <Path key={`f${x}`} d={flamePath(x, SS_BASE - h - 2, 0.3, SS_TALL)} fill={`url(#${id}-flame)`} />)}
+      {live ? null : SS_EMBERS.map((e) => <Circle key={e.x} cx={e.x + e.drift * e.phase} cy={118 - e.phase * 80} r={e.r} fill="#ffe08a" opacity={0.8 - e.phase * 0.6} />)}
+      {/* Nombre, en dorado de gala */}
+      <SvgText x={20} y={40} fontSize={9} fontWeight="800" fill="#fff" letterSpacing={3.5}>SEMANA 12 · 2027</SvgText>
+      <SvgText x={17} y={73} fontFamily={GALA_FONT} fontWeight="700" fontSize={31} letterSpacing={0.5} fill={`url(#${id}-gold)`} stroke="#6b4b0f" strokeWidth={0.5}>Semana Santa</SvgText>
+      <SvgText x={20} y={94} fontSize={7.5} fontWeight="800" fill="#f0cf8a" letterSpacing={2.5}>★ CARTA LEGENDARIA</SvgText>
+    </G>
+  ),
+  live: ({ id, u, clock }) => {
+    const pid = `${id}-lv`;
+    const defs = semanaSanta.defs(pid);
+    return (
+      <>
+        <LiveHalo u={u} defs={defs} clock={clock} cx={268} cy={100} rMin={38} rMax={46} fill={`url(#${pid}-halo)`} />
+        {SS_EMBERS.map((e, i) => (
+          <Piece key={`e${i}`} u={u} box={[e.x - e.r, 118 - e.r, e.r * 2, e.r * 2]} style={{
+            opacity: cycled(clock, e.phase, [[0, 0], [0.12, 0.9], [0.6, 0.55], [1, 0]]),
+            transform: [
+              { translateX: cycled(clock, e.phase, [[0, 0], [1, e.drift * u]]) },
+              { translateY: cycled(clock, e.phase, [[0, 0], [1, -86 * u]]) },
+            ],
+          }}>
+            <Circle cx={e.x} cy={118} r={e.r} fill="#ffe08a" />
+          </Piece>
+        ))}
+        {SS_CANDLES.map(([x, h, ph]) => (
+          <LiveFlame key={x} u={u} defs={defs} clock={clock} x={x} y={SS_BASE - h - 2} ph={ph} tall={SS_TALL} tallStep={0.14} fill={`url(#${pid}-flame)`} />
+        ))}
+      </>
+    );
+  },
+};
+
+// --- Aniversario 2 años (S19) -------------------------------------------------
+// Negro, oro y el naranja de la marca: un gran "2" dorado de fondo, la tarta de
+// dos pisos con sus dos velas y el balón encima, y confeti cayendo.
+const AN_CONFETTI = Array.from({ length: 26 }, (_, i) => ({
+  x: 196 + ((i * 41.3) % 122),
+  phase: (i * 0.383) % 1,
+  w: 2.4 + (i % 3) * 0.7,
+  h: 4.6 + (i % 4) * 1,
+  sway: 2 + (i % 4),
+  color: ['#ff5a00', '#ffffff', '#f3c94e', '#ff9a3d'][i % 4],
+  rot: (i * 37) % 180,
+}));
+const AN_CAKE = { x: 274, base: 140 };
+const AN_CANDLES = [[264, 0.2], [284, 0.65]];
+const AN_CANDLE_TOP = 78;
+const AN_TALL = 1.45;
+const AN_SPARKS = [[214, 70, 0.1], [312, 86, 0.45], [236, 122, 0.7]];
+
+function AnnivCoverCake({ id }) {
+  const { x, base } = AN_CAKE;
+  const drips = (x0, x1, y, n) => {
+    const w = (x1 - x0) / n;
+    let d = `M${x0} ${y}`;
+    for (let i = 0; i < n; i += 1) d += ` q ${w / 2} ${i % 2 ? 6 : 4} ${w} 0`;
+    return `${d} L${x1} ${y - 3} L${x0} ${y - 3} Z`;
+  };
+  return (
+    <G>
+      {/* Plato */}
+      <Ellipse cx={x} cy={base + 1} rx={44} ry={4.4} fill="#d4d4d8" />
+      <Ellipse cx={x} cy={base} rx={42} ry={3.4} fill="#f4f4f5" />
+      {/* Piso de abajo */}
+      <Rect x={x - 36} y={base - 30} width={72} height={30} rx={3} fill="#ff5a00" />
+      <Path d={drips(x - 36, x + 36, base - 27, 9)} fill="#fff4e6" />
+      <Rect x={x - 36} y={base - 9} width={72} height={2.6} fill="#c24400" />
+      {/* Piso de arriba */}
+      <Rect x={x - 24} y={base - 52} width={48} height={23} rx={3} fill="#fff4e6" />
+      <Path d={drips(x - 24, x + 24, base - 49, 6)} fill="#f3c94e" />
+      <Rect x={x - 24} y={base - 37} width={48} height={2.2} fill="#ff5a00" />
+      {/* Velas a rayas */}
+      {AN_CANDLES.map(([cx]) => (
+        <G key={cx}>
+          <Rect x={cx - 2} y={AN_CANDLE_TOP} width={4} height={base - 52 - AN_CANDLE_TOP} fill="#ffffff" />
+          {[0, 1, 2].map((k) => <Path key={k} d={`M${cx - 2} ${AN_CANDLE_TOP + 3 + k * 4} L${cx + 2} ${AN_CANDLE_TOP + 1 + k * 4}`} stroke="#ff5a00" strokeWidth={1.2} />)}
+          <Path d={`M${cx} ${AN_CANDLE_TOP} L${cx} ${AN_CANDLE_TOP - 2}`} stroke="#2a1a10" strokeWidth={0.8} />
+        </G>
+      ))}
+    </G>
+  );
+}
+
+const aniversario = {
+  defs: (id) => [
+    <RadialGradient key="bg" id={`${id}-bg`} cx="80%" cy="60%" r="80%">
+      <Stop offset="0" stopColor="#3a1a08" />
+      <Stop offset="0.5" stopColor="#140a04" />
+      <Stop offset="1" stopColor="#050403" />
+    </RadialGradient>,
+    <LinearGradient key="gold" id={`${id}-gold`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#fff4bf" />
+      <Stop offset="0.5" stopColor="#f3c94e" />
+      <Stop offset="1" stopColor="#a8791a" />
+    </LinearGradient>,
+    <LinearGradient key="flame" id={`${id}-flame`} x1="0" y1="1" x2="0" y2="0">
+      <Stop offset="0" stopColor="#ff7a1a" />
+      <Stop offset="0.45" stopColor="#ffd56b" />
+      <Stop offset="1" stopColor="#fff8e0" />
+    </LinearGradient>,
+    <RadialGradient key="halo" id={`${id}-halo`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ff9a3d" stopOpacity="0.5" />
+      <Stop offset="0.5" stopColor="#ff5a00" stopOpacity="0.16" />
+      <Stop offset="1" stopColor="#ff5a00" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  draw: (id, clock, live) => (
+    <G>
+      <Rect width={320} height={180} fill={`url(#${id}-bg)`} />
+      {/* El gran 2 de fondo */}
+      <SvgText x={150} y={162} fontFamily={GALA_FONT} fontWeight="700" fontSize={170} fill="#f3c94e" opacity={0.07}>2</SvgText>
+      {live ? null : <Circle cx={AN_CAKE.x} cy={104} r={56} fill={`url(#${id}-halo)`} />}
+      {live ? null : <FallingConfetti items={AN_CONFETTI} clock={null} top={-10} bottom={180} />}
+      <AnnivCoverCake id={id} />
+      {live ? null : AN_CANDLES.map(([cx]) => <Path key={cx} d={flamePath(cx, AN_CANDLE_TOP - 2, 0.3, AN_TALL)} fill={`url(#${id}-flame)`} />)}
+      {live ? null : AN_SPARKS.map(([x, y]) => <Path key={x} d={star4(x, y, 3.4, 0.18)} fill="#f3c94e" opacity={0.8} />)}
+      <SvgText x={20} y={40} fontSize={9} fontWeight="800" fill="#fff" letterSpacing={3.5}>SEMANA 19 · 2027</SvgText>
+      <SvgText x={17} y={73} fontFamily={GALA_FONT} fontWeight="700" fontSize={30} letterSpacing={0.5} fill={`url(#${id}-gold)`} stroke="#6b4b0f" strokeWidth={0.5}>Aniversario</SvgText>
+      <SvgText x={20} y={94} fontSize={7.5} fontWeight="800" fill="#ff9a3d" letterSpacing={2.5}>★ 2 AÑOS DE EASYFUTBOL</SvgText>
+    </G>
+  ),
+  live: ({ id, u, clock }) => {
+    const pid = `${id}-lv`;
+    const defs = aniversario.defs(pid);
+    return (
+      <>
+        <LiveHalo u={u} defs={defs} clock={clock} cx={AN_CAKE.x} cy={104} rMin={50} rMax={58} fill={`url(#${pid}-halo)`} />
+        <LiveFallingConfetti items={AN_CONFETTI} u={u} clock={clock} top={-10} bottom={180} />
+        {AN_CANDLES.map(([cx, ph]) => (
+          <LiveFlame key={cx} u={u} defs={defs} clock={clock} x={cx} y={AN_CANDLE_TOP - 2} ph={ph} tall={AN_TALL} tallStep={0.12} leanScale={0.7} fill={`url(#${pid}-flame)`} />
+        ))}
+        {AN_SPARKS.map(([x, y, ph]) => <LiveSpark key={x} u={u} clock={clock} x={x} y={y} r={3.4} k={0.18} fill="#f3c94e" phase={ph} min={0.1} max={1} length={0.3} />)}
+      </>
+    );
+  },
+};
+
+// --- Semana del fútbol (S21) --------------------------------------------------
+// Noche de estadio: dos torres de focos barren el cielo, la grada a contraluz
+// con los flashes de los móviles y el balón brillando en el centro de la luz.
+const SF_TOWERS = [
+  { x: 214, y: 64, side: -1, phase: 0 },
+  { x: 310, y: 64, side: 1, phase: 0.5 },
+];
+const SF_BALL = { x: 262, y: 104, r: 14 };
+const SF_BEAM_Y = 160;
+const sfBeam = (t, tx) => `M${t.x - 4} ${t.y + 3} L${(tx - 24).toFixed(1)} ${SF_BEAM_Y} L${(tx + 24).toFixed(1)} ${SF_BEAM_Y} L${t.x + 4} ${t.y + 3} Z`;
+const SF_STARS = (() => {
+  const rnd = seeded(521);
+  return Array.from({ length: 22 }, (_, i) => ({ i, cx: rnd() * 200, cy: 6 + rnd() * 110, r: 0.4 + rnd() * 0.7, base: 0.25 + rnd() * 0.45 }));
+})();
+const SF_FLASHES = (() => {
+  const rnd = seeded(2121);
+  return Array.from({ length: 16 }, (_, i) => ({ i, x: 160 + rnd() * 158, y: 132 + rnd() * 36, phase: (i * 0.37) % 0.85 }));
+})();
+const SF_HEADS = (() => {
+  const rnd = seeded(77);
+  const out = [];
+  for (let row = 0; row < 4; row += 1) {
+    for (let x = 150 + (row % 2) * 4; x < 324; x += 8) out.push([x + rnd() * 2, 128 + row * 10 + rnd() * 1.5]);
+  }
+  return out;
+})();
+
+function SfTower({ t }) {
+  return (
+    <G>
+      <Path d={`M${t.x - 1.6} ${t.y + 4} L${t.x - 2.4} 130 L${t.x + 2.4} 130 L${t.x + 1.6} ${t.y + 4} Z`} fill="#0b1a45" stroke="#3b5aa8" strokeWidth={0.4} />
+      <Rect x={t.x - 9} y={t.y - 4} width={18} height={8} rx={1.4} fill="#0b1a45" stroke="#bfdbfe" strokeWidth={0.6} />
+      {[0, 1, 2, 3].map((i) => [0, 1].map((j) => <Circle key={`${i}${j}`} cx={t.x - 5.7 + i * 3.8} cy={t.y - 1.6 + j * 3.2} r={1.2} fill="#ffffff" />))}
+    </G>
+  );
+}
+
+const semanaFutbol = {
+  defs: (id) => [
+    <LinearGradient key="sky" id={`${id}-sky`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#1e3a8a" />
+      <Stop offset="0.6" stopColor="#0b1a45" />
+      <Stop offset="1" stopColor="#030714" />
+    </LinearGradient>,
+    <LinearGradient key="beam" id={`${id}-beam`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#ffffff" stopOpacity="0.45" />
+      <Stop offset="1" stopColor="#bfdbfe" stopOpacity="0" />
+    </LinearGradient>,
+    <RadialGradient key="ball" id={`${id}-ball`} cx="40%" cy="35%" r="70%">
+      <Stop offset="0" stopColor="#ffffff" />
+      <Stop offset="1" stopColor="#c7d6ef" />
+    </RadialGradient>,
+    <RadialGradient key="halo" id={`${id}-halo`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#fde68a" stopOpacity="0.55" />
+      <Stop offset="0.5" stopColor="#bfdbfe" stopOpacity="0.18" />
+      <Stop offset="1" stopColor="#bfdbfe" stopOpacity="0" />
+    </RadialGradient>,
+    <LinearGradient key="gold" id={`${id}-gold`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#fff4bf" />
+      <Stop offset="0.5" stopColor="#fde68a" />
+      <Stop offset="1" stopColor="#a8791a" />
+    </LinearGradient>,
+    <ClipPath key="ballClip" id={`${id}-ballClip`}><Circle cx={SF_BALL.x} cy={SF_BALL.y} r={SF_BALL.r} /></ClipPath>,
+  ],
+  draw: (id, clock, live) => (
+    <G>
+      <Rect width={320} height={180} fill={`url(#${id}-sky)`} />
+      {SF_STARS.map((st) => <Circle key={st.i} cx={st.cx} cy={st.cy} r={st.r} fill="#fff" opacity={st.base} />)}
+      {live ? null : SF_TOWERS.map((t) => <Path key={t.x} d={sfBeam(t, SF_BALL.x + t.side * 14)} fill={`url(#${id}-beam)`} opacity={0.55} />)}
+      {/* Grada a contraluz */}
+      <Path d="M140 180 L140 132 Q 230 112 330 118 L330 180 Z" fill="#081233" />
+      {SF_HEADS.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={2.4} fill="#0f1e4d" />)}
+      <Path d="M140 132 Q 230 112 330 118" stroke="#3b5aa8" strokeWidth={0.6} fill="none" opacity={0.7} />
+      {live ? null : SF_FLASHES.map((f) => <Path key={f.i} d={star4(f.x, f.y, 1.8)} fill="#ffffff" opacity={0.6} />)}
+      {SF_TOWERS.map((t) => <SfTower key={t.x} t={t} />)}
+      {live ? null : <Circle cx={SF_BALL.x} cy={SF_BALL.y} r={30} fill={`url(#${id}-halo)`} />}
+      {live ? null : <FootballBall cx={SF_BALL.x} cy={SF_BALL.y} r={SF_BALL.r} id={id} />}
+      <SvgText x={20} y={36} fontSize={9} fontWeight="800" fill="#fff" letterSpacing={3.5}>SEMANA 21 · 2027</SvgText>
+      <SvgText x={17} y={61} fontFamily={GALA_FONT} fontWeight="700" fontSize={26} letterSpacing={0.5} fill={`url(#${id}-gold)`} stroke="#6b4b0f" strokeWidth={0.5}>Semana del</SvgText>
+      <SvgText x={17} y={85} fontFamily={GALA_FONT} fontWeight="700" fontSize={26} letterSpacing={0.5} fill={`url(#${id}-gold)`} stroke="#6b4b0f" strokeWidth={0.5}>fútbol</SvgText>
+      <SvgText x={20} y={99} fontSize={7.5} fontWeight="800" fill="#fde68a" letterSpacing={2.5}>★ CARTA LEGENDARIA</SvgText>
+    </G>
+  ),
+  live: ({ id, u, clock }) => {
+    const pid = `${id}-lv`;
+    const defs = semanaFutbol.defs(pid);
+    return (
+      <>
+        {/* Focos: el haz gira desde la torre de un lado a otro */}
+        {SF_TOWERS.map((t) => {
+          const a = SF_BALL.x + t.side * 34; const z = SF_BALL.x - t.side * 6; const m = (a + z) / 2;
+          const L = SF_BEAM_Y - (t.y + 3);
+          const deg = (tx) => `${((-Math.atan((tx - m) / L) * 180) / Math.PI).toFixed(2)}deg`;
+          const x0 = Math.min(t.x - 4, m - 24) - 1; const x1 = Math.max(t.x + 4, m + 24) + 1;
+          return (
+            <Piece key={`b${t.x}`} u={u} box={[x0, t.y, x1 - x0, SF_BEAM_Y + 1 - t.y]} defs={defs} origin={[t.x, t.y + 3]} style={{
+              opacity: 0.55,
+              transform: [{ rotate: clock.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: (t.phase ? [z, a, z, a, z] : [a, z, a, z, a]).map(deg) }) }],
+            }}>
+              <Path d={sfBeam(t, m)} fill={`url(#${pid}-beam)`} />
+            </Piece>
+          );
+        })}
+        {SF_TOWERS.map((t) => <Piece key={`t${t.x}`} u={u} box={[t.x - 10, t.y - 5, 20, 10]}><SfTower t={{ ...t }} /></Piece>)}
+        <LiveTwinkleGroups u={u} clock={clock} box={[150, 125, 170, 50]} items={SF_FLASHES} phaseOf={(f) => f.phase} min={0} max={1} length={0.14}
+          render={(f) => <Path key={f.i} d={star4(f.x, f.y, 2.2)} fill="#ffffff" />} />
+        <LiveHalo u={u} defs={defs} clock={clock} cx={SF_BALL.x} cy={SF_BALL.y} rMin={26} rMax={32} fill={`url(#${pid}-halo)`} />
+        <Piece u={u} box={[SF_BALL.x - SF_BALL.r - 1, SF_BALL.y - SF_BALL.r - 1, SF_BALL.r * 2 + 2, SF_BALL.r * 2 + 2]} defs={defs} origin={[SF_BALL.x, SF_BALL.y]} style={{
+          transform: [{ rotate: clock.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }],
+        }}>
+          <FootballBall cx={SF_BALL.x} cy={SF_BALL.y} r={SF_BALL.r} id={pid} />
+        </Piece>
+      </>
+    );
+  },
+};
+
+export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, founders };

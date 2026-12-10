@@ -1031,7 +1031,7 @@ const CANDLES = [
 ];
 const CANDLE_G = 274;
 // Llama con la punta en (x, y); lean: -1..1 hacia donde se inclina
-const flamePath = (x, y, lean, tall = 1) => {
+export const flamePath = (x, y, lean, tall = 1) => {
   const h = 6.2 * tall;
   const tx = x + lean * 1.1;
   return `M${tx.toFixed(2)} ${(y - h).toFixed(2)} C ${(x + 2.4).toFixed(2)} ${(y - h * 0.45).toFixed(2)} ${(x + 2.2).toFixed(2)} ${y.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} C ${(x - 2.2).toFixed(2)} ${y.toFixed(2)} ${(x - 2.4).toFixed(2)} ${(y - h * 0.45).toFixed(2)} ${tx.toFixed(2)} ${(y - h).toFixed(2)} Z`;
@@ -1054,7 +1054,7 @@ function CandleBody({ id, x, h }) {
 // (skewX), se estira (scaleY) y titila (opacidad) desde la base.
 const LEANS = [0, 1, -0.6, 0.8, -1, 0.4, 0];
 const FLAME_T = [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1];
-function LiveFlame({ u, defs, clock, x, y, ph, tall, tallStep, leanScale = 1, fill }) {
+export function LiveFlame({ u, defs, clock, x, y, ph, tall, tallStep, leanScale = 1, fill }) {
   const h = 6.2 * tall * 1.2 + 1;
   return (
     <Piece u={u} box={[x - 4, y - h, 8, h + 0.5]} defs={defs} origin={[x, y]} style={{
@@ -1743,7 +1743,7 @@ const FLOODS = [
 const beamPath = (f, tx) => `M${f.x - 3} ${f.y + 3} L${(tx - 26).toFixed(2)} 236 L${(tx + 26).toFixed(2)} 236 L${f.x + 3} ${f.y + 3} Z`;
 const CROWD_FLASHES = [[72, 252, 0.05], [81, 262, 0.38], [126, 255, 0.2], [118, 266, 0.62], [66, 244, 0.78], [134, 246, 0.9], [88, 272, 0.52], [112, 273, 0.3]];
 
-function FootballBall({ cx, cy, r, id }) {
+export function FootballBall({ cx, cy, r, id }) {
   const pent = (x, y, rad, rot) => `M${Array.from({ length: 5 }, (_, k) => {
     const a = rot + (k / 5) * Math.PI * 2 - Math.PI / 2;
     return `${(x + Math.cos(a) * rad).toFixed(2)} ${(y + Math.sin(a) * rad).toFixed(2)}`;
