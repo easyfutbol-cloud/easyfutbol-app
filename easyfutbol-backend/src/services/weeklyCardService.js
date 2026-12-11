@@ -6,11 +6,11 @@ import { markSchedulerFailure, markSchedulerSuccess, registerScheduler } from '.
 import { computePlayerCard } from './playerCardService.js';
 import { getSeasonStatsForUsers } from './profileShareService.js';
 import { concededInMatch, getDefenseIndex } from './defenseService.js';
-import { getHallOfFameCardStats } from './hallOfFameService.js';
+import { getHallOfFameCardStats, getHallOfFameTotals } from './hallOfFameService.js';
 import { weekKey, shiftWeek } from './engagementRules.js';
 import { madridWallTimeToUtc, partsInMadrid, toMysqlUtc } from '../utils/madridDateTime.js';
 import {
-  ASTURIAS_FOUNDING_MATCHES, CARD_TITLES, CHALLENGES, FOUNDERS_FROM, FOUNDERS_KEY, FOUNDERS_SLOT, FOUNDERS_TO, HOF_KEY, HOF_SLOT, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, weeksToGrant, cardForWeek, evaluateWeek, hasEventCover,
+  ASTURIAS_FOUNDING_MATCHES, CARD_TITLES, CLUB_CARD_KEYS, clubCardsDue, CHALLENGES, FOUNDERS_FROM, FOUNDERS_KEY, FOUNDERS_SLOT, FOUNDERS_TO, HOF_KEY, HOF_SLOT, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, weeksToGrant, cardForWeek, evaluateWeek, hasEventCover,
   isKnownCardKey, positionForWeek, sedeForWeek, sedeOf,
 } from './weeklyCardRules.js';
 
@@ -278,6 +278,19 @@ export async function grantFounderTo(userId, { db = pool, apply = false, notify 
   return { ...result, status: 'granted' };
 }
 
+/** Sede (la de su último partido) y carta de hoy de un jugador, para guardar una edición especial. null si no ha jugado. */
+async function editionCardBase(db, user) {
+  const userId = Number(user.id);
+  const [[last]] = await db.query(
+    `SELECT ${LOCATION} AS location_id FROM match_player_stats mps JOIN matches m ON m.id = mps.match_id
+     WHERE mps.user_id = ? AND ${PLAYED} ORDER BY m.starts_at DESC, m.id DESC LIMIT 1`,
+    [userId, toMysqlUtc(new Date())]
+  );
+  const season = (await getSeasonStatsForUsers(db, [userId])).get(userId);
+  if (!season) return null;
+  return { sede: sedeOf(last?.location_id ?? 1), card: computePlayerCard(season, user.primary_position || null) };
+}
+
 /**
  * Hall of Fame: carta de edición especial para un jugador con récord (lo
  * lanza el admin con el script hof:grant). Guarda sus totales y los récords
@@ -315,15 +328,10 @@ export async function grantHallOfFameTo(userId, { signatureUrl = null, db = pool
     [HOF_SLOT, HOF_KEY]
   );
   const hof = { no: Number(agg.max_no) + 1, records: stats.records, totals: stats.totals, signature_url: signatureUrl };
-  const [[last]] = await db.query(
-    `SELECT ${LOCATION} AS location_id FROM match_player_stats mps JOIN matches m ON m.id = mps.match_id
-     WHERE mps.user_id = ? AND ${PLAYED} ORDER BY m.starts_at DESC, m.id DESC LIMIT 1`,
-    [userId, toMysqlUtc(new Date())]
-  );
-  const sede = sedeOf(last?.location_id ?? 1);
-  const season = (await getSeasonStatsForUsers(db, [userId])).get(userId);
-  if (!season) return { status: 'no_stats', user_id: userId, name: user.name };
-  const snapshot = { ...computePlayerCard(season, user.primary_position || null), hof };
+  const base = await editionCardBase(db, user);
+  if (!base) return { status: 'no_stats', user_id: userId, name: user.name };
+  const { sede } = base;
+  const snapshot = { ...base.card, hof };
   // card: la carta tal cual se guardará (para la vista previa con --json)
   const result = { status: 'preview', user_id: userId, name: user.name, nickname: user.nickname || null, sede, hof, card: snapshot };
   if (!apply) return result;
@@ -352,13 +360,75 @@ export async function grantHallOfFameTo(userId, { signatureUrl = null, db = pool
   return { ...result, status: 'granted' };
 }
 
+const CLUB_UNITS = { matches: 'partidos', goals: 'goles', mvps: 'MVP', saves: 'paradas' };
+const clubTitle = (c) => `Club ${c.tier} ${CLUB_UNITS[c.club]}`;
+
+/**
+ * Cartas de los clubes del Hall of Fame: cada nivel con diseño al que ha
+ * llegado un jugador (totales generales, paradas desde octubre). La carta
+ * guarda club = { key, tier, value } con su total del momento. Un solo aviso
+ * por jugador aunque le lleguen varias a la vez. Sin apply no da nada.
+ * userId: solo ese jugador.
+ */
+export async function grantClubCards({ db = pool, apply = false, notify = true, userId = null, fresh = true } = {}) {
+  const totals = await getHallOfFameTotals({ db, fresh });
+  const scoped = userId ? new Map(totals.has(Number(userId)) ? [[Number(userId), totals.get(Number(userId))]] : []) : totals;
+  const [ownedRows] = await db.query(
+    `SELECT user_id, card_key FROM user_weekly_cards WHERE card_key IN (?)`,
+    [[...CLUB_CARD_KEYS]]
+  );
+  const owned = new Set(ownedRows.map((row) => `${Number(row.user_id)}:${row.card_key}`));
+  const byUser = new Map();
+  for (const due of clubCardsDue(scoped, owned)) {
+    if (!byUser.has(due.user_id)) byUser.set(due.user_id, []);
+    byUser.get(due.user_id).push(due);
+  }
+  const results = [];
+  for (const [id, dues] of byUser) {
+    const [[user]] = await db.query('SELECT id, name, primary_position FROM users WHERE id = ?', [id]);
+    if (!user) continue;
+    const cards = dues.map((d) => ({ key: d.key, title: clubTitle(d), club: d.club, tier: d.tier, value: d.value }));
+    if (!apply) { results.push({ status: 'preview', user_id: id, name: user.name, cards }); continue; }
+    const base = await editionCardBase(db, user);
+    if (!base) { results.push({ status: 'no_stats', user_id: id, name: user.name, cards }); continue; }
+    const given = [];
+    for (const due of dues) {
+      const snapshot = { ...base.card, club: { key: due.club, tier: due.tier, value: due.value } };
+      const [insert] = await db.query(
+        `INSERT IGNORE INTO user_weekly_cards (user_id, week_start, card_key, sede, via, card_json)
+         VALUES (?, ?, ?, ?, 'hall_of_fame_club', CAST(? AS JSON))`,
+        [id, due.slot, due.key, base.sede, JSON.stringify(snapshot)]
+      );
+      if (insert.affectedRows) given.push(cards.find((c) => c.key === due.key));
+    }
+    if (given.length && notify) {
+      const top = given[given.length - 1];
+      await createSocialNotification(db, {
+        userId: id,
+        type: 'weekly_card',
+        entityType: 'user',
+        entityId: id,
+        title: given.length === 1 ? `🏅 Entras en el ${top.title}` : `🏅 ${given.length} cartas de los clubes del Hall of Fame`,
+        body: given.length === 1
+          ? `Tu carta del ${top.title} ya está en tu álbum: póntela en el perfil.`
+          : `${given.map((c) => c.title).join(', ')}: ya están en tu álbum.`,
+        data: { screen: 'WeeklyCardsAlbum', card_key: top.key },
+        // Corta (la columna es de 190): las 13 a la vez caben.
+        dedupeKey: `club-card:${id}:${given.map((c) => c.key.replace('2026-club-', '')).join(',')}`,
+      }).catch((error) => console.error('[club card notify]', error?.message || error));
+    }
+    results.push({ status: given.length ? 'granted' : 'already', user_id: id, name: user.name, cards: given });
+  }
+  return results;
+}
+
 // Datos propios de las cartas de edición especial (número de Founder, firma y
 // récords del Hall of Fame): el perfil pinta la carta puesta con las
 // estadísticas de hoy, y esto se le añade para que se vea igual que en el álbum.
 const EDITION_FIELDS = { [FOUNDERS_KEY]: ['founder_no', 'founders_total'], [HOF_KEY]: ['hof'] };
 
 export async function equippedEditionExtras(db, userId, cardKey) {
-  const fields = EDITION_FIELDS[cardKey];
+  const fields = EDITION_FIELDS[cardKey] || (CLUB_CARD_KEYS.has(cardKey) ? ['club'] : null);
   if (!fields) return {};
   const [[row]] = await db.query('SELECT card_json FROM user_weekly_cards WHERE user_id = ? AND card_key = ? LIMIT 1', [userId, cardKey]);
   if (!row) return {};
@@ -405,7 +475,13 @@ export async function runWeeklyCards(now = new Date(), { db = pool } = {}) {
   const parts = partsInMadrid(now);
   const weekday = new Date(`${parts.year}-${parts.month}-${parts.day}T12:00:00Z`).getUTCDay();
   if (weekday === REMIND_WEEKDAY && Number(parts.hour) >= REMIND_HOUR) reminded = await remindWeek(current, { db, now });
-  return { granted, reminded };
+  // Cartas de club automáticas, solo si se activa (el primer reparto se hace a
+  // mano con hof:clubs para revisarlo antes).
+  let clubs = 0;
+  if (process.env.HOF_CLUB_CARDS_AUTO === '1') {
+    clubs = (await grantClubCards({ db, apply: true, fresh: false })).filter((r) => r.status === 'granted').length;
+  }
+  return { granted, reminded, clubs };
 }
 
 let started = false;

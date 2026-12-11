@@ -91,3 +91,39 @@ test('la carta de Fin de año se reparte desde el sábado 26 de diciembre a las 
   assert.deepEqual(weeksToGrant(WELCOME_WEEK, '2026-12-21', new Date('2026-12-28T10:00:00Z')), ['2026-12-21', WELCOME_WEEK]);
   assert.deepEqual(weeksToGrant('2027-01-04', WELCOME_WEEK, new Date('2027-01-04T10:00:00Z')), [WELCOME_WEEK, '2027-01-04']);
 });
+
+test('club cards: one slot per card, never a Monday, never another special slot', async () => {
+  const { CLUB_CARDS, CLUB_CARD_KEYS, CARD_TITLES, FOUNDERS_SLOT, HOF_SLOT, isKnownCardKey } = await import('../src/services/weeklyCardRules.js');
+  assert.equal(CLUB_CARDS.length, 13);
+  const slots = CLUB_CARDS.map((c) => c.slot);
+  assert.equal(new Set(slots).size, slots.length);
+  for (const slot of slots) {
+    assert.notEqual(new Date(`${slot}T12:00:00Z`).getUTCDay(), 1, slot);
+    assert.ok(slot !== FOUNDERS_SLOT && slot !== HOF_SLOT);
+  }
+  for (const key of CLUB_CARD_KEYS) {
+    assert.ok(CARD_TITLES[key], key);
+    assert.ok(isKnownCardKey(key), key);
+  }
+  // Sin carta: 200 partidos y 200 paradas.
+  assert.ok(!CLUB_CARD_KEYS.has('2026-club-matches-200'));
+  assert.ok(!CLUB_CARD_KEYS.has('2026-club-saves-200'));
+  assert.ok(CLUB_CARD_KEYS.has('2026-club-goals-200'));
+});
+
+test('clubCardsDue gives every reached tier with a design, minus the owned ones', async () => {
+  const { clubCardsDue } = await import('../src/services/weeklyCardRules.js');
+  const totals = new Map([
+    [1, { matches: 230, goals: 60, mvps: 9, saves: 0 }],
+    [2, { matches: 24, goals: 0, mvps: 10, saves: 120 }],
+  ]);
+  const keys = (list, id) => list.filter((d) => d.user_id === id).map((d) => d.key);
+  const due = clubCardsDue(totals);
+  assert.deepEqual(keys(due, 1), ['2026-club-matches-25', '2026-club-matches-50', '2026-club-matches-100', '2026-club-goals-25', '2026-club-goals-50']);
+  assert.deepEqual(keys(due, 2), ['2026-club-mvps-10', '2026-club-saves-25', '2026-club-saves-50', '2026-club-saves-100']);
+  assert.equal(due.find((d) => d.key === '2026-club-goals-50').value, 60);
+  const later = clubCardsDue(totals, new Set(['1:2026-club-matches-25', '2:2026-club-saves-25']));
+  assert.ok(!keys(later, 1).includes('2026-club-matches-25'));
+  assert.ok(!keys(later, 2).includes('2026-club-saves-25'));
+  assert.equal(later.length, due.length - 2);
+});

@@ -103,6 +103,13 @@ export async function getHallOfFameCardStats(userId, { db = pool, fresh = false 
   return hallOfFameCardStats(base.all, userId, sedeHalls(base));
 }
 
+/** Totales generales de cada jugador (partidos, goles, MVP, paradas…), para las cartas de club. */
+export async function getHallOfFameTotals({ db = pool, fresh = false } = {}) {
+  if (fresh) clearHallOfFameCache();
+  const base = await loadBase(db);
+  return base.all.totals;
+}
+
 /** Todos los que tienen algún récord (general o de Valladolid/Asturias), con su nombre. */
 export async function listHallOfFameMembers({ db = pool, fresh = false } = {}) {
   if (fresh) clearHallOfFameCache();

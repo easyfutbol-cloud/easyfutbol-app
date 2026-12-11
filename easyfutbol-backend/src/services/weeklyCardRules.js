@@ -30,6 +30,37 @@ export const ASTURIAS_FOUNDING_MATCHES = 4;
 // que nunca es lunes.
 export const HOF_KEY = '2026-hall-of-fame';
 export const HOF_SLOT = '2026-12-31';
+// Clubes del Hall of Fame: una carta por cada nivel que tiene diseño (no hay
+// carta de 200 partidos ni de 200 paradas). Quien llega a 50 goles tiene la
+// de 25 y la de 50. Cada una va en su propio día (nunca lunes) de noviembre de
+// 2026, porque el álbum guarda una carta por jugador y día. Los días son fijos:
+// no cambiarlos una vez dadas.
+export const CLUB_CARD_SLOTS = {
+  matches: { 25: '2026-11-01', 50: '2026-11-03', 100: '2026-11-04' },
+  goals: { 25: '2026-11-05', 50: '2026-11-06', 100: '2026-11-07', 200: '2026-11-08' },
+  mvps: { 10: '2026-11-10', 25: '2026-11-11', 50: '2026-11-12' },
+  saves: { 25: '2026-11-13', 50: '2026-11-14', 100: '2026-11-15' },
+};
+export const clubCardKey = (club, tier) => `2026-club-${club}-${tier}`;
+export const CLUB_CARDS = Object.entries(CLUB_CARD_SLOTS).flatMap(([club, tiers]) =>
+  Object.entries(tiers).map(([tier, slot]) => ({ club, tier: Number(tier), key: clubCardKey(club, tier), slot })));
+export const CLUB_CARD_KEYS = new Set(CLUB_CARDS.map((c) => c.key));
+
+/**
+ * Cartas de club que le tocan a cada jugador según sus totales del Hall of Fame
+ * (totals: Map id → { matches, goals, mvps, saves }), quitando las que ya tiene
+ * (owned: Set de "id:clave"). value: su total de hoy, que sale en la carta.
+ */
+export function clubCardsDue(totals, owned = new Set()) {
+  const due = [];
+  for (const [userId, t] of totals) {
+    for (const card of CLUB_CARDS) {
+      const value = Number(t?.[card.club] || 0);
+      if (value >= card.tier && !owned.has(`${userId}:${card.key}`)) due.push({ user_id: Number(userId), ...card, value });
+    }
+  }
+  return due;
+}
 // La carta de bienvenida es de la semana del 28, pero se reparte antes: el
 // sábado 26 de diciembre a las 10:00 de Madrid (09:00 UTC), no de madrugada:
 // cada carta repartida manda su aviso al móvil.
@@ -96,7 +127,7 @@ export function cardForWeek(weekStart, sede = 'valladolid') {
 
 /** Todas las claves de carta que existen (para validar "ponérmela"). */
 export function isKnownCardKey(key) {
-  if (key === WELCOME_KEY || key === FOUNDERS_KEY || key === HOF_KEY) return true;
+  if (key === WELCOME_KEY || key === FOUNDERS_KEY || key === HOF_KEY || CLUB_CARD_KEYS.has(key)) return true;
   const match = /^2027-w(\d{1,2})(?:-(valladolid|asturias))?$/.exec(String(key || ''));
   if (!match) return false;
   const week = Number(match[1]);
@@ -164,6 +195,19 @@ export const CARD_TITLES = {
   '2026-fin-de-ano': 'Fin de año 2026',
   '2026-founders': 'Founders',
   '2026-hall-of-fame': 'Hall of Fame',
+  '2026-club-matches-25': 'Club 25 partidos',
+  '2026-club-matches-50': 'Club 50 partidos',
+  '2026-club-matches-100': 'Club 100 partidos',
+  '2026-club-goals-25': 'Club 25 goles',
+  '2026-club-goals-50': 'Club 50 goles',
+  '2026-club-goals-100': 'Club 100 goles',
+  '2026-club-goals-200': 'Club 200 goles',
+  '2026-club-mvps-10': 'Club 10 MVP',
+  '2026-club-mvps-25': 'Club 25 MVP',
+  '2026-club-mvps-50': 'Club 50 MVP',
+  '2026-club-saves-25': 'Club 25 paradas',
+  '2026-club-saves-50': 'Club 50 paradas',
+  '2026-club-saves-100': 'Club 100 paradas',
   '2027-w1': 'Reyes',
   '2027-w2': 'Cuesta de enero',
   '2027-w3': 'Blue Monday',
