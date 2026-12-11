@@ -6,6 +6,7 @@ import { madridWallTimeToUtc } from '../utils/madridDateTime.js';
 import { MATCH_LOCATION_ID_SQL } from './rankingScope.js';
 import { activePlusSql } from './subscriptionService.js';
 import { excludedDaysSql } from './wrappedService.js';
+import { HOF_KEY as HOF_CARD_KEY } from './weeklyCardRules.js';
 import { buildHallOfFame, hallOfFameCardStats, hallOfFameMembers, playerPlaques, presentHallOfFame } from './hallOfFameRules.js';
 
 export const HOF_START_DATE = process.env.HOF_START_DATE || process.env.WRAPPED_APP_LAUNCH_DATE || '2026-04-01';
@@ -108,4 +109,22 @@ export async function listHallOfFameMembers({ db = pool, fresh = false } = {}) {
   const base = await loadBase(db);
   return hallOfFameMembers([{ hall: base.all, place: null }, ...sedeHalls(base)])
     .map((member) => ({ ...member, name: base.users.get(member.user_id)?.name || null }));
+}
+
+/** Las cartas Hall of Fame ya dadas, por Nº, para enseñarlas en la pantalla (sin los bloqueados). */
+export async function listHallOfFameCards(viewerId, { db = pool } = {}) {
+  const hiddenIds = await hiddenIdsFor(db, viewerId);
+  const [rows] = await db.query(
+    `SELECT c.user_id, c.sede, c.card_json, u.name, u.nickname, u.avatar_url
+       FROM user_weekly_cards c JOIN users u ON u.id = c.user_id
+      WHERE c.card_key = ?`,
+    [HOF_CARD_KEY]
+  );
+  return rows
+    .filter((row) => !hiddenIds.has(Number(row.user_id)))
+    .map((row) => {
+      const card = typeof row.card_json === 'string' ? JSON.parse(row.card_json) : row.card_json;
+      return { user_id: Number(row.user_id), name: row.name, nickname: row.nickname || null, avatar_url: row.avatar_url || null, sede: row.sede || null, card };
+    })
+    .sort((a, b) => (a.card?.hof?.no || 999) - (b.card?.hof?.no || 999));
 }

@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { requireAuth } from '../middlewares/auth.js';
 import { positiveId } from '../services/socialService.js';
-import { getHallOfFame, getPlayerPlaques } from '../services/hallOfFameService.js';
+import { getHallOfFame, getPlayerPlaques, listHallOfFameCards } from '../services/hallOfFameService.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -17,6 +17,15 @@ router.get('/', async (req, res) => {
   } catch (error) {
     console.error('[hall of fame]', error);
     res.status(500).json({ ok: false, msg: 'No se pudo cargar el Hall of Fame' });
+  }
+});
+
+router.get('/cards', async (req, res) => {
+  try {
+    res.json({ ok: true, items: await listHallOfFameCards(Number(req.user.id)) });
+  } catch (error) {
+    console.error('[hall of fame cards]', error);
+    res.status(500).json({ ok: false, msg: 'No se pudieron cargar las cartas' });
   }
 });
 
