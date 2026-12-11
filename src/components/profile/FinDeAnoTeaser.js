@@ -161,14 +161,63 @@ function useWelcome(enabled, override) {
   return override !== undefined ? override : welcome;
 }
 
+/**
+ * Con `compactAfterFirst`, la tarjeta grande sale solo la primera vez que se
+ * abre Inicio en cada fase (silueta / diseño); luego queda un botón pequeño.
+ */
+function useFirstTime(enabled, phase) {
+  const [first, setFirst] = useState(null); // null = aún leyendo
+  useEffect(() => {
+    if (!enabled || !phase) return undefined;
+    let alive = true;
+    const key = `finDeAno.homeBanner.${phase}`;
+    AsyncStorage.getItem(key).then((seen) => {
+      if (!alive) return;
+      setFirst(!seen);
+      if (!seen) AsyncStorage.setItem(key, '1').catch(() => {});
+    }).catch(() => { if (alive) setFirst(false); });
+    return () => { alive = false; };
+  }, [enabled, phase]);
+  return first;
+}
+
+/** "8d", "5h" o "12m": lo que queda, en corto, para el botón. */
+function shortLeft(target, now) {
+  const minutes = Math.max(0, Math.floor((target - now) / 60000));
+  if (minutes >= 1440) return `${Math.floor(minutes / 1440)}d`;
+  if (minutes >= 60) return `${Math.floor(minutes / 60)}h`;
+  return `${minutes}m`;
+}
+
 /** Tarjeta de Inicio. No sale una vez repartida la carta. */
-export default function FinDeAnoTeaser({ enabled = true, active = true, name, avatarUrl, welcome: welcomeOverride }) {
+export default function FinDeAnoTeaser({ enabled = true, active = true, name, avatarUrl, welcome: welcomeOverride, compactAfterFirst = false }) {
   const now = useNow(30000, enabled && active);
   const [open, setOpen] = useState(false);
   const phase = teaserPhase(now);
   const welcome = useWelcome(enabled && Boolean(phase), welcomeOverride);
+  const first = useFirstTime(enabled && compactAfterFirst, phase);
   if (!enabled || !phase) return null;
   const mystery = phase === 'mystery';
+  const modal = <FinDeAnoTeaserModal visible={open} onClose={() => setOpen(false)} name={name} avatarUrl={avatarUrl} welcome={welcome} />;
+  if (compactAfterFirst && first === null) return null;
+  if (compactAfterFirst && !first) {
+    return (
+      <>
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => setOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={mystery ? 'Carta secreta: ver la carta tapada y la cuenta atrás' : 'Ver la carta de Fin de año 2026'}
+          style={styles.pill}
+        >
+          <Ionicons name="sparkles" size={16} color={GOLD} />
+          <Text style={styles.pillText}>{mystery ? 'Carta secreta' : 'Fin de año 2026'}</Text>
+          <Text style={styles.pillLeft}>{shortLeft(mystery ? TEASER_REVEAL_AT : WELCOME_RELEASE_AT, now)}</Text>
+        </TouchableOpacity>
+        {modal}
+      </>
+    );
+  }
   return (
     <>
       <TouchableOpacity
@@ -176,7 +225,7 @@ export default function FinDeAnoTeaser({ enabled = true, active = true, name, av
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={mystery ? 'Carta secreta: ver la carta tapada y la cuenta atrás' : 'Ver la carta de Fin de año 2026'}
-        style={styles.bannerWrap}
+        style={[styles.bannerWrap, compactAfterFirst && styles.bannerInRow]}
       >
         <LinearGradient colors={['#2a2347', '#110e24', '#05040c']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
           <View style={styles.bannerArt}>
@@ -199,7 +248,7 @@ export default function FinDeAnoTeaser({ enabled = true, active = true, name, av
           <Ionicons name="chevron-forward" size={22} color={GOLD} />
         </LinearGradient>
       </TouchableOpacity>
-      <FinDeAnoTeaserModal visible={open} onClose={() => setOpen(false)} name={name} avatarUrl={avatarUrl} welcome={welcome} />
+      {modal}
     </>
   );
 }
@@ -314,6 +363,10 @@ export function FinDeAnoAlbumSlot({ width, name, avatarUrl, now = Date.now() }) 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   bannerWrap: { marginTop: 14 },
+  bannerInRow: { marginTop: 0, flexBasis: '100%' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 13, borderRadius: 18, backgroundColor: '#15112a', borderWidth: 1, borderColor: 'rgba(255,213,107,.6)' },
+  pillText: { color: '#fff', fontSize: 14, fontWeight: '900' },
+  pillLeft: { color: GOLD, fontSize: 13, fontWeight: '900' },
   banner: { borderRadius: 20, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1, borderColor: 'rgba(255,213,107,.45)' },
   bannerArt: { width: 66, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
   eyebrow: { color: GOLD, fontSize: 11, fontWeight: '900', letterSpacing: 1.4 },

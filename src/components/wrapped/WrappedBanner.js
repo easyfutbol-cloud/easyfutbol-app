@@ -24,9 +24,24 @@ const VARIANTS = {
 // Acceso al wrapped (personal o de la comunidad). `always` lo muestra también
 // fuera de la temporada (p. ej. en Estadísticas); si no, solo sale en
 // diciembre y enero.
-export default function WrappedBanner({ navigation, enabled = true, always = false, variant = 'personal', style }) {
+export default function WrappedBanner({ navigation, enabled = true, always = false, variant = 'personal', compact = false, style }) {
   if (!enabled || (!always && !isWrappedSeason())) return null;
   const copy = VARIANTS[variant] || VARIANTS.personal;
+  // Botón pequeño (Inicio): solo icono y "Tu 2026", sin tarjeta grande.
+  if (compact) {
+    return (
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => navigation.navigate(copy.route, { year: WRAPPED_YEAR })}
+        accessibilityRole="button"
+        accessibilityLabel={copy.label}
+        style={[styles.pill, style]}
+      >
+        <Ionicons name="play-circle" size={18} color="#000" />
+        <Text style={styles.pillText}>Tu {WRAPPED_YEAR}</Text>
+      </TouchableOpacity>
+    );
+  }
   return (
     <TouchableOpacity
       activeOpacity={0.88}
@@ -53,6 +68,8 @@ export default function WrappedBanner({ navigation, enabled = true, always = fal
 
 const styles = StyleSheet.create({
   wrap: { marginTop: 14 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 13, borderRadius: 18, backgroundColor: '#FF5A00' },
+  pillText: { color: '#000', fontSize: 14, fontWeight: '900' },
   card: { borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
   badge: { width: 62, height: 62, borderRadius: 16, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
   badgeLogo: { width: 40, height: 25 },

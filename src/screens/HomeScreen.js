@@ -31,6 +31,8 @@ import SurveyHost from '../components/SurveyHost';
 import StreakStrip from '../components/engagement/StreakStrip';
 import WrappedBanner from '../components/wrapped/WrappedBanner';
 import FinDeAnoTeaser from '../components/profile/FinDeAnoTeaser';
+import { teaserPhase } from '../components/profile/finDeAnoTeaserDates';
+import { isWrappedSeason } from '../utils/wrapped';
 import MatchFeedbackPrompt from '../components/retention/MatchFeedbackPrompt';
 import {
   colors,
@@ -336,8 +338,13 @@ export default function HomeScreen({ navigation }) {
           </View>
 
           <StreakStrip navigation={navigation} enabled={isLogged} />
-          <WrappedBanner navigation={navigation} enabled={isLogged} />
-          <FinDeAnoTeaser enabled={isLogged} active={isFocused} name={displayName} avatarUrl={avatar} />
+          {/* Wrapped y carta secreta: botones pequeños, sin tarjetas grandes en Inicio */}
+          {isLogged && (isWrappedSeason() || teaserPhase()) ? (
+            <View style={styles.quickRow}>
+              <WrappedBanner navigation={navigation} enabled={isLogged} compact />
+              <FinDeAnoTeaser enabled={isLogged} active={isFocused} name={displayName} avatarUrl={avatar} compactAfterFirst />
+            </View>
+          ) : null}
           <MatchFeedbackPrompt enabled={isLogged} />
 
           {isAdmin ? (
@@ -408,6 +415,7 @@ export default function HomeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
   container: {
     flex: 1,
     backgroundColor: colors.background,
