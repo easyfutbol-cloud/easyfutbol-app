@@ -8,6 +8,8 @@ import { api } from '../api/client';
 import WeeklyCard from '../components/profile/WeeklyCard';
 import { SHIELD } from '../components/profile/PlayerCard';
 import { hasCoverArt } from '../components/profile/ProfileCover';
+import { FinDeAnoAlbumSlot } from '../components/profile/FinDeAnoTeaser';
+import { teaserPhase } from '../components/profile/finDeAnoTeaserDates';
 import {
   CARD_BY_KEY, POSITION_NAMES, VIA_LABELS, albumMonths, currentWeekStart, isSpecialCard, keyFor, shortDate, slotState,
 } from '../utils/weeklyCards';
@@ -34,7 +36,10 @@ function Shield({ width, fill, stroke, dashed, children }) {
 function Slot({ slot, state, owned, theme, width, mine, equipped, player, onOpen, label: customLabel }) {
   const label = customLabel || (slot.week ? `Sem ${slot.week} · ${shortDate(slot.week_start)}` : 'Fin de año');
   let body;
-  if (state === 'earned') {
+  if (state !== 'earned' && slot.week === null && teaserPhase()) {
+    // Fin de año aún sin repartir: silueta hasta el 20 de diciembre, luego el diseño.
+    body = <FinDeAnoAlbumSlot width={width} name={player.name} avatarUrl={player.avatarUrl} />;
+  } else if (state === 'earned') {
     body = (
       <View>
         <WeeklyCard theme={theme} card={owned.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} width={width} animated={false} />

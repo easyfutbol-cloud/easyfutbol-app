@@ -30,6 +30,7 @@ import PostMatchCardHost from '../components/PostMatchCardHost';
 import SurveyHost from '../components/SurveyHost';
 import StreakStrip from '../components/engagement/StreakStrip';
 import WrappedBanner from '../components/wrapped/WrappedBanner';
+import FinDeAnoTeaser from '../components/profile/FinDeAnoTeaser';
 import MatchFeedbackPrompt from '../components/retention/MatchFeedbackPrompt';
 import {
   colors,
@@ -336,6 +337,7 @@ export default function HomeScreen({ navigation }) {
 
           <StreakStrip navigation={navigation} enabled={isLogged} />
           <WrappedBanner navigation={navigation} enabled={isLogged} />
+          <FinDeAnoTeaser enabled={isLogged} active={isFocused} name={displayName} avatarUrl={avatar} />
           <MatchFeedbackPrompt enabled={isLogged} />
 
           {isAdmin ? (
