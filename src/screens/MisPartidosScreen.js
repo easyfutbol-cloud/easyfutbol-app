@@ -1,6 +1,7 @@
 
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRefocusLoad } from '../utils/useFocusLoad';
 import {
   ActivityIndicator,
   Alert,
@@ -466,6 +467,7 @@ export default function MisPartidosScreen({ navigation }) {
   useEffect(() => {
     loadMatches();
   }, []);
+  useRefocusLoad(useCallback(() => { loadMatches(); }, []));
 
   const openLocation = async (url) => {
     try {

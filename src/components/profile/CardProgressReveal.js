@@ -10,6 +10,7 @@ import Svg, { Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import PlayerCard from './PlayerCard';
 import RatingShareModal from './RatingShareCard';
 import { CARD_TIERS, POSITION_SHORT } from '../../utils/profileTheme';
+import { useReduceMotion } from './legendMotion';
 
 const TIER_NAMES = { bronze: 'BRONCE', silver: 'PLATA', gold: 'ORO', elite: 'ÉLITE' };
 const SPARKS = 14;
@@ -67,6 +68,9 @@ function Rays({ color, size }) {
 }
 
 export default function CardProgressReveal({ visible, progress, name, avatarUrl, onClose }) {
+  // Con "Reducir movimiento" no giran los rayos de fondo (el resto es una sola vez).
+  const reduceMotion = useRef(false);
+  reduceMotion.current = useReduceMotion();
   const { width: screenWidth } = useWindowDimensions();
   const cardWidth = Math.min(230, screenWidth * 0.58);
   const kind = revealKind(progress);
@@ -137,7 +141,7 @@ export default function CardProgressReveal({ visible, progress, name, avatarUrl,
       shake.setValue(0);
       setShownTier(newTier);
       setPhase('celebrate');
-      spin.start();
+      if (!reduceMotion.current) spin.start();
       Animated.parallel([
         Animated.timing(flash, { toValue: 0, duration: 650, easing: Easing.out(Easing.quad), useNativeDriver: true }),
         Animated.spring(cardScale, { toValue: 1.08, friction: 4, tension: 120, useNativeDriver: true }),

@@ -1,5 +1,5 @@
 // src/screens/ProfileScreen.js
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import {
   View, Text, StyleSheet, StatusBar, ActivityIndicator, TouchableOpacity,
   Alert, TextInput, ScrollView, ImageBackground, Image, Linking, Modal, Share, Switch
@@ -341,8 +341,12 @@ export default function ProfileScreen({ navigation }) {
     }
   };
 
+  // La pestaña ya no se vuelve a montar: si ya hay perfil, recarga en
+  // silencio (sin pantalla de carga) y un fallo puntual no borra lo que se ve.
+  const profileShown = useRef(false);
   const loadProfile = async () => {
-    setLoading(true);
+    const silent = profileShown.current;
+    if (!silent) setLoading(true);
     setErrMsg('');
     try {
       const ok = await pingApi();
@@ -354,6 +358,7 @@ export default function ProfileScreen({ navigation }) {
       if (res.status === 401) {
         setErrMsg('Sesión expirada. Vuelve a iniciar sesión.');
         setData(null);
+        profileShown.current = false;
         return;
       }
       if (!res.ok) {
@@ -363,6 +368,7 @@ export default function ProfileScreen({ navigation }) {
 
       const payload = await parsePayload(res);
       setData(payload);
+      profileShown.current = true;
       setName(payload?.user?.name || '');
       setEmail(payload?.user?.email || '');
       setAvatarNonce(Date.now());
@@ -380,8 +386,10 @@ export default function ProfileScreen({ navigation }) {
       await loadReferrals();
       await loadSocialSummary();
     } catch (e) {
-      setErrMsg(e?.message?.toString?.() || 'Network Error');
-      setData(null);
+      if (!silent) {
+        setErrMsg(e?.message?.toString?.() || 'Network Error');
+        setData(null);
+      }
     } finally {
       setLoading(false);
     }

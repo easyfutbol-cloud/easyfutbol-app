@@ -1,5 +1,6 @@
 // src/screens/MatchsScreen.js
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { useRefocusLoad } from '../utils/useFocusLoad';
 import {
   View,
   Text,
@@ -140,10 +141,11 @@ export default function MatchsScreen({ navigation }) {
     [recommendations]
   );
 
+  // isRefresh: true = tirar para recargar, 'silent' = al volver a la pestaña (sin indicador)
   const loadMatches = async (isRefresh = false) => {
-    if (isRefresh) {
+    if (isRefresh === true) {
       setRefreshing(true);
-    } else {
+    } else if (isRefresh !== 'silent') {
       setLoading(true);
     }
 
@@ -205,6 +207,8 @@ export default function MatchsScreen({ navigation }) {
   const onRefresh = useCallback(() => {
     loadMatches(true);
   }, []);
+
+  useRefocusLoad(useCallback(() => { loadMatches('silent'); }, []));
 
   const changeCity = useCallback(async (city) => {
     setSelectedCity(city);

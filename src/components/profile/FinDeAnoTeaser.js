@@ -12,6 +12,7 @@ import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, RadialGradient,
 import { api } from '../../api/client';
 import WeeklyCard from './WeeklyCard';
 import { SHIELD } from './PlayerCard';
+import { useReduceMotion } from './legendMotion';
 import {
   TEASER_CARD, TEASER_PIECES, TEASER_REVEAL_AT, TEASER_THEME, WELCOME_RELEASE_AT, countdownText, nextPiece, teaserPhase, unlockedPieces, welcomeLine,
 } from './finDeAnoTeaserDates';
@@ -32,8 +33,10 @@ function useNow(everyMs, active = true) {
 }
 
 /** Bucle 0→1 con driver nativo (no carga JavaScript) mientras `active`. */
-function useLoop(active, duration = 2400) {
+function useLoop(wanted, duration = 2400) {
   const value = useRef(new Animated.Value(0)).current;
+  const reduceMotion = useReduceMotion();
+  const active = wanted && !reduceMotion;
   useEffect(() => {
     if (!active) return undefined;
     const loop = Animated.loop(Animated.timing(value, { toValue: 1, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }));

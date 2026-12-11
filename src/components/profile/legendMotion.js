@@ -52,7 +52,8 @@ function stopNative() {
   if (nativeClock) nativeClock.setValue(0);
 }
 
-function useReduceMotion() {
+/** true si el móvil tiene activado "Reducir movimiento" (iOS y Android). */
+export function useReduceMotion() {
   const [reduceMotion, setReduceMotion] = useState(false);
   useEffect(() => {
     let alive = true;

@@ -35,6 +35,44 @@ export function Piece({ u, box, defs, style, origin, children }) {
     </Animated.View>
   );
 }
+/**
+ * Brillo que cruza la carta por el driver nativo, sin redibujar SVG.
+ * Una "ventana" rotada (A) se desplaza con overflow hidden; dentro, la forma
+ * a iluminar (B) hace el movimiento contrario y queda quieta sobre la carta,
+ * así el brillo sigue recortado por el escudo, el logo o el marco.
+ * El degradado del original se aproxima con capas de distinto ancho.
+ * `center`: posición del centro de la franja (eje x girado, respecto a
+ * `origin`), ya interpolada del reloj nativo.
+ */
+export function NativeSweep({ u, center, angle, origin, width, height, peak, content, steps = [1, 0.62, 0.3] }) {
+  const [ox, oy] = origin;
+  return steps.map((k) => {
+    const w = width * k;
+    return (
+      <Animated.View
+        key={k}
+        pointerEvents="none"
+        style={{
+          position: 'absolute', overflow: 'hidden', width: w * u, height: height * u,
+          left: (ox - w / 2) * u, top: (oy - height / 2) * u,
+          transform: [{ rotate: `${angle}deg` }, { translateX: Animated.multiply(center, u) }],
+        }}
+      >
+        <Animated.View
+          style={{
+            position: 'absolute', width: 200 * u, height: 290 * u,
+            left: -(ox - w / 2) * u, top: -(oy - height / 2) * u,
+            transformOrigin: [ox * u, oy * u, 0],
+            transform: [{ translateX: Animated.multiply(center, -u) }, { rotate: `${-angle}deg` }],
+            opacity: peak / steps.length,
+          }}
+        >
+          <Svg width={200 * u} height={290 * u} viewBox="0 0 200 290">{content}</Svg>
+        </Animated.View>
+      </Animated.View>
+    );
+  });
+}
 export const LiveRoot = ({ children }) => <View pointerEvents="none" style={StyleSheet.absoluteFill}>{children}</View>;
 // Halo que late: círculo de radio rMax con la escala entre rMin/rMax y 1.
 export const LiveHalo = ({ u, defs, clock, cx, cy, rMin, rMax, fill, cycles = 3, opacity }) => (
@@ -2657,19 +2695,20 @@ const founders = {
   },
   // Lo único que sigue en SVG animado: los brillos que cruzan el logo y el marco
   // (van recortados por una máscara). Capa propia y ligera.
-  shine: (id, clock) => (
-    <G>
-      <G mask={`url(#${id}-logomask)`}>
-        <G rotation={18} origin={`${LOGO_C.x}, ${LOGO_C.y}`}>
-          <AnimatedRect x={clock.interpolate({ inputRange: [0, 0.55, 1], outputRange: [-90, 230, 230] })} y={-40} width={70} height={370} fill={`url(#${id}-logoshine)`} opacity={0.85} />
-        </G>
-      </G>
-      <G mask={`url(#${id}-rimmask)`}>
-        <G rotation={-30} origin="100, 145">
-          <AnimatedRect x={cycled(clock, 0.35, [[0, -120], [0.45, 260], [1, 260]])} y={-80} width={60} height={450} fill={`url(#${id}-rimshine)`} />
-        </G>
-      </G>
-    </G>
+  // Brillos del logo y del marco, por el driver nativo (ver NativeSweep)
+  shine: ({ u, clock }) => (
+    <>
+      <NativeSweep
+        u={u} angle={18} origin={[LOGO_C.x, LOGO_C.y]} width={70} height={370} peak={0.85}
+        center={clock.interpolate({ inputRange: [0, 0.55, 1], outputRange: [-90 + 35 - LOGO_C.x, 230 + 35 - LOGO_C.x, 230 + 35 - LOGO_C.x] })}
+        content={<SvgImage href={LOGO_WHITE} x={LOGO.x} y={LOGO.y} width={LOGO.w} height={LOGO.h} preserveAspectRatio="xMidYMid meet" />}
+      />
+      <NativeSweep
+        u={u} angle={-30} origin={[100, 145]} width={60} height={450} peak={0.95}
+        center={cycled(clock, 0.35, [[0, -120 + 30 - 100], [0.45, 260 + 30 - 100], [1, 260 + 30 - 100]])}
+        content={<Path d={`${SHIELD} ${INNER}`} fillRule="evenodd" fill="#ffffff" />}
+      />
+    </>
   ),
   subText: (card) => {
     const base = `${FOUNDER_TIERS[card.tier] || ''} · ${card.matches_played} PJ`;
