@@ -338,7 +338,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
           style={[styles.signature, { left: 8 * u, top: 120 * u, width: 184 * u, height: 37 * u }]} />
       ) : (
         <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.name, glowStyle, scriptName
-          ? [styles.scriptName, { top: 119 * u, left: 10 * u, right: 10 * u, fontSize: scriptSize * u, lineHeight: 42 * u, color: theme.accent }]
+          ? [styles.scriptName, { top: 112 * u, left: 10 * u, right: 10 * u, fontSize: scriptSize * u, lineHeight: 54 * u, color: theme.accent }]
           : { top: 127 * u, left: 16 * u, right: 16 * u, fontSize: 19 * u }]}>{displayName}</Text>
       )}
 

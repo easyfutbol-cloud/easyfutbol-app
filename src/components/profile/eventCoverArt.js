@@ -1666,7 +1666,7 @@ const hallOfFameCover = {
       const size = Math.min(25, (S.w - 11) / (String(name).length * 0.21));
       return (
         <Text numberOfLines={1} adjustsFontSizeToFit
-          style={{ position: 'absolute', left: (S.x + 9) * u, top: (S.y + 4) * u, width: (S.w - 11) * u, height: (S.h - 2) * u, fontFamily: SCRIPT_FONT, fontSize: size * u, lineHeight: 30 * u, color: '#f5d27a', textAlign: 'center', transform: [{ rotate: '-4deg' }], textShadowColor: '#000', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}>
+          style={{ position: 'absolute', left: (S.x + 9) * u, top: (S.y - 2) * u, width: (S.w - 11) * u, height: (S.h + 6) * u, fontFamily: SCRIPT_FONT, fontSize: size * u, lineHeight: 38 * u, color: '#f5d27a', textAlign: 'center', transform: [{ rotate: '-4deg' }], textShadowColor: '#000', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}>
           {name}
         </Text>
       );
