@@ -134,4 +134,58 @@ export const SPECIAL_CARDS = [
     key: '2026-hall-of-fame', year: 2026, week: null, dates: 'Edición firmada', sede: null,
     ...t('Hall of Fame', 'HALL OF FAME', 'special', ['#2b2210', '#0e0b05', '#030201'], GOLD, '#f5d27a', 'none', [], 'trophy', { art: 'hallOfFame' }),
   },
+  {
+    // Clubes del Hall of Fame: una carta por club al llegar a la cifra.
+    // Partidos y goles: 25 bronce, 50 plata, 100 oro; goles también 200 (platino).
+    key: '2026-club-matches-25', year: 2026, week: null, dates: 'Club del Hall of Fame', sede: null,
+    ...t('Club 25 partidos', 'CLUB 25 PARTIDOS', 'special', ['#3b2413', '#170d06', '#060302'], BRONZE, '#f0b383', 'none', [], 'calendar-check', { art: 'clubMatches25' }),
+  },
+  {
+    key: '2026-club-matches-50', year: 2026, week: null, dates: 'Club del Hall of Fame', sede: null,
+    ...t('Club 50 partidos', 'CLUB 50 PARTIDOS', 'special', ['#2c3138', '#13161a', '#050607'], SILVER, '#dfe4ea', 'none', [], 'calendar-check', { art: 'clubMatches50' }),
+  },
+  {
+    key: '2026-club-matches-100', year: 2026, week: null, dates: 'Club del Hall of Fame', sede: null,
+    ...t('Club 100 partidos', 'CLUB 100 PARTIDOS', 'special', ['#33270f', '#130e05', '#050301'], GOLD, '#ffd56b', 'none', [], 'calendar-check', { art: 'clubMatches100' }),
+  },
+  {
+    key: '2026-club-goals-25', year: 2026, week: null, dates: 'Club del Hall of Fame', sede: null,
+    ...t('Club 25 goles', 'CLUB 25 GOLES', 'special', ['#3b2413', '#170d06', '#060302'], BRONZE, '#f0b383', 'none', [], 'soccer', { art: 'clubGoals25' }),
+  },
+  {
+    key: '2026-club-goals-50', year: 2026, week: null, dates: 'Club del Hall of Fame', sede: null,
+    ...t('Club 50 goles', 'CLUB 50 GOLES', 'special', ['#2c3138', '#13161a', '#050607'], SILVER, '#dfe4ea', 'none', [], 'soccer', { art: 'clubGoals50' }),
+  },
+  {
+    key: '2026-club-goals-100', year: 2026, week: null, dates: 'Club del Hall of Fame', sede: null,
+    ...t('Club 100 goles', 'CLUB 100 GOLES', 'special', ['#33270f', '#130e05', '#050301'], GOLD, '#ffd56b', 'none', [], 'soccer', { art: 'clubGoals100' }),
+  },
+  {
+    key: '2026-club-goals-200', year: 2026, week: null, dates: 'Club del Hall of Fame', sede: null,
+    ...t('Club 200 goles', 'CLUB 200 GOLES', 'special', ['#1c2440', '#0a0e1c', '#030409'], ['#ffffff', '#a9c4e8', '#f4f7ff', '#6c7fa0'], '#cfe3ff', 'none', [], 'soccer', { art: 'clubGoals200' }),
+  },
+  {
+    key: '2026-club-mvps-10', year: 2026, week: null, dates: 'Club del Hall of Fame', sede: null,
+    ...t('Club 10 MVP', 'CLUB 10 MVP', 'special', ['#3b2413', '#170d06', '#060302'], BRONZE, '#f0b383', 'none', [], 'star', { art: 'clubMvp10' }),
+  },
+  {
+    key: '2026-club-mvps-25', year: 2026, week: null, dates: 'Club del Hall of Fame', sede: null,
+    ...t('Club 25 MVP', 'CLUB 25 MVP', 'special', ['#2c3138', '#13161a', '#050607'], SILVER, '#dfe4ea', 'none', [], 'star', { art: 'clubMvp25' }),
+  },
+  {
+    key: '2026-club-mvps-50', year: 2026, week: null, dates: 'Club del Hall of Fame', sede: null,
+    ...t('Club 50 MVP', 'CLUB 50 MVP', 'special', ['#33270f', '#130e05', '#050301'], GOLD, '#ffd56b', 'none', [], 'star', { art: 'clubMvp50' }),
+  },
+  {
+    key: '2026-club-saves-25', year: 2026, week: null, dates: 'Club del Hall of Fame', sede: null,
+    ...t('Club 25 paradas', 'CLUB 25 PARADAS', 'special', ['#3b2413', '#170d06', '#060302'], BRONZE, '#f0b383', 'none', [], 'hand-back-left', { art: 'clubSaves25' }),
+  },
+  {
+    key: '2026-club-saves-50', year: 2026, week: null, dates: 'Club del Hall of Fame', sede: null,
+    ...t('Club 50 paradas', 'CLUB 50 PARADAS', 'special', ['#2c3138', '#13161a', '#050607'], SILVER, '#dfe4ea', 'none', [], 'hand-back-left', { art: 'clubSaves50' }),
+  },
+  {
+    key: '2026-club-saves-100', year: 2026, week: null, dates: 'Club del Hall of Fame', sede: null,
+    ...t('Club 100 paradas', 'CLUB 100 PARADAS', 'special', ['#33270f', '#130e05', '#050301'], GOLD, '#ffd56b', 'none', [], 'hand-back-left', { art: 'clubSaves100' }),
+  },
 ];

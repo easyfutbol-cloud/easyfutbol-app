@@ -266,7 +266,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
               {openTheme.level === 'special' ? <Text style={styles.specialTag}>Edición especial</Text> : null}
               <WeeklyCard theme={openTheme} card={open.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} width={Math.min(screenWidth - 80, 300, (screenHeight - (mine && hofNeedsSignature(open.card) ? 470 : 400)) / 1.45)} animated />
               <Text style={styles.modalTitle}>{openTheme.title}</Text>
-              <Text style={styles.modalSub}>{openTheme.week ? `Semana ${openTheme.week} · ${openTheme.dates}` : open.card?.founder_no ? `Founder Nº ${open.card.founder_no} · ${openTheme.dates}` : open.card?.hof?.no ? `Hall of Fame Nº ${open.card.hof.no} · ${openTheme.dates}` : 'Carta especial · 2026'}</Text>
+              <Text style={styles.modalSub}>{openTheme.week ? `Semana ${openTheme.week} · ${openTheme.dates}` : open.card?.founder_no ? `Founder Nº ${open.card.founder_no} · ${openTheme.dates}` : open.card?.hof?.no ? `Hall of Fame Nº ${open.card.hof.no} · ${openTheme.dates}` : open.card?.club ? openTheme.dates : 'Carta especial · 2026'}</Text>
               <Text style={styles.modalSub}>{VIA_LABELS[open.via] || ''} · media de entonces</Text>
               {mine ? (
                 album.equipped_card_key === open.key ? (

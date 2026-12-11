@@ -2817,4 +2817,550 @@ const hallOfFame = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, mundialFemenino, piscina, chiringuito, finDeAno, founders, hallOfFame };
+// --- Clubes del Hall of Fame: partidos ---
+// Club 25 partidos (bronce). Alrededor de la foto, 25 palotes en 5 grupos de
+// "cuatro y uno cruzado", como se cuentan los partidos a mano; detrás, el
+// círculo central y la línea de medio campo. En movimiento los grupos se
+// encienden uno detrás de otro, como si se contaran.
+const CLUB_AVATAR = { cx: 133.5, cy: 78.5 };
+const CLUB_TALLY_R = 51.5;
+// Ángulo desde arriba, en grados: en arco por la derecha, frente a la media
+// (arriba a la izquierda) y sin bajar al nombre.
+const CLUB_TALLY_ANGLES = [-15, 18.75, 52.5, 86.25, 120];
+// 50: diez grupos más pequeños por el mismo lado, del hombro de la media al nombre
+const CLUB_TALLY_ANGLES_10 = Array.from({ length: 10 }, (_, i) => -40 + (i * 170) / 9);
+const clubTallyAt = (deg) => {
+  const a = (deg * Math.PI) / 180;
+  return { x: CLUB_AVATAR.cx + CLUB_TALLY_R * Math.sin(a), y: CLUB_AVATAR.cy - CLUB_TALLY_R * Math.cos(a), rot: deg };
+};
+// Un grupo de 5 palotes centrado en 0,0 (luego se gira y se coloca)
+const CLUB_TALLY_D = [-3.3, -1.1, 1.1, 3.3].map((x) => `M${x} -4.6 L${x} 4.6`).join(' ') + ' M-5.4 3.2 L5.4 -3.2';
+const CLUB_STRIPES = Array.from({ length: 9 }, (_, i) => i * 24 - 8);
+const CLUB_DUST = Array.from({ length: 16 }, (_, i) => {
+  const r = (k) => ((Math.sin((i + 7) * 61.117 * k) * 43758.5453) % 1 + 1) % 1;
+  return [16 + r(1) * 168, 18 + r(2) * 206, 1.3 + r(3) * 1.9, i % 3];
+}).filter(([, y, rad]) => y + rad * 1.4 + 3 < 118 || y - rad * 1.4 - 3 > 160);
+
+// 100: ya no se cuenta a mano, es una esfera de reloj en oro. Cien marcas en
+// el mismo arco (cada 5 más larga, cada 10 más todavía) y una estrella en la 100.
+const CLUB_DIAL = { from: -40, to: 130, outer: 54.5 };
+const CLUB_DIAL_TICKS = Array.from({ length: 100 }, (_, i) => {
+  const deg = CLUB_DIAL.from + (i * (CLUB_DIAL.to - CLUB_DIAL.from)) / 99;
+  const a = (deg * Math.PI) / 180;
+  const n = i + 1;
+  const inner = n % 10 === 0 ? 47.6 : n % 5 === 0 ? 49.6 : 51.4;
+  const p = (r) => [CLUB_AVATAR.cx + r * Math.sin(a), CLUB_AVATAR.cy - r * Math.cos(a)];
+  return { n, from: p(inner), to: p(CLUB_DIAL.outer), w: n % 10 === 0 ? 1.1 : n % 5 === 0 ? 0.8 : 0.5 };
+});
+// Tramos de 10 marcas, para encenderlos uno detrás de otro
+const CLUB_DIAL_SEGMENTS = Array.from({ length: 10 }, (_, k) => {
+  const ticks = CLUB_DIAL_TICKS.slice(k * 10, k * 10 + 10);
+  const xs = ticks.flatMap((t) => [t.from[0], t.to[0]]); const ys = ticks.flatMap((t) => [t.from[1], t.to[1]]);
+  const x = Math.min(...xs) - 2; const y = Math.min(...ys) - 2;
+  return { ticks, box: [x, y, Math.max(...xs) + 2 - x, Math.max(...ys) + 2 - y] };
+});
+const clubDialEnd = (() => {
+  const a = (CLUB_DIAL.to + 7) * Math.PI / 180;
+  return [CLUB_AVATAR.cx + 51 * Math.sin(a), CLUB_AVATAR.cy - 51 * Math.cos(a)];
+})();
+
+function ClubDialTicks({ id, ticks }) {
+  return (
+    <G strokeLinecap="round">
+      {ticks.map((t) => <Path key={t.n} d={`M${t.from[0]} ${t.from[1]} L${t.to[0]} ${t.to[1]}`} stroke={`url(#${id}-metal)`} strokeWidth={t.w} />)}
+    </G>
+  );
+}
+
+function ClubTally({ id, at, scale = 0.88 }) {
+  const { x, y, rot } = at;
+  return (
+    <G transform={`translate(${x} ${y}) rotate(${rot}) scale(${scale})`}>
+      <Path d={CLUB_TALLY_D} stroke="#2a1608" strokeWidth={2.4} strokeLinecap="round" opacity={0.55} />
+      <Path d={CLUB_TALLY_D} stroke={`url(#${id}-metal)`} strokeWidth={1.25} strokeLinecap="round" />
+    </G>
+  );
+}
+
+const clubMatchesArt = ({ metal, glow, halo, angles = CLUB_TALLY_ANGLES, scale = 0.88, dial = false }) => {
+  const art = {
+    hideEmblem: true,
+    footerTop: 229,
+    footerRibbon: true,
+    yearInArt: true,
+    defs: (id) => [
+      <LinearGradient key="metal" id={`${id}-metal`} x1="0" y1="0" x2="1" y2="1">
+        {metal.map((c, i) => <Stop key={i} offset={i / (metal.length - 1)} stopColor={c} />)}
+      </LinearGradient>,
+      <RadialGradient key="halo" id={`${id}-halo`} cx="50%" cy="50%" r="50%">
+        <Stop offset="0" stopColor={halo} stopOpacity="0.4" />
+        <Stop offset="0.6" stopColor={halo} stopOpacity="0.1" />
+        <Stop offset="1" stopColor={halo} stopOpacity="0" />
+      </RadialGradient>,
+    ],
+    back: (id, clock, card, live) => (
+      <G>
+        {/* Césped segado, muy suave */}
+        <G opacity={0.05}>{CLUB_STRIPES.map((x, i) => (i % 2 ? null : <Rect key={i} x={x} y={0} width={12} height={290} fill={glow} />))}</G>
+        {/* Medio campo: línea y círculo central alrededor de la foto */}
+        <G stroke={glow} fill="none" opacity={0.22}>
+          <Path d={`M0 ${CLUB_AVATAR.cy} L200 ${CLUB_AVATAR.cy}`} strokeWidth={0.8} />
+          <Circle cx={CLUB_AVATAR.cx} cy={CLUB_AVATAR.cy} r={66} strokeWidth={0.8} />
+        </G>
+        {live ? null : <Circle cx={CLUB_AVATAR.cx} cy={CLUB_AVATAR.cy} r={60} fill={`url(#${id}-halo)`} />}
+        <Circle cx={CLUB_AVATAR.cx} cy={CLUB_AVATAR.cy} r={45.5} stroke={`url(#${id}-metal)`} strokeWidth={1.4} fill="none" />
+        {live || dial ? null : angles.map((deg) => <ClubTally key={deg} id={id} at={clubTallyAt(deg)} scale={scale} />)}
+        {dial ? (
+          <G>
+            {/* Rayos finos desde la foto, como el Hall of Fame */}
+            <G opacity={0.08}>{HOF_RAYS.map((d, i) => <Path key={i} d={d} fill={glow} />)}</G>
+            <Path d={(() => {
+              const pt = (deg) => { const a = (deg * Math.PI) / 180; return `${CLUB_AVATAR.cx + CLUB_DIAL.outer * Math.sin(a)} ${CLUB_AVATAR.cy - CLUB_DIAL.outer * Math.cos(a)}`; };
+              return `M${pt(CLUB_DIAL.from)} A${CLUB_DIAL.outer} ${CLUB_DIAL.outer} 0 0 1 ${pt(CLUB_DIAL.to)}`;
+            })()} stroke={`url(#${id}-metal)`} strokeWidth={0.6} fill="none" opacity={0.8} />
+            {live ? null : <ClubDialTicks id={id} ticks={CLUB_DIAL_TICKS} />}
+            <Path d={star4(clubDialEnd[0], clubDialEnd[1], 3.6, 0.22)} fill={`url(#${id}-metal)`} />
+          </G>
+        ) : null}
+      </G>
+    ),
+    over: (id, clock, card, live) => (live ? null : (
+      <G>{CLUB_DUST.map(([x, y, r], i) => <Path key={i} d={star4(x, y, r, 0.22)} fill={glow} opacity={i % 3 ? 0.3 : 0.7} />)}</G>
+    )),
+    rim: (id) => <Path d={INNER} fill="none" stroke={`url(#${id}-metal)`} strokeWidth={1.2} />,
+    // Los grupos de palotes se encienden uno detrás de otro (se "cuentan")
+    live: ({ id, u, clock }) => {
+      const lid = `${id}-live`;
+      return (
+        <LiveRoot>
+          <LiveHalo u={u} clock={clock} cx={CLUB_AVATAR.cx} cy={CLUB_AVATAR.cy} rMin={52} rMax={62} cycles={2}
+            defs={art.defs(lid)} fill={`url(#${lid}-halo)`} />
+          {dial ? CLUB_DIAL_SEGMENTS.map((seg, i) => {
+            const p = i / CLUB_DIAL_SEGMENTS.length;
+            return (
+              <Piece key={`dial${i}`} u={u} box={seg.box} defs={art.defs(`${lid}d${i}`)}
+                style={{ opacity: cycled(clock, 0, [[0, 0.5], [p * 0.6, 0.5], [p * 0.6 + 0.04, 1], [0.8, 1], [0.92, 0.5], [1, 0.5]]) }}>
+                <ClubDialTicks id={`${lid}d${i}`} ticks={seg.ticks} />
+              </Piece>
+            );
+          }) : angles.map((deg, i) => {
+            const at = clubTallyAt(deg);
+            const p = i / angles.length;
+            return (
+              <Piece key={deg} u={u} box={[at.x - 9, at.y - 9, 18, 18]} defs={art.defs(`${lid}${i}`)}
+                style={{ opacity: cycled(clock, 0, [[0, 0.55], [p * 0.6, 0.55], [p * 0.6 + 0.05, 1], [0.8, 1], [0.92, 0.55], [1, 0.55]]) }}>
+                <ClubTally id={`${lid}${i}`} at={at} scale={scale} />
+              </Piece>
+            );
+          })}
+          <LiveGlints u={u} clock={clock} items={CLUB_DUST} fill={glow} drift={2} />
+        </LiveRoot>
+      );
+    },
+    subText: (card) => `HALL OF FAME · ${card?.club?.value ?? card?.matches_played ?? 0} PJ`,
+  };
+  return art;
+};
+
+const clubMatches25 = clubMatchesArt({
+  metal: ['#ffe2c4', '#c98a52', '#f0b383', '#8a4f26', '#d99a62'],
+  glow: '#f0b383', halo: '#e09a5c',
+});
+
+// Club 50 partidos (plata): 50 palotes, diez grupos.
+const clubMatches50 = clubMatchesArt({
+  metal: ['#ffffff', '#9aa1aa', '#e3e6ea', '#5d636b', '#c9ced5'],
+  glow: '#dfe4ea', halo: '#b8c2cf',
+  angles: CLUB_TALLY_ANGLES_10, scale: 0.78,
+});
+
+// Club 100 partidos (oro): esfera de cien marcas y rayos finos.
+const clubMatches100 = clubMatchesArt({
+  metal: ['#fff4bf', '#d4a52c', '#ffe08a', '#8a6414', '#e6b94a'],
+  glow: '#ffe08a', halo: '#ffd56b',
+  dial: true,
+});
+
+// --- Clubes del Hall of Fame: goles ---
+// La foto es el balón dentro de la portería: larguero y postes en metal y la
+// red en rombos detrás. En movimiento la red "recibe" el gol: se ilumina y
+// se estira un poco, y el halo late.
+const GOAL_FRAME = { x1: 85.5, x2: 181.5, top: 27, bottom: 116 }; // centrada en la foto (133,5)
+const GOAL_NET = (() => {
+  const { x1, x2, top, bottom } = GOAL_FRAME;
+  const step = 7.5; const h = bottom - top; const lines = [];
+  for (let x = x1 - h; x < x2 + h; x += step) {
+    lines.push(`M${x} ${top} L${x + h} ${bottom}`);
+    lines.push(`M${x + h} ${top} L${x} ${bottom}`);
+  }
+  return lines.join(' ');
+})();
+const GOAL_DUST = CLUB_DUST.filter(([x, y]) => !(x > GOAL_FRAME.x1 - 4 && x < GOAL_FRAME.x2 + 4 && y < GOAL_FRAME.bottom + 4));
+
+function GoalNet({ id, glow, opacity = 0.32 }) {
+  const { x1, x2, top, bottom } = GOAL_FRAME;
+  return (
+    <G>
+      <Defs><ClipPath id={`${id}-goal`}><Rect x={x1} y={top} width={x2 - x1} height={bottom - top} /></ClipPath></Defs>
+      <G clipPath={`url(#${id}-goal)`}>
+        <Path d={GOAL_NET} stroke={glow} strokeWidth={0.45} opacity={opacity} fill="none" />
+      </G>
+    </G>
+  );
+}
+
+const clubGoalsArt = ({ metal, glow, halo, depth = false, rays = false, holo = null }) => {
+  const art = {
+    hideEmblem: true,
+    footerTop: 229,
+    footerRibbon: true,
+    yearInArt: true,
+    defs: (id) => [
+      <LinearGradient key="metal" id={`${id}-metal`} x1="0" y1="0" x2="1" y2="1">
+        {metal.map((c, i) => <Stop key={i} offset={i / (metal.length - 1)} stopColor={c} />)}
+      </LinearGradient>,
+      <RadialGradient key="halo" id={`${id}-halo`} cx="50%" cy="50%" r="50%">
+        <Stop offset="0" stopColor={halo} stopOpacity="0.42" />
+        <Stop offset="0.6" stopColor={halo} stopOpacity="0.1" />
+        <Stop offset="1" stopColor={halo} stopOpacity="0" />
+      </RadialGradient>,
+    ],
+    back: (id, clock, card, live) => {
+      const { x1, x2, top, bottom } = GOAL_FRAME;
+      return (
+        <G>
+          <G opacity={0.05}>{CLUB_STRIPES.map((x, i) => (i % 2 ? null : <Rect key={i} x={x} y={0} width={12} height={290} fill={glow} />))}</G>
+          {/* 100: rayos finos desde la foto, como el Hall of Fame */}
+          {rays ? <G opacity={0.08}>{HOF_RAYS.map((d, i) => <Path key={i} d={d} fill={glow} />)}</G> : null}
+          {/* 200: reflejos holográficos en diagonal */}
+          {holo ? (
+            <G opacity={0.2}>
+              {holo.map((c, i) => <Rect key={i} x={-60 + i * 46} y={-40} width={26} height={380} fill={c} transform="rotate(28 100 145)" />)}
+            </G>
+          ) : null}
+          <GoalNet id={id} glow={glow} />
+          {live ? null : <Circle cx={CLUB_AVATAR.cx} cy={CLUB_AVATAR.cy} r={58} fill={`url(#${id}-halo)`} />}
+          {/* 50 y 100: la portería con fondo, en perspectiva (marco de atrás y laterales) */}
+          {depth ? (
+            <G stroke={`url(#${id}-metal)`} fill="none" strokeLinecap="round" opacity={0.55}>
+              <Path d={`M${x1 + 9} ${bottom} L${x1 + 9} ${top + 8} L${x2 - 9} ${top + 8} L${x2 - 9} ${bottom}`} strokeWidth={0.9} />
+              <Path d={`M${x1} ${top} L${x1 + 9} ${top + 8} M${x2} ${top} L${x2 - 9} ${top + 8}`} strokeWidth={0.9} />
+              <Path d={`M${x1} ${bottom} L${x1 + 9} ${bottom} M${x2} ${bottom} L${x2 - 9} ${bottom}`} strokeWidth={0.9} />
+            </G>
+          ) : null}
+          {/* Larguero y postes, con sombra */}
+          <Path d={`M${x1} ${bottom} L${x1} ${top} L${x2} ${top} L${x2} ${bottom}`} stroke="#000" strokeOpacity={0.5} strokeWidth={4} fill="none" strokeLinejoin="round" />
+          <Path d={`M${x1} ${bottom} L${x1} ${top} L${x2} ${top} L${x2} ${bottom}`} stroke={`url(#${id}-metal)`} strokeWidth={2.4} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+          <Circle cx={CLUB_AVATAR.cx} cy={CLUB_AVATAR.cy} r={45.5} stroke={`url(#${id}-metal)`} strokeWidth={1.4} fill="none" />
+          {/* 100: estrella sobre el centro del larguero */}
+          {rays && !holo ? <Path d={star4(CLUB_AVATAR.cx, top - 1, 7, 0.2)} fill={`url(#${id}-metal)`} stroke="#3a2a08" strokeWidth={0.3} /> : null}
+          {/* 200: corona sobre el larguero, con una estrella a cada lado */}
+          {holo ? (
+            <G>
+              <Path d={hofCrown(CLUB_AVATAR.cx, top - 4.5, 7.5)} fill={`url(#${id}-metal)`} stroke="#2a3340" strokeWidth={0.35} />
+              {[-1, 1].map((sd) => <Path key={sd} d={star4(CLUB_AVATAR.cx + sd * 16, top - 2, 4.2, 0.22)} fill={`url(#${id}-metal)`} />)}
+            </G>
+          ) : null}
+        </G>
+      );
+    },
+    over: (id, clock, card, live) => (live ? null : (
+      <G>{GOAL_DUST.map(([x, y, r], i) => <Path key={i} d={star4(x, y, r, 0.22)} fill={glow} opacity={i % 3 ? 0.3 : 0.7} />)}</G>
+    )),
+    rim: (id) => <Path d={INNER} fill="none" stroke={`url(#${id}-metal)`} strokeWidth={1.2} />,
+    // Gol: la red se enciende y se estira hacia fuera, y vuelve
+    live: ({ id, u, clock }) => {
+      const lid = `${id}-live`;
+      const { x1, x2, top, bottom } = GOAL_FRAME;
+      return (
+        <LiveRoot>
+          <Piece u={u} box={[x1, top, x2 - x1, bottom - top]} origin={[CLUB_AVATAR.cx, CLUB_AVATAR.cy]}
+            style={{
+              opacity: cycled(clock, 0, [[0, 0], [0.12, 0], [0.16, 1], [0.4, 0], [1, 0]]),
+              transform: [{ scale: cycled(clock, 0, [[0, 1], [0.12, 1], [0.17, 1.05], [0.4, 1], [1, 1]]) }],
+            }}>
+            <GoalNet id={`${lid}n`} glow={glow} opacity={0.75} />
+          </Piece>
+          <LiveHalo u={u} clock={clock} cx={CLUB_AVATAR.cx} cy={CLUB_AVATAR.cy} rMin={50} rMax={60} cycles={2}
+            defs={art.defs(lid)} fill={`url(#${lid}-halo)`} />
+          <LiveGlints u={u} clock={clock} items={GOAL_DUST} fill={glow} drift={2} />
+        </LiveRoot>
+      );
+    },
+    subText: (card) => (card?.club?.value ? `HALL OF FAME · ${card.club.value} GOLES` : 'HALL OF FAME'),
+  };
+  return art;
+};
+
+const clubGoals25 = clubGoalsArt({
+  metal: ['#ffe2c4', '#c98a52', '#f0b383', '#8a4f26', '#d99a62'],
+  glow: '#f0b383', halo: '#e09a5c',
+});
+
+// Club 50 goles (plata): la portería gana fondo.
+const clubGoals50 = clubGoalsArt({
+  metal: ['#ffffff', '#9aa1aa', '#e3e6ea', '#5d636b', '#c9ced5'],
+  glow: '#dfe4ea', halo: '#b8c2cf',
+  depth: true,
+});
+
+// Club 100 goles (oro): portería con fondo, rayos y estrella en el larguero.
+const clubGoals100 = clubGoalsArt({
+  metal: ['#fff4bf', '#d4a52c', '#ffe08a', '#8a6414', '#e6b94a'],
+  glow: '#ffe08a', halo: '#ffd56b',
+  depth: true, rays: true,
+});
+
+// Club 200 goles (platino): todo lo del oro más reflejos holográficos y corona.
+const clubGoals200 = clubGoalsArt({
+  metal: ['#ffffff', '#b9c6d6', '#f4f7ff', '#7c8aa0', '#dfe8f5'],
+  glow: '#e8f0ff', halo: '#cfe0ff',
+  depth: true, rays: true,
+  holo: ['#8fe3ff', '#ff8fd0', '#ffd56b', '#9dffb0', '#b7a3ff', '#8fe3ff'],
+});
+
+// --- Clubes del Hall of Fame: MVP ---
+// Una estrella por cada MVP en arco alrededor de la foto (como los palotes de
+// los partidos) y detrás un estallido de rayos en estrella. En movimiento las
+// estrellas se encienden una detrás de otra y el estallido gira despacio.
+const star5 = (x, y, r, k = 0.45) => Array.from({ length: 10 }, (_, i) => {
+  const a = -Math.PI / 2 + (i * Math.PI) / 5; const rr = i % 2 ? r * k : r;
+  return `${i ? 'L' : 'M'}${(x + rr * Math.cos(a)).toFixed(2)} ${(y + rr * Math.sin(a)).toFixed(2)}`;
+}).join(' ') + ' Z';
+const MVP_BURST = (() => {
+  const n = 16; const pts = [];
+  for (let i = 0; i < n * 2; i += 1) {
+    const a = (i * Math.PI) / n; const r = i % 2 ? 50 : 66;
+    pts.push(`${i ? 'L' : 'M'}${(CLUB_AVATAR.cx + r * Math.cos(a)).toFixed(2)} ${(CLUB_AVATAR.cy + r * Math.sin(a)).toFixed(2)}`);
+  }
+  return `${pts.join(' ')} Z`;
+})();
+const mvpStarsAt = (count, from = -15, to = 120, r = 52.5) => Array.from({ length: count }, (_, i) => {
+  const deg = count === 1 ? from : from + (i * (to - from)) / (count - 1);
+  const a = (deg * Math.PI) / 180;
+  return [CLUB_AVATAR.cx + r * Math.sin(a), CLUB_AVATAR.cy - r * Math.cos(a)];
+});
+
+function MvpStar({ id, x, y, r }) {
+  return (
+    <G>
+      <Path d={star5(x, y + 0.5, r)} fill="#000" opacity={0.45} />
+      <Path d={star5(x, y, r)} fill={`url(#${id}-metal)`} />
+    </G>
+  );
+}
+
+// rows: filas de estrellas [cuántas, desde, hasta, radio]; rays: rayos finos (oro)
+const clubMvpArt = ({ metal, glow, halo, count, size, from = -15, to = 120, rows = null, rays = false }) => {
+  const stars = rows ? rows.flatMap(([n, f, t, r]) => mvpStarsAt(n, f, t, r)) : mvpStarsAt(count, from, to);
+  const art = {
+    hideEmblem: true,
+    footerTop: 229,
+    footerRibbon: true,
+    yearInArt: true,
+    defs: (id) => [
+      <LinearGradient key="metal" id={`${id}-metal`} x1="0" y1="0" x2="1" y2="1">
+        {metal.map((c, i) => <Stop key={i} offset={i / (metal.length - 1)} stopColor={c} />)}
+      </LinearGradient>,
+      <RadialGradient key="halo" id={`${id}-halo`} cx="50%" cy="50%" r="50%">
+        <Stop offset="0" stopColor={halo} stopOpacity="0.42" />
+        <Stop offset="0.6" stopColor={halo} stopOpacity="0.1" />
+        <Stop offset="1" stopColor={halo} stopOpacity="0" />
+      </RadialGradient>,
+    ],
+    back: (id, clock, card, live) => (
+      <G>
+        <G opacity={0.05}>{CLUB_STRIPES.map((x, i) => (i % 2 ? null : <Rect key={i} x={x} y={0} width={12} height={290} fill={glow} />))}</G>
+        {rays ? <G opacity={0.08}>{HOF_RAYS.map((d, i) => <Path key={i} d={d} fill={glow} />)}</G> : null}
+        {live ? null : <Path d={MVP_BURST} fill={`url(#${id}-metal)`} opacity={0.16} />}
+        {live ? null : <Circle cx={CLUB_AVATAR.cx} cy={CLUB_AVATAR.cy} r={58} fill={`url(#${id}-halo)`} />}
+        <Circle cx={CLUB_AVATAR.cx} cy={CLUB_AVATAR.cy} r={45.5} stroke={`url(#${id}-metal)`} strokeWidth={1.4} fill="none" />
+        {live ? null : stars.map(([x, y], i) => <MvpStar key={i} id={id} x={x} y={y} r={size} />)}
+      </G>
+    ),
+    over: (id, clock, card, live) => (live ? null : (
+      <G>{CLUB_DUST.map(([x, y, r], i) => <Path key={i} d={star4(x, y, r, 0.22)} fill={glow} opacity={i % 3 ? 0.3 : 0.7} />)}</G>
+    )),
+    rim: (id) => <Path d={INNER} fill="none" stroke={`url(#${id}-metal)`} strokeWidth={1.2} />,
+    live: ({ id, u, clock }) => {
+      const lid = `${id}-live`;
+      return (
+        <LiveRoot>
+          <Piece u={u} box={[CLUB_AVATAR.cx - 67, CLUB_AVATAR.cy - 67, 134, 134]} defs={art.defs(`${lid}b`)} origin={[CLUB_AVATAR.cx, CLUB_AVATAR.cy]}
+            style={{ opacity: 0.16, transform: [{ rotate: clock.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '22.5deg'] }) }] }}>
+            <Path d={MVP_BURST} fill={`url(#${lid}b-metal)`} />
+          </Piece>
+          <LiveHalo u={u} clock={clock} cx={CLUB_AVATAR.cx} cy={CLUB_AVATAR.cy} rMin={50} rMax={60} cycles={2}
+            defs={art.defs(lid)} fill={`url(#${lid}-halo)`} />
+          {stars.map(([x, y], i) => {
+            const p = i / stars.length;
+            return (
+              <Piece key={i} u={u} box={[x - size - 1, y - size - 1, size * 2 + 2, size * 2 + 2]} defs={art.defs(`${lid}${i}`)}
+                style={{ opacity: cycled(clock, 0, [[0, 0.5], [p * 0.6, 0.5], [p * 0.6 + 0.04, 1], [0.8, 1], [0.92, 0.5], [1, 0.5]]) }}>
+                <MvpStar id={`${lid}${i}`} x={x} y={y} r={size} />
+              </Piece>
+            );
+          })}
+          <LiveGlints u={u} clock={clock} items={CLUB_DUST} fill={glow} drift={2} />
+        </LiveRoot>
+      );
+    },
+    subText: (card) => (card?.club?.value ? `HALL OF FAME · ${card.club.value} MVP` : 'HALL OF FAME'),
+  };
+  return art;
+};
+
+// Club 10 MVP (bronce): diez estrellas.
+const clubMvp10 = clubMvpArt({
+  metal: ['#ffe2c4', '#c98a52', '#f0b383', '#8a4f26', '#d99a62'],
+  glow: '#f0b383', halo: '#e09a5c',
+  count: 10, size: 5,
+});
+
+// Club 25 MVP (plata): veinticinco estrellas, en el arco largo (como el Club 50 partidos).
+const clubMvp25 = clubMvpArt({
+  metal: ['#ffffff', '#9aa1aa', '#e3e6ea', '#5d636b', '#c9ced5'],
+  glow: '#dfe4ea', halo: '#b8c2cf',
+  count: 25, size: 3.2, from: -40, to: 130,
+});
+
+// Club 50 MVP (oro): cincuenta estrellas en dos filas, al tresbolillo, y rayos.
+const clubMvp50 = clubMvpArt({
+  metal: ['#fff4bf', '#d4a52c', '#ffe08a', '#8a6414', '#e6b94a'],
+  glow: '#ffe08a', halo: '#ffd56b',
+  size: 2.3, rays: true,
+  rows: [[25, -36, 126, 49], [25, -32, 118, 54.6]],
+});
+
+// --- Clubes del Hall of Fame: paradas ---
+// La foto dentro de un escudo de portero: el escudo "para" el balón. En
+// movimiento el escudo se ilumina y empuja hacia fuera cada pocos segundos,
+// como si detuviera un disparo.
+const SAVE_SHIELD = (inset = 0) => {
+  const x1 = 85.5 + inset; const x2 = 181.5 - inset; const t = 23 + inset; const cx = CLUB_AVATAR.cx;
+  const tip = 134 - inset * 1.3; const side = 94 - inset * 0.4;
+  return `M${x1} ${t + 4} Q${cx} ${t - 8} ${x2} ${t + 4} L${x2} ${side} Q${x2} ${side + 26} ${cx} ${tip} Q${x1} ${side + 26} ${x1} ${side} Z`;
+};
+const SAVE_DUST = CLUB_DUST;
+// El balón que choca contra la esquina del escudo, con líneas de impacto.
+const SAVE_BALL = { x: 177, y: 30, r: 7 };
+function SaveBall({ id, glow }) {
+  const { x, y, r } = SAVE_BALL;
+  const pent = Array.from({ length: 5 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+    return `${i ? 'L' : 'M'}${(x + r * 0.42 * Math.cos(a)).toFixed(2)} ${(y + r * 0.42 * Math.sin(a)).toFixed(2)}`;
+  }).join(' ') + ' Z';
+  return (
+    <G>
+      <G stroke={`url(#${id}-metal)`} strokeWidth={1.1} strokeLinecap="round" fill="none">
+        <Path d={`M${x - 11} ${y + 3} L${x - 17} ${y + 6}`} />
+        <Path d={`M${x - 9} ${y + 9} L${x - 13} ${y + 15}`} />
+        <Path d={`M${x - 3} ${y + 11} L${x - 4} ${y + 17}`} />
+      </G>
+      <Circle cx={x} cy={y + 0.8} r={r} fill="#000" opacity={0.45} />
+      <Circle cx={x} cy={y} r={r} fill="#f6f3ee" stroke={`url(#${id}-metal)`} strokeWidth={1} />
+      <Path d={pent} fill="#2a2522" />
+      {Array.from({ length: 5 }, (_, i) => {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+        return <Path key={i} d={`M${(x + r * 0.42 * Math.cos(a)).toFixed(2)} ${(y + r * 0.42 * Math.sin(a)).toFixed(2)} L${(x + r * 0.95 * Math.cos(a)).toFixed(2)} ${(y + r * 0.95 * Math.sin(a)).toFixed(2)}`} stroke="#2a2522" strokeWidth={0.6} />;
+      })}
+    </G>
+  );
+}
+
+// 50+: remaches en el escudo, como un escudo reforzado.
+const SAVE_STUDS = [
+  [91, 30], [176, 30], [91, 52], [176, 52], [91, 74], [176, 74], [91, 94], [176, 94],
+  [101, 113], [166, 113], [117, 124], [150, 124],
+];
+const clubSavesArt = ({ metal, glow, halo, studs = false, rays = false }) => {
+  const art = {
+    hideEmblem: true,
+    footerTop: 229,
+    footerRibbon: true,
+    yearInArt: true,
+    defs: (id) => [
+      <LinearGradient key="metal" id={`${id}-metal`} x1="0" y1="0" x2="1" y2="1">
+        {metal.map((c, i) => <Stop key={i} offset={i / (metal.length - 1)} stopColor={c} />)}
+      </LinearGradient>,
+      <RadialGradient key="halo" id={`${id}-halo`} cx="50%" cy="50%" r="50%">
+        <Stop offset="0" stopColor={halo} stopOpacity="0.42" />
+        <Stop offset="0.6" stopColor={halo} stopOpacity="0.1" />
+        <Stop offset="1" stopColor={halo} stopOpacity="0" />
+      </RadialGradient>,
+    ],
+    back: (id, clock, card, live) => (
+      <G>
+        <G opacity={0.05}>{CLUB_STRIPES.map((x, i) => (i % 2 ? null : <Rect key={i} x={x} y={0} width={12} height={290} fill={glow} />))}</G>
+        {/* 100: rayos finos desde la foto, como el Hall of Fame */}
+        {rays ? <G opacity={0.08}>{HOF_RAYS.map((d, i) => <Path key={i} d={d} fill={glow} />)}</G> : null}
+        {live ? null : <Circle cx={CLUB_AVATAR.cx} cy={CLUB_AVATAR.cy} r={58} fill={`url(#${id}-halo)`} />}
+        {/* Escudo: relleno suave, borde con sombra y un segundo borde por dentro */}
+        <Path d={SAVE_SHIELD()} fill={glow} opacity={0.07} />
+        <Path d={SAVE_SHIELD()} fill="none" stroke="#000" strokeWidth={3.4} opacity={0.4} transform="translate(0 0.8)" />
+        <Path d={SAVE_SHIELD()} fill="none" stroke={`url(#${id}-metal)`} strokeWidth={2.4} strokeLinejoin="round" />
+        <Path d={SAVE_SHIELD(4)} fill="none" stroke={`url(#${id}-metal)`} strokeWidth={0.7} opacity={0.6} strokeLinejoin="round" />
+        <Circle cx={CLUB_AVATAR.cx} cy={CLUB_AVATAR.cy} r={45.5} stroke={`url(#${id}-metal)`} strokeWidth={1.4} fill="none" />
+        {studs ? (
+          <G>
+            {SAVE_STUDS.map(([x, y], i) => (
+              <G key={i}>
+                <Circle cx={x} cy={y + 0.5} r={1.8} fill="#000" opacity={0.5} />
+                <Circle cx={x} cy={y} r={1.6} fill={`url(#${id}-metal)`} />
+              </G>
+            ))}
+          </G>
+        ) : null}
+        {/* 100: estrella en lo alto del escudo */}
+        {rays ? <Path d={star4(CLUB_AVATAR.cx, 20, 7, 0.2)} fill={`url(#${id}-metal)`} stroke="#3a2a08" strokeWidth={0.3} /> : null}
+        <SaveBall id={id} glow={glow} />
+      </G>
+    ),
+    over: (id, clock, card, live) => (live ? null : (
+      <G>{SAVE_DUST.map(([x, y, r], i) => <Path key={i} d={star4(x, y, r, 0.22)} fill={glow} opacity={i % 3 ? 0.3 : 0.7} />)}</G>
+    )),
+    rim: (id) => <Path d={INNER} fill="none" stroke={`url(#${id}-metal)`} strokeWidth={1.2} />,
+    live: ({ id, u, clock }) => {
+      const lid = `${id}-live`;
+      return (
+        <LiveRoot>
+          <LiveHalo u={u} clock={clock} cx={CLUB_AVATAR.cx} cy={CLUB_AVATAR.cy} rMin={50} rMax={60} cycles={2}
+            defs={art.defs(lid)} fill={`url(#${lid}-halo)`} />
+          <Piece u={u} box={[80, 10, 108, 130]} defs={art.defs(`${lid}s`)} origin={[CLUB_AVATAR.cx, CLUB_AVATAR.cy]}
+            style={{
+              opacity: cycled(clock, 0, [[0, 0], [0.12, 0], [0.16, 1], [0.42, 0], [1, 0]]),
+              transform: [{ scale: cycled(clock, 0, [[0, 1], [0.12, 1], [0.17, 1.045], [0.42, 1], [1, 1]]) }],
+            }}>
+            <Path d={SAVE_SHIELD()} fill={glow} opacity={0.18} />
+            <Path d={SAVE_SHIELD()} fill="none" stroke={glow} strokeWidth={2.6} strokeLinejoin="round" />
+          </Piece>
+          <LiveGlints u={u} clock={clock} items={SAVE_DUST} fill={glow} drift={2} />
+        </LiveRoot>
+      );
+    },
+    subText: (card) => (card?.club?.value ? `HALL OF FAME · ${card.club.value} PARADAS` : 'HALL OF FAME'),
+  };
+  return art;
+};
+
+// Club 25 paradas (bronce).
+const clubSaves25 = clubSavesArt({
+  metal: ['#ffe2c4', '#c98a52', '#f0b383', '#8a4f26', '#d99a62'],
+  glow: '#f0b383', halo: '#e09a5c',
+});
+
+// Club 50 paradas (plata): escudo reforzado con remaches.
+const clubSaves50 = clubSavesArt({
+  metal: ['#ffffff', '#9aa1aa', '#e3e6ea', '#5d636b', '#c9ced5'],
+  glow: '#dfe4ea', halo: '#b8c2cf',
+  studs: true,
+});
+
+// Club 100 paradas (oro): remaches, rayos y estrella en lo alto del escudo.
+const clubSaves100 = clubSavesArt({
+  metal: ['#fff4bf', '#d4a52c', '#ffe08a', '#8a6414', '#e6b94a'],
+  glow: '#ffe08a', halo: '#ffd56b',
+  studs: true, rays: true,
+});
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, mundialFemenino, piscina, chiringuito, finDeAno, founders, hallOfFame, clubMatches25, clubMatches50, clubMatches100, clubGoals25, clubGoals50, clubGoals100, clubGoals200, clubMvp10, clubMvp25, clubMvp50, clubSaves25, clubSaves50, clubSaves100 };
