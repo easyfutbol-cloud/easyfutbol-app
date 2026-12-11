@@ -9,6 +9,7 @@ import WeeklyCard from '../components/profile/WeeklyCard';
 import { SHIELD } from '../components/profile/PlayerCard';
 import { hasCoverArt } from '../components/profile/ProfileCover';
 import { FinDeAnoAlbumSlot } from '../components/profile/FinDeAnoTeaser';
+import { HofSignatureButton, HofSignatureHelp, hofNeedsSignature } from '../components/profile/HofSignatureHelp';
 import { teaserPhase } from '../components/profile/finDeAnoTeaserDates';
 import {
   CARD_BY_KEY, POSITION_NAMES, VIA_LABELS, albumMonths, currentWeekStart, isSpecialCard, keyFor, shortDate, slotState,
@@ -123,11 +124,14 @@ function CurrentWeek({ current, position, positionFrom, challenges, onChoosePosi
 
 export default function WeeklyCardsAlbumScreen({ navigation, route }) {
   const otherId = route.params?.userId || null;
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [album, setAlbum] = useState(null);
   const [player, setPlayer] = useState({ name: route.params?.name || '', nickname: route.params?.nickname || null, avatarUrl: route.params?.avatarUrl || null });
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(null);
+  // Hall of Fame sin firma: la ventana de la carta pasa a explicar cómo mandarla
+  const [signHelp, setSignHelp] = useState(false);
+  const closeOpen = () => { setOpen(null); setSignHelp(false); };
   const [saving, setSaving] = useState(false);
   const mine = !otherId;
 
@@ -250,13 +254,17 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
         </ScrollView>
       ) : null}
 
-      <Modal visible={Boolean(open)} transparent animationType="fade" onRequestClose={() => setOpen(null)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setOpen(null)}>
-          {open && openTheme ? (
+      <Modal visible={Boolean(open)} transparent animationType="fade" onRequestClose={closeOpen}>
+        <Pressable style={styles.modalBackdrop} onPress={closeOpen}>
+          {open && signHelp ? (
+            <Pressable style={styles.modalBody} onPress={() => {}}>
+              <HofSignatureHelp onBack={() => setSignHelp(false)} />
+            </Pressable>
+          ) : open && openTheme ? (
             <Pressable style={styles.modalBody} onPress={() => {}}>
               {openTheme.level === 'legendary' ? <Text style={styles.legendTag}>Legendaria</Text> : null}
               {openTheme.level === 'special' ? <Text style={styles.specialTag}>Edición especial</Text> : null}
-              <WeeklyCard theme={openTheme} card={open.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} width={Math.min(screenWidth - 80, 300)} animated />
+              <WeeklyCard theme={openTheme} card={open.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} width={Math.min(screenWidth - 80, 300, (screenHeight - (mine && hofNeedsSignature(open.card) ? 470 : 400)) / 1.45)} animated />
               <Text style={styles.modalTitle}>{openTheme.title}</Text>
               <Text style={styles.modalSub}>{openTheme.week ? `Semana ${openTheme.week} · ${openTheme.dates}` : open.card?.founder_no ? `Founder Nº ${open.card.founder_no} · ${openTheme.dates}` : open.card?.hof?.no ? `Hall of Fame Nº ${open.card.hof.no} · ${openTheme.dates}` : 'Carta especial · 2026'}</Text>
               <Text style={styles.modalSub}>{VIA_LABELS[open.via] || ''} · media de entonces</Text>
@@ -275,7 +283,8 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
                 )
               ) : null}
               {mine ? <Text style={styles.modalHint}>En tu perfil se verá con este diseño y tu media de hoy.</Text> : null}
-              <TouchableOpacity onPress={() => setOpen(null)} style={styles.close} accessibilityRole="button"><Text style={styles.secondaryText}>Cerrar</Text></TouchableOpacity>
+              {mine && hofNeedsSignature(open.card) ? <HofSignatureButton onPress={() => setSignHelp(true)} /> : null}
+              <TouchableOpacity onPress={closeOpen} style={styles.close} accessibilityRole="button"><Text style={styles.secondaryText}>Cerrar</Text></TouchableOpacity>
             </Pressable>
           ) : null}
         </Pressable>
