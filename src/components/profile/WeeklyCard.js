@@ -202,9 +202,11 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
   const signature = art?.signature ? art.signature(card) : null;
   const signatureSource = typeof signature === 'number' ? signature : signature ? { uri: resolveSocialAvatarUrl(signature) } : null;
   const columns = [attributes.slice(0, half), attributes.slice(half)];
-  // Hall of Fame: el nombre va en letra manuscrita, como la firma
+  // Hall of Fame: el nombre va en letra manuscrita, como la firma, y es el nombre de usuario (nunca el apodo)
   const scriptName = !!(theme.art && WEEKLY_ART[theme.art]?.scriptName);
-  const displayName = scriptName ? (nickname || name || '') : (nickname || name || '').toUpperCase();
+  const displayName = scriptName ? (name || nickname || '') : (nickname || name || '').toUpperCase();
+  // iOS no encoge solo la letra manuscrita: los nombres largos bajan de tamaño (≈0,32 em por letra en 160 de ancho)
+  const scriptSize = Math.min(38, 160 / (Math.max(1, displayName.length) * 0.32));
   const avatarSize = 78 * u;
   const legendary = theme.level === 'legendary';
   // Edición especial: se mueve y brilla como una legendaria, con su propio diseño
@@ -336,7 +338,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
           style={[styles.signature, { left: 8 * u, top: 120 * u, width: 184 * u, height: 37 * u }]} />
       ) : (
         <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.name, glowStyle, scriptName
-          ? [styles.scriptName, { top: 119 * u, left: 10 * u, right: 10 * u, fontSize: 38 * u, lineHeight: 42 * u, color: theme.accent }]
+          ? [styles.scriptName, { top: 119 * u, left: 10 * u, right: 10 * u, fontSize: scriptSize * u, lineHeight: 42 * u, color: theme.accent }]
           : { top: 127 * u, left: 16 * u, right: 16 * u, fontSize: 19 * u }]}>{displayName}</Text>
       )}
 
