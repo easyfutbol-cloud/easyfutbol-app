@@ -1,18 +1,19 @@
-// Adelanto misterioso de la carta de Fin de año 2026 (fechas y pistas en
+// Adelanto misterioso de la carta de Fin de año 2026 (fechas y trozos en
 // finDeAnoTeaserDates.js): una tarjeta en Inicio y, al pulsarla, la pantalla
-// completa con la carta tapada (cada pista destapa un trozo), la cuenta atrás
-// y las pistas. Desde el 20 de
-// diciembre la silueta se gira la primera vez que se abre y enseña el diseño.
+// completa con la carta tapada (cada dos días se destapa un trozo), la cuenta
+// atrás y si ya es tuya. Desde el 20 de diciembre la silueta se gira la
+// primera vez que se abre y enseña el diseño.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import { api } from '../../api/client';
 import WeeklyCard from './WeeklyCard';
 import { SHIELD } from './PlayerCard';
 import {
-  TEASER_CARD, TEASER_CLUES, TEASER_REVEAL_AT, TEASER_THEME, WELCOME_RELEASE_AT, countdownText, teaserPhase, unlockedClues,
+  TEASER_CARD, TEASER_PIECES, TEASER_REVEAL_AT, TEASER_THEME, WELCOME_RELEASE_AT, countdownText, nextPiece, teaserPhase, unlockedPieces, welcomeLine,
 } from './finDeAnoTeaserDates';
 
 const GOLD = '#ffd56b';
@@ -148,13 +149,25 @@ function PreviewCard({ width, name, avatarUrl, animated }) {
   return <WeeklyCard theme={TEASER_THEME} card={TEASER_CARD} name={name || 'TU NOMBRE'} avatarUrl={avatarUrl} width={width} animated={animated} />;
 }
 
+/** Si ya tiene ganada la carta (backend: album.welcome). `override` para vistas previas. */
+function useWelcome(enabled, override) {
+  const [welcome, setWelcome] = useState(override ?? null);
+  useEffect(() => {
+    if (override !== undefined || !enabled) return undefined;
+    let alive = true;
+    api.get('/weekly-cards/me').then((res) => { if (alive) setWelcome(res.data?.welcome || null); }).catch(() => {});
+    return () => { alive = false; };
+  }, [enabled, override]);
+  return override !== undefined ? override : welcome;
+}
+
 /** Tarjeta de Inicio. No sale una vez repartida la carta. */
-export default function FinDeAnoTeaser({ enabled = true, active = true, name, avatarUrl }) {
+export default function FinDeAnoTeaser({ enabled = true, active = true, name, avatarUrl, welcome: welcomeOverride }) {
   const now = useNow(30000, enabled && active);
   const [open, setOpen] = useState(false);
   const phase = teaserPhase(now);
+  const welcome = useWelcome(enabled && Boolean(phase), welcomeOverride);
   if (!enabled || !phase) return null;
-  const clues = unlockedClues(now);
   const mystery = phase === 'mystery';
   return (
     <>
@@ -162,37 +175,36 @@ export default function FinDeAnoTeaser({ enabled = true, active = true, name, av
         activeOpacity={0.88}
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={mystery ? 'Carta secreta: ver pistas y cuenta atrás' : 'Ver la carta de Fin de año 2026'}
+        accessibilityLabel={mystery ? 'Carta secreta: ver la carta tapada y la cuenta atrás' : 'Ver la carta de Fin de año 2026'}
         style={styles.bannerWrap}
       >
         <LinearGradient colors={['#2a2347', '#110e24', '#05040c']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
           <View style={styles.bannerArt}>
-            {mystery ? <MysteryCard width={58} active={active} sparks={false} holes={clues.map((c) => c.hole)} /> : <PreviewCard width={58} name={name} avatarUrl={avatarUrl} animated={false} />}
+            {/* Tan pequeña, sin trozos: los textos de la carta de debajo se saldrían del escudo */}
+            {mystery ? <MysteryCard width={58} active={active} sparks={false} /> : <PreviewCard width={58} name={name} avatarUrl={avatarUrl} animated={false} />}
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.eyebrow}>{mystery ? 'CARTA SECRETA' : 'NUEVA LEGENDARIA'}</Text>
             <Text style={styles.bannerTitle}>{mystery ? 'Algo brilla el 20 de diciembre' : 'Fin de año 2026'}</Text>
             <Text style={styles.bannerText} numberOfLines={2}>
-              {mystery
-                ? (clues.length ? `Pista ${clues.length}: ${clues[clues.length - 1].text}` : 'Pronto, la primera pista.')
-                : 'Se reparte el 26 de diciembre a quien ha jugado en 2026.'}
+              {welcomeLine(welcome, true) || (mystery ? 'Se destapa un trozo cada dos días.' : 'Se reparte el 26 de diciembre a quien ha jugado en 2026.')}
             </Text>
             <View style={styles.chip}>
               <Ionicons name={mystery ? 'time-outline' : 'gift-outline'} size={13} color="#000" />
               <Text style={styles.chipText}>
-                {mystery ? `Se revela en ${countdownText(TEASER_REVEAL_AT, now)}` : `Es tuya en ${countdownText(WELCOME_RELEASE_AT, now)}`}
+                {mystery ? `Se revela en ${countdownText(TEASER_REVEAL_AT, now)}` : `Llega en ${countdownText(WELCOME_RELEASE_AT, now)}`}
               </Text>
             </View>
           </View>
           <Ionicons name="chevron-forward" size={22} color={GOLD} />
         </LinearGradient>
       </TouchableOpacity>
-      <FinDeAnoTeaserModal visible={open} onClose={() => setOpen(false)} name={name} avatarUrl={avatarUrl} />
+      <FinDeAnoTeaserModal visible={open} onClose={() => setOpen(false)} name={name} avatarUrl={avatarUrl} welcome={welcome} />
     </>
   );
 }
 
-export function FinDeAnoTeaserModal({ visible, onClose, name, avatarUrl }) {
+export function FinDeAnoTeaserModal({ visible, onClose, name, avatarUrl, welcome }) {
   const { width: screenWidth } = useWindowDimensions();
   const now = useNow(1000, visible);
   const phase = teaserPhase(now) || 'preview';
@@ -217,7 +229,9 @@ export function FinDeAnoTeaserModal({ visible, onClose, name, avatarUrl }) {
     return () => { cancelled = true; };
   }, [visible, mystery, flip]);
 
-  const clues = unlockedClues(now);
+  const pieces = unlockedPieces(now);
+  const next = nextPiece(now);
+  const personal = welcomeLine(welcome);
   const backScale = flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] });
   const frontScale = flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0, 1] });
 
@@ -232,11 +246,11 @@ export function FinDeAnoTeaserModal({ visible, onClose, name, avatarUrl }) {
           <Text style={styles.modalTitle}>{mystery ? '¿Qué carta será?' : 'Fin de año 2026'}</Text>
 
           <View style={[styles.stage, { width: cardWidth, height: cardWidth * 1.45 }]}>
-            {mystery ? <MysteryCard width={cardWidth} active={visible} holes={clues.map((c) => c.hole)} live /> : (
+            {mystery ? <MysteryCard width={cardWidth} active={visible} holes={pieces.map((p) => p.hole)} live /> : (
               <>
                 {flipping ? (
                   <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ scaleX: backScale }] }]}>
-                    <MysteryCard width={cardWidth} active={visible} sparks={false} holes={TEASER_CLUES.map((c) => c.hole)} />
+                    <MysteryCard width={cardWidth} active={visible} sparks={false} holes={TEASER_PIECES.map((p) => p.hole)} />
                   </Animated.View>
                 ) : null}
                 <Animated.View style={{ transform: [{ scaleX: flipping ? frontScale : 1 }] }}>
@@ -246,28 +260,27 @@ export function FinDeAnoTeaserModal({ visible, onClose, name, avatarUrl }) {
             )}
           </View>
 
+          {mystery ? (
+            <View style={styles.pieces}>
+              <View style={styles.dots}>
+                {TEASER_PIECES.map((piece, i) => <View key={piece.day} style={[styles.dot, i < pieces.length && styles.dotOn]} />)}
+              </View>
+              <Text style={styles.piecesText}>{next ? `Próximo trozo: ${next.day}` : 'Se destapa entera el 20 de diciembre'}</Text>
+            </View>
+          ) : null}
+
           <View style={styles.countBox}>
             <Text style={styles.countLabel}>{mystery ? 'SE REVELA EN' : 'SE REPARTE EN'}</Text>
             <Text style={styles.countValue}>{countdownText(mystery ? TEASER_REVEAL_AT : WELCOME_RELEASE_AT, now, true)}</Text>
             <Text style={styles.countSub}>
-              {mystery ? 'El 20 de diciembre, a medianoche.' : 'El 26 de diciembre, para todos los que habéis jugado algún partido en 2026. Con tu media y tus números.'}
+              {mystery ? 'El 20 de diciembre, a medianoche.' : 'El 26 de diciembre, con tu media y tus números.'}
             </Text>
           </View>
 
-          {mystery ? (
-            <View style={styles.clues}>
-              <Text style={styles.cluesTitle}>CADA PISTA DESTAPA UN TROZO</Text>
-              {TEASER_CLUES.map((clue, index) => {
-                const shown = index < clues.length;
-                return (
-                  <View key={clue.day} style={styles.clueRow}>
-                    <View style={[styles.clueDot, shown && styles.clueDotOn]}>
-                      {shown ? <Text style={styles.clueNumber}>{index + 1}</Text> : <Ionicons name="lock-closed" size={11} color="#6f6a8c" />}
-                    </View>
-                    <Text style={[styles.clueText, !shown && styles.clueLocked]}>{shown ? clue.text : `Pista ${index + 1} · ${clue.day}`}</Text>
-                  </View>
-                );
-              })}
+          {personal ? (
+            <View style={[styles.personal, welcome?.eligible && styles.personalOn]}>
+              <Ionicons name={welcome?.eligible ? 'checkmark-circle' : 'football-outline'} size={22} color={welcome?.eligible ? '#000' : GOLD} />
+              <Text style={[styles.personalText, welcome?.eligible && styles.personalTextOn]}>{personal}</Text>
             </View>
           ) : null}
         </ScrollView>
@@ -282,7 +295,7 @@ export function FinDeAnoAlbumSlot({ width, name, avatarUrl, now = Date.now() }) 
   if (phase === 'mystery') {
     return (
       <View style={styles.center}>
-        <MysteryCard width={width} sparks={false} holes={unlockedClues(now).map((c) => c.hole)} />
+        <MysteryCard width={width} sparks={false} holes={unlockedPieces(now).map((p) => p.hole)} />
         <Text style={styles.slotHint}>Se revela el 20 dic</Text>
       </View>
     );
@@ -318,13 +331,14 @@ const styles = StyleSheet.create({
   countLabel: { color: 'rgba(255,255,255,.65)', fontSize: 11, fontWeight: '900', letterSpacing: 1.6 },
   countValue: { color: GOLD, fontSize: 30, fontWeight: '900', marginTop: 4, fontVariant: ['tabular-nums'] },
   countSub: { color: 'rgba(255,255,255,.8)', fontSize: 13, fontWeight: '700', marginTop: 6, textAlign: 'center' },
-  clues: { alignSelf: 'stretch', marginTop: 18, gap: 10 },
-  cluesTitle: { color: 'rgba(255,255,255,.65)', fontSize: 11, fontWeight: '900', letterSpacing: 1.6, marginBottom: 2 },
-  clueRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  clueDot: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: '#3a3558', alignItems: 'center', justifyContent: 'center' },
-  clueDotOn: { backgroundColor: GOLD, borderColor: GOLD },
-  clueNumber: { color: '#000', fontWeight: '900', fontSize: 12 },
-  clueText: { color: '#fff', fontSize: 15, fontWeight: '800', flex: 1 },
-  clueLocked: { color: '#6f6a8c', fontWeight: '700' },
+  pieces: { alignItems: 'center', marginTop: -12, marginBottom: 20, gap: 8 },
+  dots: { flexDirection: 'row', gap: 8 },
+  dot: { width: 9, height: 9, borderRadius: 5, borderWidth: 1, borderColor: '#5a5480' },
+  dotOn: { backgroundColor: GOLD, borderColor: GOLD },
+  piecesText: { color: 'rgba(255,255,255,.75)', fontSize: 13, fontWeight: '800' },
+  personal: { flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch', marginTop: 14, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, borderWidth: 1, borderColor: 'rgba(255,213,107,.45)' },
+  personalOn: { backgroundColor: GOLD, borderColor: GOLD },
+  personalText: { color: '#fff', fontSize: 15, fontWeight: '800', flex: 1 },
+  personalTextOn: { color: '#000' },
   slotHint: { color: GOLD, fontSize: 10, fontWeight: '900', marginTop: 4 },
 });
