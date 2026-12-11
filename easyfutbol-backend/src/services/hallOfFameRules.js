@@ -28,8 +28,8 @@ const time = (value) => new Date(value).getTime();
  * rows: una por jugador y partido { match_id, title, starts_at, user_id, goals,
  * assists, saves, is_mvp, result }. Las paradas anteriores a savesSince no cuentan.
  *
- * Un récord es de quien llegó primero: igualarlo no lo quita. Si dos llegan en
- * el mismo instante, lo comparten.
+ * Quien iguala un récord lo comparte con quien ya lo tenía (cada uno desde el
+ * día en que llegó); superarlo se lo queda solo para él.
  */
 export function buildHallOfFame(rows, { savesSince = null } = {}) {
   const sorted = [...rows].sort((a, b) => time(a.starts_at) - time(b.starts_at) || a.match_id - b.match_id || a.user_id - b.user_id);
@@ -46,8 +46,7 @@ export function buildHallOfFame(rows, { savesSince = null } = {}) {
       // Mejorar tu propio récord no cambia desde cuándo lo tienes.
       const since = sole ? record.holders[0].since : row.starts_at;
       best[key] = { value, holders: [{ ...holder, since }] };
-    } else if (value > 0 && value === record.value && !record.holders.some((h) => h.user_id === userId)
-      && record.holders.some((h) => time(h.at) === time(row.starts_at))) {
+    } else if (value > 0 && value === record.value && !record.holders.some((h) => h.user_id === userId)) {
       record.holders.push({ ...holder, since: row.starts_at });
     }
   };

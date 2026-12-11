@@ -6,10 +6,18 @@ const row = (match_id, date, user_id, extra = {}) => ({ match_id, title: `P${mat
 const record = (hall, key) => hall.records.find((r) => r.key === key);
 const ids = (r) => r.holders.map((h) => h.user_id);
 
-test('el récord es de quien llegó primero; igualarlo no lo quita y superarlo sí', () => {
+test('igualar un récord lo comparte (cada uno desde su día); superarlo se lo queda uno solo', () => {
   const rows = [row(1, '2026-04-10', 1, { goals: 3 }), row(2, '2026-04-17', 2, { goals: 3 })];
-  assert.deepEqual(ids(record(buildHallOfFame(rows), 'goals_match')), [1]);
+  const shared = record(buildHallOfFame(rows), 'goals_match');
+  assert.deepEqual(ids(shared), [1, 2]);
+  assert.deepEqual(shared.holders.map((h) => h.since.toISOString().slice(0, 10)), ['2026-04-10', '2026-04-17']);
   assert.deepEqual(ids(record(buildHallOfFame([...rows, row(3, '2026-04-24', 2, { goals: 4 })]), 'goals_match')), [2]);
+});
+
+test('igualar de paso un total que luego se supera no deja a nadie de más', () => {
+  // 2 llega a 3 goles cuando 1 ya tenía 3, pero 1 sigue marcando: el récord es solo de 1.
+  const rows = [row(1, '2026-04-10', 1, { goals: 3 }), row(2, '2026-04-17', 2, { goals: 3 }), row(3, '2026-04-24', 1, { goals: 1 })];
+  assert.deepEqual(ids(record(buildHallOfFame(rows), 'goals')), [1]);
 });
 
 test('si llegan en el mismo partido lo comparten', () => {
