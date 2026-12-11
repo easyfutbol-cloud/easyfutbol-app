@@ -25,6 +25,10 @@ export const FOUNDERS_SLOT = '2026-04-01';
 export const FOUNDERS_FROM = '2026-03-31 22:00:00';
 export const FOUNDERS_TO = '2026-04-30 22:00:00';
 export const ASTURIAS_FOUNDING_MATCHES = 4;
+// La carta de bienvenida es de la semana del 28, pero se reparte antes: el
+// sábado 26 de diciembre a las 10:00 de Madrid (09:00 UTC), no de madrugada:
+// cada carta repartida manda su aviso al móvil.
+export const WELCOME_RELEASE_AT = '2026-12-26T09:00:00Z';
 /** Partidos de 2026 que cuentan para la carta de bienvenida (UTC, hora de Madrid -1 h). */
 export const WELCOME_PLAYED_FROM = '2025-12-31 23:00:00';
 
@@ -214,3 +218,14 @@ export const CARD_TITLES = {
   '2027-w51': 'Navidad',
   '2027-w52': 'Nochevieja y Año Nuevo',
 };
+
+/**
+ * Semanas cuyas cartas hay que repartir en una pasada: la anterior (por si el
+ * acta llegó tarde), la actual y, desde el 26 de diciembre y antes de que
+ * empiece su semana, la de bienvenida.
+ */
+export function weeksToGrant(currentWeek, previousWeek, now = new Date()) {
+  const weeks = [previousWeek, currentWeek];
+  if (now.getTime() >= Date.parse(WELCOME_RELEASE_AT) && currentWeek < WELCOME_WEEK) weeks.push(WELCOME_WEEK);
+  return weeks;
+}

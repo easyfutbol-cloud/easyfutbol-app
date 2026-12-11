@@ -80,3 +80,12 @@ test('sede de la carta: la del último partido', () => {
   ]), 'asturias');
   assert.equal(sedeForWeek([]), 'valladolid');
 });
+
+test('la carta de Fin de año se reparte desde el sábado 26 de diciembre a las 10:00 de Madrid', async () => {
+  const { weeksToGrant, WELCOME_WEEK } = await import('../src/services/weeklyCardRules.js');
+  assert.deepEqual(weeksToGrant('2026-12-21', '2026-12-14', new Date('2026-12-26T08:59:59Z')), ['2026-12-14', '2026-12-21']);
+  assert.deepEqual(weeksToGrant('2026-12-21', '2026-12-14', new Date('2026-12-26T09:00:00Z')), ['2026-12-14', '2026-12-21', WELCOME_WEEK]);
+  // Ya en su semana (y después) va por el camino normal, sin repetirla.
+  assert.deepEqual(weeksToGrant(WELCOME_WEEK, '2026-12-21', new Date('2026-12-28T10:00:00Z')), ['2026-12-21', WELCOME_WEEK]);
+  assert.deepEqual(weeksToGrant('2027-01-04', WELCOME_WEEK, new Date('2027-01-04T10:00:00Z')), [WELCOME_WEEK, '2027-01-04']);
+});

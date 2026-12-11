@@ -9,7 +9,7 @@ import { concededInMatch, getDefenseIndex } from './defenseService.js';
 import { weekKey, shiftWeek } from './engagementRules.js';
 import { madridWallTimeToUtc, partsInMadrid, toMysqlUtc } from '../utils/madridDateTime.js';
 import {
-  ASTURIAS_FOUNDING_MATCHES, CARD_TITLES, CHALLENGES, FOUNDERS_FROM, FOUNDERS_KEY, FOUNDERS_SLOT, FOUNDERS_TO, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, cardForWeek, evaluateWeek, hasEventCover,
+  ASTURIAS_FOUNDING_MATCHES, CARD_TITLES, CHALLENGES, FOUNDERS_FROM, FOUNDERS_KEY, FOUNDERS_SLOT, FOUNDERS_TO, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, weeksToGrant, cardForWeek, evaluateWeek, hasEventCover,
   isKnownCardKey, positionForWeek, sedeForWeek, sedeOf,
 } from './weeklyCardRules.js';
 
@@ -307,10 +307,11 @@ export async function remindWeek(weekStart, { db = pool, now = new Date() } = {}
   return sent;
 }
 
-/** Una pasada: semana actual y anterior (por si el acta llegó tarde) y el aviso del sábado. */
+/** Una pasada: semana actual y anterior (por si el acta llegó tarde), la de bienvenida desde el 26 de diciembre y el aviso del sábado. */
 export async function runWeeklyCards(now = new Date(), { db = pool } = {}) {
   const current = weekKey(now);
-  const granted = (await grantWeek(shiftWeek(current, -1), { db, now })) + (await grantWeek(current, { db, now }));
+  let granted = 0;
+  for (const week of weeksToGrant(current, shiftWeek(current, -1), now)) granted += await grantWeek(week, { db, now });
   let reminded = 0;
   const parts = partsInMadrid(now);
   const weekday = new Date(`${parts.year}-${parts.month}-${parts.day}T12:00:00Z`).getUTCDay();
