@@ -5,6 +5,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/client';
 import ScreenHeader from '../components/ScreenHeader';
 import { EmptyState, SocialAvatar } from '../components/social/SocialComponents';
+import WeeklyCard from '../components/profile/WeeklyCard';
+import { CARD_BY_KEY } from '../utils/weeklyCards';
+
+const HOF_THEME = CARD_BY_KEY['2026-hall-of-fame'];
+const CARD_WIDTH = 150;
 
 const GOLD = '#f4c95d';
 const TIER_PREVIEW = 8;
@@ -22,6 +27,11 @@ export default function HallOfFameScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [locations, setLocations] = useState([]);
   const request = useRef(0);
+  // Las cartas Hall of Fame ya dadas: se cargan aparte, si fallan no se enseñan y ya
+  const [cards, setCards] = useState([]);
+  useEffect(() => {
+    api.get('/hall-of-fame/cards').then((res) => setCards(res.data.items || [])).catch(() => {});
+  }, []);
 
   const load = useCallback(async () => {
     const current = ++request.current;
@@ -57,6 +67,8 @@ export default function HallOfFameScreen({ navigation }) {
           <Ionicons name="chevron-forward" size={17} color="#f4c95d" />
         </TouchableOpacity>
 
+        {cards.length && HOF_THEME ? <HallCards cards={cards} onOpen={openPlayer} /> : null}
+
         {locations.length > 1 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             {[{ id: null, name: 'General' }, ...locations].map((item) => (
@@ -89,6 +101,23 @@ export default function HallOfFameScreen({ navigation }) {
             </Text>
           </>
         )}
+      </ScrollView>
+    </View>
+  );
+}
+
+export function HallCards({ cards, onOpen }) {
+  return (
+    <View style={styles.cardsBlock}>
+      <Text style={styles.cardsTitle}>Las cartas del Hall of Fame</Text>
+      <Text style={styles.cardsSub}>Una edición especial para cada jugador con un récord.</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.cardsScroll} contentContainerStyle={styles.cardsRow}>
+        {cards.map((item) => (
+          <TouchableOpacity key={item.user_id} onPress={() => onOpen(item.user_id)} activeOpacity={0.85} style={styles.cardItem}
+            accessibilityRole="button" accessibilityLabel={`Carta Hall of Fame de ${item.name}`}>
+            <WeeklyCard theme={HOF_THEME} card={item.card} name={item.name} nickname={item.nickname} avatarUrl={item.avatar_url} width={CARD_WIDTH} animated={false} />
+          </TouchableOpacity>
+        ))}
       </ScrollView>
     </View>
   );
@@ -173,6 +202,12 @@ function Tier({ tier, onOpen }) {
 }
 
 const styles = StyleSheet.create({
+  cardsBlock: { marginTop: 18 },
+  cardsTitle: { color: '#fff', fontSize: 18, fontWeight: '800' },
+  cardsSub: { color: '#a1a1aa', fontSize: 13, marginTop: 3, marginBottom: -10 },
+  cardsScroll: { marginHorizontal: -16 },
+  cardsRow: { gap: 10, paddingTop: 22, paddingBottom: 34, paddingHorizontal: 16 },
+  cardItem: { width: CARD_WIDTH },
   page: { flex: 1, backgroundColor: '#0b0b0d' },
   content: { padding: 16, paddingBottom: 120 },
   awardsLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderRadius: 16, backgroundColor: '#1a160c', borderWidth: 1, borderColor: 'rgba(244,201,93,.4)', marginBottom: 14 },
