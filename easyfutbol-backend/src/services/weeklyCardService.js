@@ -288,7 +288,7 @@ export async function grantFounderTo(userId, { db = pool, apply = false, notify 
  */
 export async function grantHallOfFameTo(userId, { signatureUrl = null, db = pool, apply = false, notify = true, freshStats = true } = {}) {
   userId = Number(userId);
-  const [[user]] = await db.query('SELECT id, name, primary_position FROM users WHERE id = ?', [userId]);
+  const [[user]] = await db.query('SELECT id, name, nickname, primary_position FROM users WHERE id = ?', [userId]);
   if (!user) return { status: 'no_user', user_id: userId };
   const [[owned]] = await db.query(
     `SELECT card_json FROM user_weekly_cards WHERE user_id = ? AND week_start = ? AND card_key = ?`,
@@ -321,14 +321,14 @@ export async function grantHallOfFameTo(userId, { signatureUrl = null, db = pool
     [userId, toMysqlUtc(new Date())]
   );
   const sede = sedeOf(last?.location_id ?? 1);
-  const result = { status: 'preview', user_id: userId, name: user.name, sede, hof };
+  const season = (await getSeasonStatsForUsers(db, [userId])).get(userId);
+  if (!season) return { status: 'no_stats', user_id: userId, name: user.name };
+  const snapshot = { ...computePlayerCard(season, user.primary_position || null), hof };
+  // card: la carta tal cual se guardará (para la vista previa con --json)
+  const result = { status: 'preview', user_id: userId, name: user.name, nickname: user.nickname || null, sede, hof, card: snapshot };
   if (!apply) return result;
   // Sin firma también se da: la carta lleva su nombre en letra manuscrita hasta
   // que nos mande la firma (el mismo comando con --signature se la pone luego).
-
-  const season = (await getSeasonStatsForUsers(db, [userId])).get(userId);
-  if (!season) return { ...result, status: 'no_stats' };
-  const snapshot = { ...computePlayerCard(season, user.primary_position || null), hof };
   const [insert] = await db.query(
     `INSERT IGNORE INTO user_weekly_cards (user_id, week_start, card_key, sede, via, card_json)
      VALUES (?, ?, ?, ?, 'hall_of_fame', CAST(? AS JSON))`,

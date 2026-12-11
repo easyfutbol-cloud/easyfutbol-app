@@ -6,6 +6,11 @@
 //
 //   npm run hof:grant -- --all --dry-run
 //
+// Con --json saca además cada carta completa en una línea (para verlas en la
+// vista previa de la app antes de darlas):
+//
+//   npm run hof:grant -- --all --dry-run --json
+//
 // Dársela a todos (con aviso en el móvil; a quien ya la tiene no le cambia nada):
 //
 //   npm run hof:grant -- --all
@@ -32,6 +37,7 @@ const arg = (name) => {
 };
 const dryRun = process.argv.includes('--dry-run');
 const all = process.argv.includes('--all');
+const json = process.argv.includes('--json');
 const userId = Number(arg('--user'));
 const signatureFile = arg('--signature');
 
@@ -88,6 +94,12 @@ async function grantAll() {
       nextNo += 1;
     }
     counts[r.status] = (counts[r.status] || 0) + 1;
+    if (json) {
+      // Una línea por carta, con lo justo para pintarla
+      const card = r.card ? { overall: r.card.overall, tier: r.card.tier, position: r.card.position, provisional: r.card.provisional, matches_played: r.card.matches_played, hof: r.hof } : null;
+      console.log(JSON.stringify({ id: r.user_id, name: r.name, nickname: r.nickname || null, sede: r.sede || null, card }));
+      continue;
+    }
     const no = r.hof?.no ? `Nº ${String(r.hof.no).padStart(2, ' ')}` : '     ';
     console.log(`${no}  ${(r.name || '(sin nombre)').padEnd(26)} [${r.user_id}]  ${r.sede || ''}  · ${recordText(r.hof?.records || member.records)}  → ${MESSAGES[r.status] || r.status}`);
   }
