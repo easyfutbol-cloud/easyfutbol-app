@@ -37,7 +37,7 @@ installErrorReporter({
   currentScreen: () => (navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : null),
 });
 
-// === Enlaces: reclamar entrada (easyfutbol://claim/<token>), perfil (easyfutbol://jugador/<slug>) y liga pública (easyfutbol://liga/<código>) ===
+// === Enlaces: reclamar entrada (easyfutbol://claim/<token>), perfil (easyfutbol://jugador/<slug>), liga pública (easyfutbol://liga/<código>) y Hall of Fame (easyfutbol://hall-of-fame) ===
 const linking = {
   prefixes: [ExpoLinking.createURL('/'), 'easyfutbol://'],
   config: {
@@ -45,6 +45,7 @@ const linking = {
       ClaimTicket: 'claim/:token',
       PlayerSocialProfile: 'jugador/:slug',
       FriendLeagueDetail: 'liga/:code',
+      HallOfFame: 'hall-of-fame',
     },
   },
 };

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/client';
@@ -18,6 +18,12 @@ const longDate = (value) => new Date(value).toLocaleDateString('es-ES', { day: '
 // Las fechas sueltas (2026-10-01) se leen a mediodía para no cambiar de día.
 const dayDate = (value) => longDate(`${value}T12:00:00Z`);
 const shortName = (player) => player.nickname || player.name.split(' ')[0];
+
+// Enlace público: la página puente abre la app aquí (easyfutbol://hall-of-fame).
+export const HALL_OF_FAME_URL = 'https://api.easyfutbol.es/hall-of-fame';
+const shareHallOfFame = () => Share.share({
+  message: `🏆 El Hall of Fame de EasyFutbol: los récords y los jugadores que han hecho historia. ${HALL_OF_FAME_URL}`,
+}).catch(() => {});
 
 export default function HallOfFameScreen({ navigation }) {
   const [data, setData] = useState(null);
@@ -60,7 +66,16 @@ export default function HallOfFameScreen({ navigation }) {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={load} tintColor="#ff5a00" />}
       >
-        <ScreenHeader eyebrow="LEYENDAS" title="Hall of Fame" description="Los récords de EasyFutbol y los jugadores que han hecho historia." />
+        <ScreenHeader
+          eyebrow="LEYENDAS"
+          title="Hall of Fame"
+          description="Los récords de EasyFutbol y los jugadores que han hecho historia."
+          action={(
+            <TouchableOpacity style={styles.shareButton} onPress={shareHallOfFame} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Compartir el Hall of Fame">
+              <Ionicons name="share-social-outline" size={18} color="#f3d98b" />
+            </TouchableOpacity>
+          )}
+        />
 
         <TouchableOpacity style={styles.awardsLink} activeOpacity={0.85} onPress={() => navigation.navigate('WeeklyAwards')} accessibilityRole="button">
           <Text style={styles.awardsLinkText}>⚽ 🧤  Gol y parada de la semana</Text>
@@ -202,6 +217,7 @@ function Tier({ tier, onOpen }) {
 }
 
 const styles = StyleSheet.create({
+  shareButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(243,217,139,0.12)', borderWidth: 1, borderColor: 'rgba(243,217,139,0.35)' },
   cardsBlock: { marginTop: 18 },
   cardsTitle: { color: '#fff', fontSize: 18, fontWeight: '800' },
   cardsSub: { color: '#a1a1aa', fontSize: 13, marginTop: 3, marginBottom: -10 },
