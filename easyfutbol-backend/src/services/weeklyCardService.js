@@ -361,6 +361,54 @@ export async function grantHallOfFameTo(userId, { signatureUrl = null, db = pool
 }
 
 /**
+ * Panel → Cartas puestas: cuántos llevan cada carta, quién lleva cuál (y desde
+ * cuándo, si el cambio está apuntado) y los últimos cambios. Sin la tabla del
+ * historial (migración sin aplicar) sale igual, solo sin fechas ni cambios.
+ */
+export async function getCardEquipsReport({ db = pool, limit = 150 } = {}) {
+  const [byCard] = await db.query(
+    `SELECT equipped_card_key AS card_key, COUNT(*) AS players FROM users
+      WHERE equipped_card_key IS NOT NULL GROUP BY equipped_card_key ORDER BY players DESC, card_key`
+  );
+  let hasLog = true;
+  const [[{ classic }]] = await db.query(
+    `SELECT COUNT(*) AS classic FROM users u WHERE u.equipped_card_key IS NULL
+       AND EXISTS (SELECT 1 FROM user_weekly_cards c WHERE c.user_id = u.id)`
+  );
+  let wearing; let recent = []; let changes7d = 0;
+  try {
+    [wearing] = await db.query(
+      `SELECT u.id AS user_id, u.name, u.avatar_url, u.equipped_card_key AS card_key,
+              (SELECT MAX(l.created_at) FROM user_card_equip_log l WHERE l.user_id = u.id) AS since
+         FROM users u WHERE u.equipped_card_key IS NOT NULL
+        ORDER BY since IS NULL, since DESC, u.name`
+    );
+    [recent] = await db.query(
+      `SELECT l.id, l.user_id, u.name, u.avatar_url, l.card_key, l.prev_card_key, l.created_at
+         FROM user_card_equip_log l JOIN users u ON u.id = l.user_id
+        ORDER BY l.id DESC LIMIT ?`,
+      [limit]
+    );
+    [[{ changes7d }]] = await db.query('SELECT COUNT(*) AS changes7d FROM user_card_equip_log WHERE created_at >= UTC_TIMESTAMP() - INTERVAL 7 DAY');
+  } catch (error) {
+    if (error?.code !== 'ER_NO_SUCH_TABLE') throw error;
+    hasLog = false;
+    [wearing] = await db.query(
+      `SELECT u.id AS user_id, u.name, u.avatar_url, u.equipped_card_key AS card_key, NULL AS since
+         FROM users u WHERE u.equipped_card_key IS NOT NULL ORDER BY u.name`
+    );
+  }
+  const num = (v) => Number(v || 0);
+  return {
+    has_log: hasLog,
+    totals: { wearing: wearing.length, classic_with_cards: num(classic), changes_7d: num(changes7d) },
+    by_card: byCard.map((r) => ({ card_key: r.card_key, players: num(r.players) })),
+    wearing: wearing.map((r) => ({ user_id: num(r.user_id), name: r.name, avatar_url: r.avatar_url || null, card_key: r.card_key, since: r.since || null })),
+    recent: recent.map((r) => ({ id: num(r.id), user_id: num(r.user_id), name: r.name, avatar_url: r.avatar_url || null, card_key: r.card_key || null, prev_card_key: r.prev_card_key || null, at: r.created_at })),
+  };
+}
+
+/**
  * Quien tiene la carta Hall of Fame pero ya no tiene ningún récord (se lo han
  * superado) la pierde: se borra de su álbum y, si la llevaba puesta como carta
  * o como portada, vuelve a la de por defecto. Empatar no la quita. Sin aviso.
@@ -657,7 +705,15 @@ export async function equipCard(userId, key, { db = pool } = {}) {
     const [[own]] = await db.query('SELECT id FROM user_weekly_cards WHERE user_id = ? AND card_key = ?', [userId, key]);
     if (!own) throw new WeeklyCardError(403, 'Solo puedes ponerte cartas que hayas conseguido');
   }
+  const [[before]] = await db.query('SELECT equipped_card_key FROM users WHERE id = ?', [userId]);
+  const prev = before?.equipped_card_key || null;
   await db.query('UPDATE users SET equipped_card_key = ? WHERE id = ?', [key, userId]);
+  // Historial para el Panel (Cartas puestas). Si falla (p. ej. la tabla aún no
+  // existe) el cambio de carta vale igual.
+  if (prev !== key) {
+    await db.query('INSERT INTO user_card_equip_log (user_id, card_key, prev_card_key) VALUES (?, ?, ?)', [userId, key, prev])
+      .catch((error) => console.error('[card equip log]', error?.code || error?.message || error));
+  }
   return key;
 }
 

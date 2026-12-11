@@ -1,9 +1,9 @@
 // Cartas semanales: mi álbum, el de otros jugadores y el diseño que llevo puesto.
 // Montado en /api/weekly-cards
 import { Router } from 'express';
-import { requireAuth } from '../middlewares/auth.js';
+import { requireAdmin, requireAuth } from '../middlewares/auth.js';
 import { positiveId } from '../services/socialService.js';
-import { WeeklyCardError, equipCard, getMyAlbum, getPlayerAlbum } from '../services/weeklyCardService.js';
+import { WeeklyCardError, equipCard, getCardEquipsReport, getMyAlbum, getPlayerAlbum } from '../services/weeklyCardService.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -16,6 +16,16 @@ router.get('/me', async (req, res) => {
   } catch (error) {
     console.error('[weekly cards me]', error);
     res.status(500).json({ ok: false, msg: 'No se pudo cargar tu álbum' });
+  }
+});
+
+/** GET /api/weekly-cards/admin/equips — Panel → Cartas puestas. */
+router.get('/admin/equips', requireAdmin, async (req, res) => {
+  try {
+    res.json({ ok: true, ...(await getCardEquipsReport()) });
+  } catch (error) {
+    console.error('[weekly cards admin equips]', error);
+    res.status(500).json({ ok: false, msg: 'No se pudieron cargar las cartas puestas' });
   }
 });
 
