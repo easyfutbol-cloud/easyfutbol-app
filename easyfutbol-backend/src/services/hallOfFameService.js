@@ -6,7 +6,7 @@ import { madridWallTimeToUtc } from '../utils/madridDateTime.js';
 import { MATCH_LOCATION_ID_SQL } from './rankingScope.js';
 import { activePlusSql } from './subscriptionService.js';
 import { excludedDaysSql } from './wrappedService.js';
-import { buildHallOfFame, playerPlaques, presentHallOfFame } from './hallOfFameRules.js';
+import { buildHallOfFame, hallOfFameCardStats, hallOfFameMembers, playerPlaques, presentHallOfFame } from './hallOfFameRules.js';
 
 export const HOF_START_DATE = process.env.HOF_START_DATE || process.env.WRAPPED_APP_LAUNCH_DATE || '2026-04-01';
 // Primer día en que se apuntan todas las paradas.
@@ -91,4 +91,21 @@ export async function getPlayerPlaques(viewerId, userId, { db = pool } = {}) {
       .filter((plaque) => !held.has(plaque.key)));
   }
   return plaques;
+}
+
+const sedeHalls = (base) => base.locations.map((location) => ({ hall: base.byLocation.get(location.id), place: location.name }));
+
+/** Totales y récords (generales y de sede) de un jugador, para su carta Hall of Fame (null si no ha jugado). */
+export async function getHallOfFameCardStats(userId, { db = pool, fresh = false } = {}) {
+  if (fresh) clearHallOfFameCache();
+  const base = await loadBase(db);
+  return hallOfFameCardStats(base.all, userId, sedeHalls(base));
+}
+
+/** Todos los que tienen algún récord (general o de Valladolid/Asturias), con su nombre. */
+export async function listHallOfFameMembers({ db = pool, fresh = false } = {}) {
+  if (fresh) clearHallOfFameCache();
+  const base = await loadBase(db);
+  return hallOfFameMembers([{ hall: base.all, place: null }, ...sedeHalls(base)])
+    .map((member) => ({ ...member, name: base.users.get(member.user_id)?.name || null }));
 }

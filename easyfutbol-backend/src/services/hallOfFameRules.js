@@ -54,7 +54,7 @@ export function buildHallOfFame(rows, { savesSince = null } = {}) {
 
   for (const row of sorted) {
     const id = Number(row.user_id);
-    const t = totals.get(id) || { matches: 0, goals: 0, assists: 0, mvps: 0, saves: 0, win_run: 0, week_run: 0, week: null };
+    const t = totals.get(id) || { matches: 0, goals: 0, assists: 0, mvps: 0, saves: 0, win_run: 0, week_run: 0, best_week_run: 0, week: null };
     totals.set(id, t);
     const goals = Number(row.goals || 0);
     const saves = time(row.starts_at) >= savesFrom ? Number(row.saves || 0) : 0;
@@ -69,6 +69,7 @@ export function buildHallOfFame(rows, { savesSince = null } = {}) {
     if (week !== t.week) {
       t.week_run = t.week && shiftWeek(t.week, 1) === week ? t.week_run + 1 : 1;
       t.week = week;
+      t.best_week_run = Math.max(t.best_week_run, t.week_run);
     }
     for (const key of ['matches', 'goals', 'assists', 'mvps', 'saves']) claim(key, id, t[key], row);
     claim('goals_match', id, goals, row);
@@ -149,4 +150,52 @@ export function playerPlaques(hall, userId, { visibleStats = null, place = null 
     .filter((t) => t.members.some((m) => m.user_id === userId))
     .map((t) => ({ type: 'club', key: `${club.key}_${t.tier}`, emoji: club.emoji, title: `Club ${t.tier} ${club.title}`, detail: 'Hall of Fame' })));
   return [...records, ...clubs];
+}
+
+/**
+ * Récords que tiene un jugador en varias clasificaciones: la general primero y
+ * luego cada sede ({ hall, place }). Un récord que ya tiene en general no se
+ * repite por la sede. Devuelve [{ key, value, place }] (place null = general).
+ */
+export function heldRecords(halls, userId) {
+  const id = Number(userId);
+  const out = [];
+  for (const { hall, place = null } of halls) {
+    if (!hall) continue;
+    for (const record of hall.records) {
+      if (!record.holders.some((h) => h.user_id === id) || out.some((r) => r.key === record.key)) continue;
+      out.push({ key: record.key, value: record.value, place });
+    }
+  }
+  return out;
+}
+
+/**
+ * Quién está en el Hall of Fame: todo el que tiene ahora algún récord, en la
+ * general o en el de alguna sede. Ordenados por número de récords y luego por
+ * partidos jugados (así se reparten los números de la carta).
+ */
+export function hallOfFameMembers(halls) {
+  const general = halls.find((h) => !h.place)?.hall || halls[0]?.hall;
+  const ids = new Set();
+  for (const { hall } of halls) for (const record of hall?.records || []) for (const h of record.holders) ids.add(Number(h.user_id));
+  return [...ids]
+    .map((userId) => ({ user_id: userId, records: heldRecords(halls, userId), matches: general?.totals.get(userId)?.matches || 0 }))
+    .sort((a, b) => b.records.length - a.records.length || b.matches - a.matches || a.user_id - b.user_id);
+}
+
+/**
+ * Datos para la carta Hall of Fame de un jugador: sus totales y los récords
+ * que tiene ahora, generales y de su sede ({ key, value, place }). null si no
+ * ha jugado. sedeHalls: [{ hall, place }] de cada sede.
+ */
+export function hallOfFameCardStats(hall, userId, sedeHalls = []) {
+  const t = hall.totals.get(Number(userId));
+  if (!t) return null;
+  return {
+    totals: {
+      matches: t.matches, goals: t.goals, assists: t.assists, mvps: t.mvps, saves: t.saves, week_streak: t.best_week_run,
+    },
+    records: heldRecords([{ hall, place: null }, ...sedeHalls], userId),
+  };
 }

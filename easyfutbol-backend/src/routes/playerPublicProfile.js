@@ -10,12 +10,13 @@ import path from 'path';
 import multer from 'multer';
 import { pool } from '../config/db.js';
 import { getLineupRecord } from '../services/weeklyLineupService.js';
+import { equippedEditionExtras } from '../services/weeklyCardService.js';
 import { activePlusSql } from '../services/subscriptionService.js';
 import { requireAuth } from '../middlewares/auth.js';
 import { createSocialNotification, positiveId } from '../services/socialService.js';
 import { getPlayerReputation, publicReputation } from '../services/playerReputationService.js';
 import { equippedCosmetics } from '../services/engagementRules.js';
-import { EVENT_COVER_TOTAL, evaluateCovers, isCoverUnlocked, publicCoverCode } from '../services/profileCoverRules.js';
+import { EVENT_COVER_TOTAL, evaluateCovers, eventCardKey, isCoverUnlocked, publicCoverCode } from '../services/profileCoverRules.js';
 import { getCoverMetrics, getOwnedCardKeys } from '../services/profileCoverService.js';
 import { getProfileShowcase, getProfileViews, recordProfileView } from '../services/profileShowcaseService.js';
 import { MIN_MATCHES_TO_REACT, getProfileReactions, isValidReaction, reactionFor } from '../services/profileReactionsService.js';
@@ -73,6 +74,11 @@ router.get('/:userId', async (req, res) => {
     // Portada del catálogo (sin elegir = césped). banner_url va siempre a null para que
     // las versiones viejas de la app dejen de enseñar las fotos subidas.
     user.cover_code = publicCoverCode(user.equipped_cover);
+    // Portadas de edición especial con datos del jugador (Hall of Fame: sus récords y su firma)
+    const coverCardKey = eventCardKey(user.cover_code);
+    user.cover_extras = coverCardKey ? await equippedEditionExtras(pool, targetId, coverCardKey).catch(() => ({})) : {};
+    // Hasta que llegue su firma, la portada pone su nombre en letra manuscrita
+    if (user.cover_extras.hof) user.cover_extras.name = user.nickname || user.name;
     user.banner_url = null;
     delete user.equipped_cover;
     const shareUrl = profileShareUrl(user.public_slug);
@@ -117,7 +123,15 @@ router.get('/:userId', async (req, res) => {
     }
     const views = isOwner ? await getProfileViews(pool, targetId) : undefined;
     // El dueño siempre ve su carta y su evolución (para decidir si las enseña).
-    const card = isOwner || sections.includes('card') ? computePlayerCard(seasonStats, user.primary_position) : null;
+    const card = isOwner || sections.includes('card')
+      ? {
+        ...computePlayerCard(seasonStats, user.primary_position),
+        ...(await equippedEditionExtras(pool, targetId, user.equipped_card_key).catch((error) => {
+          console.error('[profile card edition]', error?.message || error);
+          return {};
+        })),
+      }
+      : null;
     // Solo para el dueño: qué le falta para subir (nunca lo que le baja).
     const cardOutlook = isOwner
       ? await getSeasonTotals(pool, targetId)
@@ -273,9 +287,14 @@ router.patch('/me/customization', async (req, res) => {
 /** GET /api/player-profile/me/covers — catálogo de portadas con las desbloqueadas */
 router.get('/me/covers', async (req, res) => {
   try {
-    const [[user]] = await pool.query('SELECT equipped_cover FROM users WHERE id=? LIMIT 1', [req.user.id]);
+    const [[user]] = await pool.query('SELECT equipped_cover, name, nickname FROM users WHERE id=? LIMIT 1', [req.user.id]);
     const [metrics, ownedCards] = await Promise.all([getCoverMetrics(pool, req.user.id), getOwnedCardKeys(pool, req.user.id)]);
     const covers = evaluateCovers(metrics, ownedCards);
+    for (const cover of covers) {
+      if (!cover.card_key) continue;
+      const extras = await equippedEditionExtras(pool, req.user.id, cover.card_key).catch(() => ({}));
+      if (Object.keys(extras).length) cover.extras = extras.hof ? { ...extras, name: user?.nickname || user?.name || null } : extras;
+    }
     res.json({
       ok: true,
       equipped: publicCoverCode(user?.equipped_cover),

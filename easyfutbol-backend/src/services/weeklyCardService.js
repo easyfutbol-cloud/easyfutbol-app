@@ -6,10 +6,11 @@ import { markSchedulerFailure, markSchedulerSuccess, registerScheduler } from '.
 import { computePlayerCard } from './playerCardService.js';
 import { getSeasonStatsForUsers } from './profileShareService.js';
 import { concededInMatch, getDefenseIndex } from './defenseService.js';
+import { getHallOfFameCardStats } from './hallOfFameService.js';
 import { weekKey, shiftWeek } from './engagementRules.js';
 import { madridWallTimeToUtc, partsInMadrid, toMysqlUtc } from '../utils/madridDateTime.js';
 import {
-  ASTURIAS_FOUNDING_MATCHES, CARD_TITLES, CHALLENGES, FOUNDERS_FROM, FOUNDERS_KEY, FOUNDERS_SLOT, FOUNDERS_TO, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, weeksToGrant, cardForWeek, evaluateWeek, hasEventCover,
+  ASTURIAS_FOUNDING_MATCHES, CARD_TITLES, CHALLENGES, FOUNDERS_FROM, FOUNDERS_KEY, FOUNDERS_SLOT, FOUNDERS_TO, HOF_KEY, HOF_SLOT, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, weeksToGrant, cardForWeek, evaluateWeek, hasEventCover,
   isKnownCardKey, positionForWeek, sedeForWeek, sedeOf,
 } from './weeklyCardRules.js';
 
@@ -275,6 +276,94 @@ export async function grantFounderTo(userId, { db = pool, apply = false, notify 
     }).catch((error) => console.error('[founders notify]', error?.message || error));
   }
   return { ...result, status: 'granted' };
+}
+
+/**
+ * Hall of Fame: carta de edición especial para un jugador con récord (lo
+ * lanza el admin con el script hof:grant). Guarda sus totales y los récords
+ * que tiene hoy (generales y de su sede), el número de entrada en el Hall of
+ * Fame y la firma (ruta /uploads/... o URL), que puede llegar después: sin
+ * firma la carta lleva su nombre en letra manuscrita.
+ * Si ya la tiene y se pasa signatureUrl, solo cambia la firma.
+ */
+export async function grantHallOfFameTo(userId, { signatureUrl = null, db = pool, apply = false, notify = true, freshStats = true } = {}) {
+  userId = Number(userId);
+  const [[user]] = await db.query('SELECT id, name, primary_position FROM users WHERE id = ?', [userId]);
+  if (!user) return { status: 'no_user', user_id: userId };
+  const [[owned]] = await db.query(
+    `SELECT card_json FROM user_weekly_cards WHERE user_id = ? AND week_start = ? AND card_key = ?`,
+    [userId, HOF_SLOT, HOF_KEY]
+  );
+  if (owned) {
+    const card = typeof owned.card_json === 'string' ? JSON.parse(owned.card_json) : owned.card_json;
+    const result = { status: 'already', user_id: userId, name: user.name, hof: card?.hof || null };
+    if (!signatureUrl) return result;
+    if (!apply) return { ...result, status: 'preview_signature', signature_url: signatureUrl };
+    await db.query(
+      `UPDATE user_weekly_cards SET card_json = JSON_SET(card_json, '$.hof.signature_url', ?)
+       WHERE user_id = ? AND week_start = ? AND card_key = ?`,
+      [signatureUrl, userId, HOF_SLOT, HOF_KEY]
+    );
+    return { ...result, status: 'signature_updated', signature_url: signatureUrl };
+  }
+
+  const stats = await getHallOfFameCardStats(userId, { db, fresh: freshStats });
+  if (!stats) return { status: 'no_stats', user_id: userId, name: user.name };
+  const [[agg]] = await db.query(
+    `SELECT COALESCE(MAX(CAST(JSON_EXTRACT(card_json, '$.hof.no') AS UNSIGNED)), 0) AS max_no
+     FROM user_weekly_cards WHERE week_start = ? AND card_key = ?`,
+    [HOF_SLOT, HOF_KEY]
+  );
+  const hof = { no: Number(agg.max_no) + 1, records: stats.records, totals: stats.totals, signature_url: signatureUrl };
+  const [[last]] = await db.query(
+    `SELECT ${LOCATION} AS location_id FROM match_player_stats mps JOIN matches m ON m.id = mps.match_id
+     WHERE mps.user_id = ? AND ${PLAYED} ORDER BY m.starts_at DESC, m.id DESC LIMIT 1`,
+    [userId, toMysqlUtc(new Date())]
+  );
+  const sede = sedeOf(last?.location_id ?? 1);
+  const result = { status: 'preview', user_id: userId, name: user.name, sede, hof };
+  if (!apply) return result;
+  // Sin firma también se da: la carta lleva su nombre en letra manuscrita hasta
+  // que nos mande la firma (el mismo comando con --signature se la pone luego).
+
+  const season = (await getSeasonStatsForUsers(db, [userId])).get(userId);
+  if (!season) return { ...result, status: 'no_stats' };
+  const snapshot = { ...computePlayerCard(season, user.primary_position || null), hof };
+  const [insert] = await db.query(
+    `INSERT IGNORE INTO user_weekly_cards (user_id, week_start, card_key, sede, via, card_json)
+     VALUES (?, ?, ?, ?, 'hall_of_fame', CAST(? AS JSON))`,
+    [userId, HOF_SLOT, HOF_KEY, sede, JSON.stringify(snapshot)]
+  );
+  if (!insert.affectedRows) return { ...result, status: 'already' };
+  if (notify) {
+    await createSocialNotification(db, {
+      userId,
+      type: 'weekly_card',
+      entityType: 'user',
+      entityId: userId,
+      title: '🏆 Entras en el Hall of Fame',
+      body: signatureUrl
+        ? 'Tu carta firmada de edición especial Hall of Fame ya está en tu álbum: póntela en el perfil.'
+        : 'Tu carta de edición especial Hall of Fame ya está en tu álbum. Mándanos tu firma y la ponemos en tu carta.',
+      data: { screen: 'WeeklyCardsAlbum', card_key: HOF_KEY },
+      dedupeKey: `weekly-card:${userId}:${HOF_SLOT}`,
+    }).catch((error) => console.error('[hall of fame notify]', error?.message || error));
+  }
+  return { ...result, status: 'granted' };
+}
+
+// Datos propios de las cartas de edición especial (número de Founder, firma y
+// récords del Hall of Fame): el perfil pinta la carta puesta con las
+// estadísticas de hoy, y esto se le añade para que se vea igual que en el álbum.
+const EDITION_FIELDS = { [FOUNDERS_KEY]: ['founder_no', 'founders_total'], [HOF_KEY]: ['hof'] };
+
+export async function equippedEditionExtras(db, userId, cardKey) {
+  const fields = EDITION_FIELDS[cardKey];
+  if (!fields) return {};
+  const [[row]] = await db.query('SELECT card_json FROM user_weekly_cards WHERE user_id = ? AND card_key = ? LIMIT 1', [userId, cardKey]);
+  if (!row) return {};
+  const card = typeof row.card_json === 'string' ? JSON.parse(row.card_json) : row.card_json;
+  return Object.fromEntries(fields.filter((f) => card?.[f] != null).map((f) => [f, card[f]]));
 }
 
 /** Sábado: aviso a quien ha jugado 1 partido en una semana normal y aún no tiene la carta. */

@@ -25,6 +25,11 @@ export const FOUNDERS_SLOT = '2026-04-01';
 export const FOUNDERS_FROM = '2026-03-31 22:00:00';
 export const FOUNDERS_TO = '2026-04-30 22:00:00';
 export const ASTURIAS_FOUNDING_MATCHES = 4;
+// Hall of Fame (edición especial): carta firmada que se da a mano, una por
+// jugador, a quien entra en el Hall of Fame. Mismo truco que Founders: un día
+// que nunca es lunes.
+export const HOF_KEY = '2026-hall-of-fame';
+export const HOF_SLOT = '2026-12-31';
 // La carta de bienvenida es de la semana del 28, pero se reparte antes: el
 // sábado 26 de diciembre a las 10:00 de Madrid (09:00 UTC), no de madrugada:
 // cada carta repartida manda su aviso al móvil.
@@ -44,8 +49,8 @@ export const EVENT_KEYS = new Set([
   '2027-w20-valladolid', '2027-w20-asturias', '2027-w25', '2027-w26', '2027-w29', '2027-w32-asturias',
   '2027-w33', '2027-w38-asturias', '2027-w41', '2027-w42-valladolid', '2027-w47', '2027-w48', '2027-w49',
 ]);
-/** ¿Esta carta trae portada? (legendarias, de evento y Founders). */
-export const hasEventCover = (key) => LEGENDARY_KEYS.has(key) || EVENT_KEYS.has(key) || key === FOUNDERS_KEY;
+/** ¿Esta carta trae portada? (legendarias, de evento, Founders y Hall of Fame). */
+export const hasEventCover = (key) => LEGENDARY_KEYS.has(key) || EVENT_KEYS.has(key) || key === FOUNDERS_KEY || key === HOF_KEY;
 export const WEEKS_BY_SEDE = new Set([16, 20, 28, 32, 36, 38, 42]);
 export const SEDES = ['valladolid', 'asturias'];
 
@@ -91,7 +96,7 @@ export function cardForWeek(weekStart, sede = 'valladolid') {
 
 /** Todas las claves de carta que existen (para validar "ponérmela"). */
 export function isKnownCardKey(key) {
-  if (key === WELCOME_KEY || key === FOUNDERS_KEY) return true;
+  if (key === WELCOME_KEY || key === FOUNDERS_KEY || key === HOF_KEY) return true;
   const match = /^2027-w(\d{1,2})(?:-(valladolid|asturias))?$/.exec(String(key || ''));
   if (!match) return false;
   const week = Number(match[1]);
@@ -158,6 +163,7 @@ export function sedeForWeek(matches = []) {
 export const CARD_TITLES = {
   '2026-fin-de-ano': 'Fin de año 2026',
   '2026-founders': 'Founders',
+  '2026-hall-of-fame': 'Hall of Fame',
   '2027-w1': 'Reyes',
   '2027-w2': 'Cuesta de enero',
   '2027-w3': 'Blue Monday',

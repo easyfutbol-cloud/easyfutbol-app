@@ -19,6 +19,7 @@
     "payments:check": "node src/scripts/checkPayments.js",
     "plus:gift": "node src/scripts/grantPlusGift.js",
     "founders:grant": "node src/scripts/grantFounders.js",
+    "hof:grant": "node src/scripts/grantHallOfFame.js",
     "wrapped:announce": "node src/scripts/announceWrapped.js",
     "investor:pack": "node src/scripts/investorPack.js",
     "defense:preview": "node src/scripts/previewDefenseRating.js"

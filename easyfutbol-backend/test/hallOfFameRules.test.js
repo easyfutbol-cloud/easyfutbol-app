@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildHallOfFame, playerPlaques, presentHallOfFame } from '../src/services/hallOfFameRules.js';
+import { buildHallOfFame, hallOfFameCardStats, hallOfFameMembers, heldRecords, playerPlaques, presentHallOfFame } from '../src/services/hallOfFameRules.js';
 
 const row = (match_id, date, user_id, extra = {}) => ({ match_id, title: `P${match_id}`, starts_at: new Date(`${date}T18:00:00Z`), user_id, goals: 0, assists: 0, saves: 0, is_mvp: 0, result: 'win', ...extra });
 const record = (hall, key) => hall.records.find((r) => r.key === key);
@@ -63,4 +63,37 @@ test('las placas del perfil respetan las estadísticas ocultas', () => {
   assert.ok(keys(null).includes('goals'));
   assert.ok(!keys([]).includes('goals'));
   assert.ok(keys([]).includes('matches'));
+});
+
+test('carta Hall of Fame: totales, mejor racha de semanas y récords que tiene', () => {
+  const hall = buildHallOfFame([
+    row(1, '2026-04-10', 1, { goals: 2, is_mvp: 1 }), row(2, '2026-04-17', 1, { assists: 1 }), row(3, '2026-04-24', 1),
+    row(4, '2026-05-15', 1, { goals: 1 }), row(4, '2026-05-15', 2, { goals: 1, saves: 3 }),
+  ]);
+  const stats = hallOfFameCardStats(hall, 1);
+  assert.deepEqual(stats.totals, { matches: 4, goals: 3, assists: 1, mvps: 1, saves: 0, week_streak: 3 });
+  assert.deepEqual(stats.records.map((r) => r.key).sort(), ['assists', 'goals', 'goals_match', 'matches', 'mvps', 'week_streak', 'win_streak']);
+  assert.equal(stats.records.find((r) => r.key === 'matches').value, 4);
+  assert.equal(hallOfFameCardStats(hall, 99), null);
+});
+
+test('Hall of Fame: entran los que tienen récord en la general o en su sede, sin repetir récords', () => {
+  // Sede A: 1 y 2 juegan; sede B: solo 3 (menos que los de A, pero es el mejor de su sede)
+  const a = [row(1, '2026-04-10', 1, { goals: 3 }), row(1, '2026-04-10', 2, { assists: 2 }), row(2, '2026-04-17', 1, { goals: 2 }), row(2, '2026-04-17', 2)];
+  const b = [row(3, '2026-04-11', 3, { goals: 1, is_mvp: 1 })];
+  const halls = [{ hall: buildHallOfFame([...a, ...b]), place: null }, { hall: buildHallOfFame(a), place: 'A' }, { hall: buildHallOfFame(b), place: 'B' }];
+  const members = hallOfFameMembers(halls);
+  assert.deepEqual(members.map((m) => m.user_id).sort(), [1, 2, 3]);
+  // Más récords primero (el 3 es el único de su sede: los tiene casi todos allí)
+  const counts = members.map((m) => m.records.length);
+  assert.deepEqual(counts, [...counts].sort((x, y) => y - x));
+  // El de la sede B trae sus récords de sede, marcados con su sitio
+  const three = heldRecords(halls, 3);
+  assert.ok(three.some((r) => r.key === 'goals' && r.place === 'B'));
+  assert.ok(three.some((r) => r.key === 'mvps' && r.place === null));
+  // Un récord general no se repite por la sede
+  assert.equal(heldRecords(halls, 1).filter((r) => r.key === 'goals').length, 1);
+  assert.equal(heldRecords(halls, 1).find((r) => r.key === 'goals').place, null);
+  // La carta también suma los de sede
+  assert.ok(hallOfFameCardStats(halls[0].hall, 3, halls.slice(1)).records.some((r) => r.place === 'B'));
 });
