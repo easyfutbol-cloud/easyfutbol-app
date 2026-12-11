@@ -284,10 +284,10 @@ const ART = {
 export const hasCoverArt = (code) => Boolean(code && (ART[code] || eventCoverTheme(code)));
 
 /** Solo el dibujo de una portada del catálogo (para la portada y las miniaturas). */
-function CoverArtBase({ code, style, animated = false }) {
+function CoverArtBase({ code, style, animated = false, extras = null }) {
   const rawId = useId();
   const id = `cv${rawId.replace(/[^a-zA-Z0-9]/g, '')}`;
-  if (eventCoverTheme(code)) return <EventCover code={code} idBase={id} animated={animated} />;
+  if (eventCoverTheme(code)) return <EventCover code={code} idBase={id} animated={animated} extras={extras} />;
   const Art = ART[code];
   if (!Art) return null;
   return (
@@ -302,10 +302,13 @@ export const CoverArt = memo(CoverArtBase);
 // Ya no hay portadas con foto: quien no ha elegido ninguna lleva el césped.
 export const DEFAULT_COVER = 'CESPED';
 
-/** Portada completa del catálogo (la elegida o la de por defecto). Rellena a su contenedor. */
-function ProfileCover({ code }) {
+/**
+ * Portada completa del catálogo (la elegida o la de por defecto). Rellena a su contenedor.
+ * extras: datos del jugador para las portadas de edición especial (cover_extras del perfil).
+ */
+function ProfileCover({ code, extras = null }) {
   const shown = hasCoverArt(code) ? code : DEFAULT_COVER;
-  return <View style={StyleSheet.absoluteFill}><CoverArt code={shown} animated /></View>;
+  return <View style={StyleSheet.absoluteFill}><CoverArt code={shown} animated extras={shown === code ? extras : null} /></View>;
 }
 
 export default memo(ProfileCover);

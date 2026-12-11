@@ -22,9 +22,11 @@
 // Lo importante va arriba a la izquierda o en el centro-arriba; la derecha,
 // por debajo de la racha.
 import React from 'react';
+import { Image, Platform, Text } from 'react-native';
 import { Circle, ClipPath, Ellipse, G, Image as SvgImage, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
-import { Firework, FootballBall, GALA_FONT, King, LOGO_WHITE, LiveFirework, LiveFlame, LiveHalo, LiveSpark, Piece, RIBBON_COLORS, WEEKLY_ART, cycled, flamePath, star4 } from './weeklyCardArt';
+import { Firework, FootballBall, GALA_FONT, King, LOGO_WHITE, LiveFirework, LiveFlame, LiveGlints, LiveHalo, LiveSpark, Piece, RIBBON_COLORS, WEEKLY_ART, cycled, flamePath, star4 } from './weeklyCardArt';
 import { AnimatedCircle, AnimatedLine, AnimatedPath, AnimatedRect, pulse, twinkle } from './legendMotion';
+import { resolveSocialAvatarUrl } from '../social/SocialComponents';
 
 // Brillo que cruza la portada una vez por ciclo, como en las cartas
 // legendarias. Lo pinta EventCover encima de cualquier portada legendaria.
@@ -1424,4 +1426,258 @@ const sanPedroRegalado = {
   },
 };
 
-export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, diaDeporte, villalar, diaLibro, diaMadre, sanPedroRegalado, founders };
+// --- Hall of Fame (edición firmada) ------------------------------------------
+// Negro y oro, como la carta. Es un galardón y es personal: a la izquierda el
+// trofeo dorado sobre su peana con el número; al lado "Hall of Fame" y una
+// placa grabada con aquello en lo que tiene el récord de EasyFutbol; a la
+// derecha su firma en oro sobre la línea de firmar. Sin datos (miniatura sin
+// cargar) la placa dice "Edición firmada" y a la derecha va el laurel con la
+// corona. En movimiento: el resplandor del trofeo respira y los destellos de
+// oro se encienden uno a uno, crecen, giran y flotan.
+const HOFC = { cx: 266, cy: 84, r: 29 }; // laurel de la derecha (sin firma)
+const HOFC_CUP = { cx: 40, top: 31 }; // trofeo (copa de y 31 a la peana en y 88)
+const HOFC_GLOW = { cx: 40, cy: 54 };
+const HOFC_RAYS = Array.from({ length: 30 }, (_, i) => {
+  const a = (i / 30) * Math.PI * 2; const b = a + 0.05;
+  const { cx, cy } = HOFC_GLOW;
+  return `M${cx} ${cy} L${(cx + 380 * Math.cos(a)).toFixed(1)} ${(cy + 380 * Math.sin(a)).toFixed(1)} L${(cx + 380 * Math.cos(b)).toFixed(1)} ${(cy + 380 * Math.sin(b)).toFixed(1)} Z`;
+});
+// Hojas de una corona de laurel: rama derecha y su reflejo exacto
+const hofcLeaves = ({ cx, cy, r }, n, size0) => {
+  const right = [];
+  for (let i = 0; i < n; i += 1) {
+    const a = Math.PI / 2 - (0.5 + i * (2.3 / n));
+    const x = cx + r * Math.cos(a); const y = cy + r * Math.sin(a);
+    const tangent = (a * 180) / Math.PI - 90;
+    const size = size0 * (1 - i * 0.05);
+    right.push([x, y, size, tangent + 28]);
+    right.push([x, y, size * 0.9, tangent - 32]);
+  }
+  return [...right, ...right.map(([x, y, size, rot]) => [2 * cx - x, y, size, -rot])];
+};
+const HOFC_LEAVES = hofcLeaves(HOFC, 10, 6);
+// Ramitas de laurel a los lados de la copa
+const HOFC_CUP_LEAVES = hofcLeaves({ cx: HOFC_CUP.cx, cy: HOFC_CUP.top + 18, r: 22 }, 5, 4);
+const HOFC_VEINS = [
+  'M-10 128 C 30 112 60 140 104 124 S 170 100 214 118',
+  'M90 -6 C 110 10 130 2 150 14',
+  'M150 190 C 168 160 196 170 206 146',
+  'M300 -6 C 292 20 318 30 312 54',
+];
+// Polvo de oro: [x, y, radio, grupo]. Nunca encima de la firma, del título
+// ni de la placa: tapaba trazos y alguna letra se leía mal.
+const HOFC_CLEAR = [[214, 50, 106, 60], [70, 24, 148, 76]]; // [x, y, ancho, alto]
+const HOFC_DUST = Array.from({ length: 30 }, (_, i) => {
+  const r = (k) => ((Math.sin((i + 5) * 91.17 * k) * 43758.5453) % 1 + 1) % 1;
+  return [10 + r(1) * 300, 12 + r(2) * 150, 1.6 + r(3) * 2.6, i % 3];
+}).filter(([x, y, rad]) => {
+  const m = rad * 1.4 + 3; // crecen y flotan al moverse: margen
+  return !HOFC_CLEAR.some(([bx, by, bw, bh]) => x + m > bx && x - m < bx + bw && y + m > by && y - m < by + bh);
+});
+const hofcCrown = (cx, cy, w) => {
+  const top = cy - w * 0.8; const base = cy + w * 0.45;
+  return `M${cx - w} ${base} L${cx - w * 1.1} ${top + w * 0.2} L${cx - w * 0.5} ${cy - w * 0.1} L${cx} ${top - w * 0.2} L${cx + w * 0.5} ${cy - w * 0.1} L${cx + w * 1.1} ${top + w * 0.2} L${cx + w} ${base} Z`;
+};
+// Lo que va grabado en la placa por cada récord
+const HOFC_RECORD_LABELS = {
+  matches: 'partidos', goals: 'goles', assists: 'asistencias', mvps: 'MVP', saves: 'paradas',
+  week_streak: 'semanas seguidas', goals_match: 'goles en un partido', saves_match: 'paradas en un partido', win_streak: 'victorias seguidas',
+};
+// Placa grabada: dónde va y cuántas letras caben por línea (Didot cursiva 7)
+const HOFC_PLATE = { x: 74, y: 63, w: 140, h: 33, maxChars: 38, lines: 2 };
+/** Reparte "partidos · goles · …" en 2 líneas; lo que no cabe sale como "y N más". */
+function hofcInscription(records) {
+  const words = records.map((r) => HOFC_RECORD_LABELS[r.key]).filter(Boolean);
+  const lines = [];
+  let i = 0;
+  while (i < words.length && lines.length < HOFC_PLATE.lines) {
+    let line = words[i]; i += 1;
+    while (i < words.length && (`${line} · ${words[i]}`).length <= HOFC_PLATE.maxChars) { line = `${line} · ${words[i]}`; i += 1; }
+    lines.push(line);
+  }
+  if (i < words.length) lines[lines.length - 1] += ` y ${words.length - i} más`;
+  return lines;
+}
+const hofcData = (extras) => {
+  const hof = extras?.hof || null;
+  return {
+    no: hof?.no || null,
+    records: Array.isArray(hof?.records) ? hof.records : [],
+    signature: hof?.signature || hof?.signature_url || null,
+    // Sin firma todavía: su nombre en letra manuscrita en la línea de firmar
+    name: hof ? (extras?.name || null) : null,
+  };
+};
+// Hueco de la firma (debajo de la etiqueta de racha) y la línea de firmar
+const HOFC_SIGN = { x: 222, y: 56, w: 94, h: 34, lineY: 93 };
+// La letra manuscrita del nombre en la carta Hall of Fame (WeeklyCard)
+const SCRIPT_FONT = Platform.select({ ios: 'Savoye LET', default: 'cursive' });
+
+/** Trofeo: copa con asas sobre un pie y una peana con el número grabado. */
+function HofcTrophy({ id, no }) {
+  const { cx, top } = HOFC_CUP;
+  const gold = `url(#${id}-hgold)`;
+  const ink = '#5c430c';
+  const bowl = `M${cx - 15} ${top} L${cx + 15} ${top} C ${cx + 15} ${top + 20} ${cx + 9} ${top + 30} ${cx} ${top + 32} C ${cx - 9} ${top + 30} ${cx - 15} ${top + 20} ${cx - 15} ${top} Z`;
+  const handle = (side) => `M${cx + side * 14.5} ${top + 4} C ${cx + side * 25} ${top + 3} ${cx + side * 25} ${top + 19} ${cx + side * 9} ${top + 23}`;
+  return (
+    <G>
+      {HOFC_CUP_LEAVES.map(([x, y, sz, rot], i) => (
+        <Ellipse key={i} cx={x} cy={y - sz * 0.5} rx={sz * 0.36} ry={sz} fill={gold} stroke={ink} strokeWidth={0.2} opacity={0.85}
+          rotation={rot} origin={`${x}, ${y}`} />
+      ))}
+      {[-1, 1].map((side) => <Path key={side} d={handle(side)} fill="none" stroke={gold} strokeWidth={2.4} strokeLinecap="round" />)}
+      <Path d={bowl} fill={gold} stroke={ink} strokeWidth={0.5} />
+      <Rect x={cx - 15.5} y={top - 1.6} width={31} height={2.6} rx={1} fill={gold} stroke={ink} strokeWidth={0.4} />
+      {/* Brillo de la copa y la corona grabada */}
+      <Path d={`M${cx - 10} ${top + 3} C ${cx - 10} ${top + 14} ${cx - 7} ${top + 22} ${cx - 3} ${top + 26}`} fill="none" stroke="#fffbe6" strokeWidth={1.2} opacity={0.55} strokeLinecap="round" />
+      <Path d={hofcCrown(cx, top + 12, 5)} fill="none" stroke={ink} strokeWidth={0.7} />
+      {/* Pie */}
+      <Rect x={cx - 2.4} y={top + 31} width={4.8} height={8} fill={gold} stroke={ink} strokeWidth={0.4} />
+      <Ellipse cx={cx} cy={top + 35} rx={4.6} ry={1.6} fill={gold} stroke={ink} strokeWidth={0.4} />
+      <Path d={`M${cx - 10} ${top + 44} L${cx - 6} ${top + 39} L${cx + 6} ${top + 39} L${cx + 10} ${top + 44} Z`} fill={gold} stroke={ink} strokeWidth={0.4} />
+      {/* Peana con el número */}
+      <Rect x={cx - 17} y={top + 44} width={34} height={13} rx={1} fill="#16100a" stroke={gold} strokeWidth={0.9} />
+      <Rect x={cx - 12} y={top + 47} width={24} height={7} rx={0.6} fill={gold} />
+      <SvgText x={cx} y={top + 52.6} textAnchor="middle" fontSize={5} fontWeight="900" letterSpacing={0.6} fill="#3a2a08">{no ? `Nº ${no}` : 'HOF'}</SvgText>
+    </G>
+  );
+}
+
+const hallOfFameCover = {
+  defs: (id) => [
+    <RadialGradient key="bg" id={`${id}-hbg`} cx="14%" cy="30%" r="95%">
+      <Stop offset="0" stopColor="#3d2f10" />
+      <Stop offset="0.45" stopColor="#140f06" />
+      <Stop offset="1" stopColor="#030201" />
+    </RadialGradient>,
+    <LinearGradient key="gold" id={`${id}-hgold`} x1="0" y1="0" x2="1" y2="1">
+      <Stop offset="0" stopColor="#fff4bf" />
+      <Stop offset="0.45" stopColor="#e6b94a" />
+      <Stop offset="0.7" stopColor="#ffe08a" />
+      <Stop offset="1" stopColor="#9c7418" />
+    </LinearGradient>,
+    <LinearGradient key="title" id={`${id}-htitle`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#fff4bf" />
+      <Stop offset="0.55" stopColor="#f5d27a" />
+      <Stop offset="1" stopColor="#c8952c" />
+    </LinearGradient>,
+    <RadialGradient key="halo" id={`${id}-hhalo`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ffd56b" stopOpacity="0.42" />
+      <Stop offset="0.55" stopColor="#d4a52c" stopOpacity="0.12" />
+      <Stop offset="1" stopColor="#d4a52c" stopOpacity="0" />
+    </RadialGradient>,
+    <LinearGradient key="line" id={`${id}-hline`} x1="0" y1="0" x2="1" y2="0">
+      <Stop offset="0" stopColor="#f5d27a" stopOpacity="0" />
+      <Stop offset="0.2" stopColor="#f5d27a" stopOpacity="0.9" />
+      <Stop offset="1" stopColor="#f5d27a" stopOpacity="0.15" />
+    </LinearGradient>,
+    <LinearGradient key="plate" id={`${id}-hplate`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#2a2010" />
+      <Stop offset="1" stopColor="#100c05" />
+    </LinearGradient>,
+  ],
+  draw: (id, clock, live, extras) => {
+    const { cx, cy } = HOFC;
+    const P = HOFC_PLATE;
+    const { no, records, signature, name } = hofcData(extras);
+    const signed = Boolean(signature || name);
+    const inscription = hofcInscription(records);
+    return (
+      <G>
+        <Rect width={320} height={180} fill={`url(#${id}-hbg)`} />
+        <G opacity={0.09}>{HOFC_RAYS.map((d, i) => <Path key={i} d={d} fill="#ffe08a" />)}</G>
+        <G fill="none" stroke="#d4a52c" strokeLinecap="round">
+          {HOFC_VEINS.map((d, i) => <Path key={i} d={d} strokeWidth={i % 2 ? 0.5 : 0.8} opacity={0.3} />)}
+        </G>
+        {live ? null : <Circle cx={HOFC_GLOW.cx} cy={HOFC_GLOW.cy} r={46} fill={`url(#${id}-hhalo)`} />}
+        <Circle cx={cx} cy={signed ? 76 : cy} r={44} fill={`url(#${id}-hhalo)`} opacity={0.7} />
+
+        {/* Izquierda: el trofeo */}
+        <HofcTrophy id={id} no={no} />
+
+        {/* El galardón: nombre y placa grabada */}
+        <SvgText x={75} y={33} fontSize={6.3} fontWeight="800" fill="#f5d27a" letterSpacing={2.2}>GALARDÓN · EASYFUTBOL</SvgText>
+        <SvgText x={73} y={55} fontFamily={GALA_FONT} fontWeight="700" fontSize={21} letterSpacing={0.4} fill={`url(#${id}-htitle)`}>Hall of Fame</SvgText>
+        <Rect x={P.x} y={P.y} width={P.w} height={P.h} rx={1.5} fill={`url(#${id}-hplate)`} stroke={`url(#${id}-hgold)`} strokeWidth={1.1} />
+        <Rect x={P.x + 2.2} y={P.y + 2.2} width={P.w - 4.4} height={P.h - 4.4} rx={0.8} fill="none" stroke="#f5d27a" strokeWidth={0.35} opacity={0.6} />
+        {[[P.x + 4.5, P.y + 4.5], [P.x + P.w - 4.5, P.y + 4.5], [P.x + 4.5, P.y + P.h - 4.5], [P.x + P.w - 4.5, P.y + P.h - 4.5]].map(([x, y]) => (
+          <Circle key={`${x}-${y}`} cx={x} cy={y} r={0.9} fill="#f5d27a" />
+        ))}
+        {inscription.length ? (
+          <G>
+            <SvgText x={P.x + P.w / 2} y={P.y + 10} textAnchor="middle" fontSize={4.8} fontWeight="800" letterSpacing={1.4} fill="#f5d27a" opacity={0.8}>RÉCORD DE EASYFUTBOL EN</SvgText>
+            {inscription.map((line, i) => (
+              <SvgText key={line} x={P.x + P.w / 2} y={P.y + (inscription.length === 1 ? 23 : 19.5 + i * 8.5)} textAnchor="middle"
+                fontFamily={GALA_FONT} fontStyle="italic" fontWeight="700" fontSize={7} fill="#fff4bf">{line}</SvgText>
+            ))}
+          </G>
+        ) : (
+          <SvgText x={P.x + P.w / 2} y={P.y + P.h / 2 + 2.6} textAnchor="middle" fontSize={7} fontWeight="800" letterSpacing={2.5} fill="#f5d27a">EDICIÓN FIRMADA</SvgText>
+        )}
+
+        {/* Derecha: su firma (o su nombre manuscrito) sobre la línea de firmar o, sin datos, el laurel con la corona */}
+        {signed ? (
+          <G>
+            <SvgText x={HOFC_SIGN.x + 1} y={HOFC_SIGN.lineY - 2} fontSize={7} fontWeight="700" fill="#f5d27a" opacity={0.7}>✕</SvgText>
+            <Rect x={HOFC_SIGN.x} y={HOFC_SIGN.lineY} width={HOFC_SIGN.w} height={0.8} fill={`url(#${id}-hline)`} />
+            <SvgText x={HOFC_SIGN.x + HOFC_SIGN.w / 2} y={HOFC_SIGN.lineY + 8} textAnchor="middle" fontSize={4.8} fontWeight="800" letterSpacing={1.6} fill="#f5d27a" opacity={0.75}>FIRMA</SvgText>
+          </G>
+        ) : (
+          <G>
+            {[-1, 1].map((side) => (
+              <Path key={side} fill="none" stroke={`url(#${id}-hgold)`} strokeWidth={1.1} strokeLinecap="round"
+                d={Array.from({ length: 13 }, (_, i) => {
+                  const a = Math.PI / 2 - (0.4 + i * 0.19);
+                  return `${i ? 'L' : 'M'}${(cx + side * HOFC.r * Math.cos(a)).toFixed(2)} ${(cy + HOFC.r * Math.sin(a)).toFixed(2)}`;
+                }).join(' ')} />
+            ))}
+            {HOFC_LEAVES.map(([x, y, sz, rot], i) => (
+              <Ellipse key={i} cx={x} cy={y - sz * 0.5} rx={sz * 0.36} ry={sz} fill={`url(#${id}-hgold)`} stroke="#5c430c" strokeWidth={0.3}
+                rotation={rot} origin={`${x}, ${y}`} />
+            ))}
+            <Path d={hofcCrown(cx, cy, 17)} fill={`url(#${id}-hgold)`} stroke="#5c430c" strokeWidth={0.5} />
+            <Rect x={cx - 17} y={cy + 7.6} width={34} height={4.5} rx={1} fill={`url(#${id}-hgold)`} stroke="#5c430c" strokeWidth={0.5} />
+            <Circle cx={cx} cy={cy + 1} r={2.4} fill="#c21d45" stroke="#5c430c" strokeWidth={0.4} />
+          </G>
+        )}
+
+        {live ? null : HOFC_DUST.map(([x, y, r, group], i) => (
+          <Path key={`d${i}`} d={star4(x, y, r, 0.22)} fill="#ffe08a" opacity={group ? 0.35 : 0.8} />
+        ))}
+      </G>
+    );
+  },
+  // La firma es un PNG con trazo oscuro: se tiñe de oro como en la carta.
+  // Mientras no la mande, su nombre en la letra manuscrita de la carta.
+  overlay: ({ u, extras }) => {
+    const { signature, name } = hofcData(extras);
+    const S = HOFC_SIGN;
+    if (!signature && name) {
+      return (
+        <Text numberOfLines={1} adjustsFontSizeToFit
+          style={{ position: 'absolute', left: S.x * u, top: (S.y + 4) * u, width: S.w * u, height: (S.h - 2) * u, fontFamily: SCRIPT_FONT, fontSize: 25 * u, lineHeight: 30 * u, color: '#f5d27a', textAlign: 'center', transform: [{ rotate: '-4deg' }], textShadowColor: '#000', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}>
+          {name}
+        </Text>
+      );
+    }
+    if (!signature) return null;
+    const source = typeof signature === 'number' ? signature : { uri: resolveSocialAvatarUrl(signature) };
+    return (
+      <Image source={source} resizeMode="contain" tintColor="#f5d27a"
+        style={{ position: 'absolute', left: (S.x + 4) * u, top: S.y * u, width: (S.w - 6) * u, height: S.h * u, transform: [{ rotate: '-4deg' }], shadowColor: '#000', shadowOpacity: 0.9, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } }} />
+    );
+  },
+  live: ({ id, u, clock }) => {
+    const pid = `${id}-lv`;
+    const defs = hallOfFameCover.defs(pid);
+    return (
+      <>
+        <LiveHalo u={u} defs={defs} clock={clock} cx={HOFC_GLOW.cx} cy={HOFC_GLOW.cy} rMin={38} rMax={50} cycles={2} fill={`url(#${pid}-hhalo)`} />
+        <LiveGlints u={u} clock={clock} items={HOFC_DUST} fill="#ffe08a" />
+      </>
+    );
+  },
+};
+
+export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, diaDeporte, villalar, diaLibro, diaMadre, sanPedroRegalado, founders, hallOfFame: hallOfFameCover };

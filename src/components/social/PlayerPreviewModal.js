@@ -52,7 +52,7 @@ export default function PlayerPreviewModal({ player, onClose, onOpenProfile, fri
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar vista previa">
         <Pressable style={[styles.sheet, { borderColor: withAlpha(accent.color, 0.35) }]} onPress={() => {}}>
           <View style={styles.band}>
-            {data ? <ProfileCover code={user.cover_code} /> : <LinearGradient colors={accent.banner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
+            {data ? <ProfileCover code={user.cover_code} extras={user.cover_extras} /> : <LinearGradient colors={accent.banner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
             <LinearGradient colors={['rgba(17,21,27,0)', 'rgba(17,21,27,.6)', '#11151b']} locations={[0, 0.6, 1]} style={StyleSheet.absoluteFill} />
           </View>
 

@@ -607,7 +607,7 @@ export default function ProfileScreen({ navigation }) {
         >
           <View style={styles.pubHero}>
             <View style={styles.pubBanner}>
-              <ProfileCover code={publicProfile?.user?.cover_code} />
+              <ProfileCover code={publicProfile?.user?.cover_code} extras={publicProfile?.user?.cover_extras} />
               <LinearGradient colors={['rgba(23,23,25,0)', 'rgba(23,23,25,.65)', '#171719']} locations={[0, 0.6, 1]} style={StyleSheet.absoluteFill} />
             </View>
 

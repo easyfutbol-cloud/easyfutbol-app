@@ -55,7 +55,7 @@ function useAfterTransition(enabled) {
   return ready;
 }
 
-function EventCover({ code, idBase, animated = true }) {
+function EventCover({ code, idBase, animated = true, extras = null }) {
   const theme = eventCoverTheme(code);
   const legendary = theme?.level === 'legendary';
   // Las de edición especial (Founders) también se mueven
@@ -78,10 +78,10 @@ function EventCover({ code, idBase, animated = true }) {
     return (
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
         <Defs>{custom.defs ? custom.defs(id) : null}</Defs>
-        {custom.draw(id, null, live)}
+        {custom.draw(id, null, live, extras)}
       </Svg>
     );
-  }, [custom, id, live]);
+  }, [custom, id, live, extras]);
   const wideMotif = useMemo(() => (theme && !custom ? <Motif kind={theme.motif} colors={theme.motifColors} seed={seed + 1} clock={null} /> : null), [theme, custom, seed]);
   const crestMotif = useMemo(() => (theme && !custom ? <Motif kind={theme.motif} colors={theme.motifColors} seed={seed} clock={null} /> : null), [theme, custom, seed]);
   if (!theme) return null;
@@ -96,6 +96,8 @@ function EventCover({ code, idBase, animated = true }) {
     return (
       <View style={styles.root} onLayout={onLayout}>
         {still}
+        {/* Lo que no cabe en el SVG (p. ej. la firma del jugador, que se tiñe de oro) */}
+        {size && custom.overlay ? <View pointerEvents="none" style={stage}>{custom.overlay({ u: k, extras })}</View> : null}
         {live ? (
           <View pointerEvents="none" style={stage}>
             {custom.live({ id, u: k, clock })}

@@ -128,4 +128,10 @@ export const SPECIAL_CARDS = [
     key: '2026-founders', year: 2026, week: null, dates: 'Abril 2026', sede: null,
     ...t('Founders', 'FOUNDERS', 'special', ['#3a1a08', '#120905', '#040302'], HOLO, '#ffb07a', 'none', [], 'flag-variant', { art: 'founders' }),
   },
+  {
+    // Edición especial firmada para quien entra en el Hall of Fame (se da a
+    // mano, jugador a jugador). Lleva sus totales, sus récords y su firma.
+    key: '2026-hall-of-fame', year: 2026, week: null, dates: 'Edición firmada', sede: null,
+    ...t('Hall of Fame', 'HALL OF FAME', 'special', ['#2b2210', '#0e0b05', '#030201'], GOLD, '#f5d27a', 'none', [], 'trophy', { art: 'hallOfFame' }),
+  },
 ];

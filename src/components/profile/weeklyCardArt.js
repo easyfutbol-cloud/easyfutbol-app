@@ -49,6 +49,30 @@ export const LiveSpark = ({ u, clock, x, y, r, k, fill, phase, min, max, length 
   </Piece>
 );
 
+/**
+ * Destellos sueltos en capa nativa: cada estrella se enciende a su hora, crece,
+ * gira y flota un poco. items: [[x, y, radio], ...]. Deja margen alrededor de
+ * lo que no deben tapar: crecen hasta 1,35 veces y flotan `drift` unidades.
+ */
+export function LiveGlints({ u, clock, items, fill, drift = 2.5 }) {
+  return items.map(([x, y, r], i) => {
+    const phase = 0.02 + ((i * 0.381) % 1) * 0.68;
+    const half = r * 1.4 + 0.5;
+    return (
+      <Piece key={i} u={u} box={[x - half, y - half, half * 2, half * 2]} style={{
+        opacity: twinkle(clock, phase, 0.18, 1, 0.28),
+        transform: [
+          { translateY: clock.interpolate({ inputRange: [0, 0.5, 1], outputRange: i % 2 ? [0, -drift * u, 0] : [-drift * u, 0, -drift * u] }) },
+          { scale: twinkle(clock, phase, 0.6, 1.35, 0.28) },
+          { rotate: clock.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] }) },
+        ],
+      }}>
+        <Path d={star4(x, y, r, 0.22)} fill={fill} />
+      </Piece>
+    );
+  });
+}
+
 export const star4 = (x, y, r, k = 0.28) => `M${x} ${y - r} L${x + r * k} ${y - r * k} L${x + r} ${y} L${x + r * k} ${y + r * k} L${x} ${y + r} L${x - r * k} ${y + r * k} L${x - r} ${y} L${x - r * k} ${y - r * k} Z`;
 
 // Rey Mago visto de espaldas, mirando a la estrella. Pies en (0,0), mide unas
@@ -2653,4 +2677,144 @@ const founders = {
   },
 };
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, mundialFemenino, piscina, chiringuito, finDeAno, founders };
+// --- Hall of Fame (edición especial, firmada) ---
+// Negro y oro: corona y "HALL OF FAME" arriba, laurel alrededor de la foto,
+// rayos art déco y vetas doradas. En lugar de atributos lleva sus totales
+// (corona en los que tiene el récord) y encima la firma del jugador, en oro.
+// Centro de la foto en WeeklyCard: right 26 + 81/2 → x 133.5; top 38 + 81/2 → y 78.5
+const HOF_AVATAR = { cx: 133.5, cy: 78.5, r: 47 };
+const HOF_LABELS = [['matches', 'PJ'], ['goals', 'GOL'], ['assists', 'ASI'], ['mvps', 'MVP'], ['saves', 'PAR'], ['week_streak', 'SEM']];
+// Hojas de laurel: dos ramas que suben desde abajo de la foto, a cada lado.
+const HOF_LEAVES = (() => {
+  // Rama derecha y, para la izquierda, su reflejo exacto respecto al centro de la foto
+  const right = [];
+  const { cx, cy, r } = HOF_AVATAR;
+  for (let i = 0; i < 9; i += 1) {
+    const a = Math.PI / 2 - (0.52 + i * 0.25); // desde abajo hacia arriba
+    const x = cx + r * Math.cos(a); const y = cy + r * Math.sin(a);
+    const tangent = (a * 180) / Math.PI - 90;
+    const size = 5.6 - i * 0.28;
+    right.push([x, y, size, tangent + 28]);
+    right.push([x, y, size * 0.92, tangent - 32]);
+  }
+  return [...right, ...right.map(([x, y, size, rot]) => [2 * cx - x, y, size, -rot])];
+})();
+const HOF_STEM = (side) => {
+  const { cx, cy, r } = HOF_AVATAR;
+  const pts = Array.from({ length: 12 }, (_, i) => {
+    const a = Math.PI / 2 - (0.42 + i * 0.2);
+    return `${i ? 'L' : 'M'}${(cx + side * r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`;
+  });
+  return pts.join(' ');
+};
+const HOF_RAYS = Array.from({ length: 28 }, (_, i) => {
+  const a = (i / 28) * Math.PI * 2; const b = a + 0.045;
+  const { cx, cy } = HOF_AVATAR;
+  return `M${cx} ${cy} L${cx + 260 * Math.cos(a)} ${cy + 260 * Math.sin(a)} L${cx + 260 * Math.cos(b)} ${cy + 260 * Math.sin(b)} Z`;
+});
+const HOF_VEINS = [
+  'M-6 196 C 30 180 46 214 88 200 S 150 170 206 186',
+  'M-6 120 C 18 132 30 112 52 124 S 80 150 96 140',
+  'M120 286 C 132 262 168 270 178 246 S 196 226 206 230',
+  'M-6 64 C 10 70 14 90 30 92',
+];
+// Polvo de oro: [x, y, radio, fase]; parpadea en 3 grupos. Nunca sobre la
+// firma (hueco del nombre, y 118–160): tapaba trazos y alguna letra se leía mal.
+const HOF_DUST = Array.from({ length: 22 }, (_, i) => {
+  const r = (k) => ((Math.sin((i + 3) * 78.233 * k) * 43758.5453) % 1 + 1) % 1;
+  return [16 + r(1) * 168, 18 + r(2) * 206, 1.5 + r(3) * 2.4, i % 3];
+}).filter(([, y, rad]) => y + rad * 1.4 + 3 < 118 || y - rad * 1.4 - 3 > 160);
+const hofCrown = (x, y, s) => `M${x - s} ${y + s * 0.55} L${x - s} ${y - s * 0.35} L${x - s * 0.5} ${y + s * 0.05} L${x} ${y - s * 0.6} L${x + s * 0.5} ${y + s * 0.05} L${x + s} ${y - s * 0.35} L${x + s} ${y + s * 0.55} Z`;
+
+function HofLaurel({ id }) {
+  return (
+    <G>
+      {[-1, 1].map((side) => <Path key={side} d={HOF_STEM(side)} stroke={`url(#${id}-gold)`} strokeWidth={0.9} fill="none" strokeLinecap="round" />)}
+      {HOF_LEAVES.map(([x, y, s, rot], i) => (
+        <Ellipse key={i} cx={x} cy={y - s * 0.5} rx={s * 0.36} ry={s} fill={`url(#${id}-gold)`} stroke="#5c430c" strokeWidth={0.25}
+          rotation={rot} origin={`${x}, ${y}`} />
+      ))}
+    </G>
+  );
+}
+
+const hallOfFame = {
+  hideEmblem: true,
+  scriptName: true,
+  hideDivider: true, // sin línea entre nombre y números: la firma ya lleva su rúbrica
+  yearInArt: true,
+  footerTop: 229,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="gold" id={`${id}-gold`} x1="0" y1="0" x2="1" y2="1">
+      <Stop offset="0" stopColor="#fff4bf" />
+      <Stop offset="0.45" stopColor="#e6b94a" />
+      <Stop offset="0.7" stopColor="#ffe08a" />
+      <Stop offset="1" stopColor="#9c7418" />
+    </LinearGradient>,
+    <RadialGradient key="halo" id={`${id}-halo`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ffd56b" stopOpacity="0.42" />
+      <Stop offset="0.55" stopColor="#d4a52c" stopOpacity="0.12" />
+      <Stop offset="1" stopColor="#d4a52c" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  back: (id, clock, card, live) => (
+    <G>
+      {/* Rayos art déco desde la foto */}
+      <G opacity={0.1}>{HOF_RAYS.map((d, i) => <Path key={i} d={d} fill="#ffe08a" />)}</G>
+      {/* Vetas de mármol dorado */}
+      <G fill="none" stroke="#d4a52c" strokeLinecap="round">
+        {HOF_VEINS.map((d, i) => <Path key={i} d={d} strokeWidth={i % 2 ? 0.5 : 0.8} opacity={0.32} />)}
+      </G>
+      {live ? null : <Circle cx={HOF_AVATAR.cx} cy={HOF_AVATAR.cy} r={62} fill={`url(#${id}-halo)`} />}
+      <HofLaurel id={id} />
+      {/* HALL OF FAME arriba en el centro, entre dos coronas */}
+      <Path d={hofCrown(58, 24.4, 3.2)} fill={`url(#${id}-gold)`} />
+      <Path d={hofCrown(142, 24.4, 3.2)} fill={`url(#${id}-gold)`} />
+      <SvgText x={100} y={27} textAnchor="middle" fontSize={6.2} fontWeight="900" letterSpacing={1.5} fill="#f5d27a">HALL OF FAME</SvgText>
+    </G>
+  ),
+  over: (id, clock, card, live) => {
+    if (live) return null; // el polvo de oro va en hallOfFame.live
+    return (
+      <G>
+        {HOF_DUST.map(([x, y, r, group], i) => (clock
+          ? <AnimatedPath key={i} d={star4(x, y, r, 0.22)} fill="#ffe08a" opacity={twinkle(clock, group * 0.3, 0.15, 1, 0.3)} />
+          : <Path key={i} d={star4(x, y, r, 0.22)} fill="#ffe08a" opacity={i % 3 ? 0.35 : 0.8} />))}
+      </G>
+    );
+  },
+  rim: (id) => (
+    <G>
+      <Path d={INNER} fill="none" stroke={`url(#${id}-gold)`} strokeWidth={1.2} />
+    </G>
+  ),
+  // En movimiento: halo que respira y destellos de oro que crecen, giran y flotan.
+  live: ({ id, u, clock }) => {
+    const lid = `${id}-live`;
+    return (
+      <LiveRoot>
+        <LiveHalo u={u} clock={clock} cx={HOF_AVATAR.cx} cy={HOF_AVATAR.cy} rMin={54} rMax={64} cycles={2}
+          defs={hallOfFame.defs(lid)} fill={`url(#${lid}-halo)`} />
+        <LiveGlints u={u} clock={clock} items={HOF_DUST} fill="#ffe08a" />
+      </LiveRoot>
+    );
+  },
+  // Sus totales en lugar de los atributos; corona en los que tiene el récord.
+  attributes: (card) => {
+    const totals = card?.hof?.totals;
+    if (!totals) return null;
+    const held = new Set((card.hof.records || []).map((r) => r.key));
+    return HOF_LABELS.map(([key, label]) => ({ key, label, value: totals[key] ?? 0, crown: held.has(key) }));
+  },
+  // La firma, en oro, en el sitio del nombre.
+  signature: (card) => card?.hof?.signature || card?.hof?.signature_url || null,
+  subText: (card) => {
+    const records = card?.hof?.records?.length || 0;
+    const no = card?.hof?.no;
+    const signed = Boolean(card?.hof?.signature || card?.hof?.signature_url);
+    return [no ? `Nº ${no}` : null, records ? `${records} ${records === 1 ? 'RÉCORD' : 'RÉCORDS'}` : null, signed ? 'FIRMADA' : null].filter(Boolean).join(' · ');
+  },
+};
+
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, mundialFemenino, piscina, chiringuito, finDeAno, founders, hallOfFame };

@@ -220,7 +220,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
                 {specials.map((owned) => (
                   <Slot key={owned.key} slot={{ week: null, week_start: owned.week_start }} state="earned" owned={owned} theme={CARD_BY_KEY[owned.key]} width={tile} mine={mine}
                     equipped={owned.key === album.equipped_card_key} player={player} onOpen={setOpen}
-                    label={owned.card?.founder_no ? `${CARD_BY_KEY[owned.key].title} · Nº ${owned.card.founder_no}` : CARD_BY_KEY[owned.key].title} />
+                    label={owned.card?.founder_no ? `${CARD_BY_KEY[owned.key].title} · Nº ${owned.card.founder_no}` : owned.card?.hof?.no ? `${CARD_BY_KEY[owned.key].title} · Nº ${owned.card.hof.no}` : CARD_BY_KEY[owned.key].title} />
                 ))}
               </View>
             </View>
@@ -258,7 +258,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
               {openTheme.level === 'special' ? <Text style={styles.specialTag}>Edición especial</Text> : null}
               <WeeklyCard theme={openTheme} card={open.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} width={Math.min(screenWidth - 80, 300)} animated />
               <Text style={styles.modalTitle}>{openTheme.title}</Text>
-              <Text style={styles.modalSub}>{openTheme.week ? `Semana ${openTheme.week} · ${openTheme.dates}` : open.card?.founder_no ? `Founder Nº ${open.card.founder_no} · ${openTheme.dates}` : 'Carta especial · 2026'}</Text>
+              <Text style={styles.modalSub}>{openTheme.week ? `Semana ${openTheme.week} · ${openTheme.dates}` : open.card?.founder_no ? `Founder Nº ${open.card.founder_no} · ${openTheme.dates}` : open.card?.hof?.no ? `Hall of Fame Nº ${open.card.hof.no} · ${openTheme.dates}` : 'Carta especial · 2026'}</Text>
               <Text style={styles.modalSub}>{VIA_LABELS[open.via] || ''} · media de entonces</Text>
               {mine ? (
                 album.equipped_card_key === open.key ? (

@@ -22,6 +22,7 @@ export const VIA_LABELS = {
   two_matches: 'Jugando 2 partidos esa semana',
   challenge: 'Cumpliendo el reto de su posición',
   founders: 'Por jugar en abril de 2026 o en los primeros partidos de Asturias',
+  hall_of_fame: 'Por entrar en el Hall of Fame de EasyFutbol',
 };
 
 export const POSITION_NAMES = { goalkeeper: 'Portero', defender: 'Defensa', midfielder: 'Centrocampista', forward: 'Delantero' };

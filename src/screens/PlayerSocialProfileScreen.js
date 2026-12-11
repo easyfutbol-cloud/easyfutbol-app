@@ -306,7 +306,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.hero}>
         <View style={styles.heroBanner}>
-          <ProfileCover code={publicData.user?.cover_code} />
+          <ProfileCover code={publicData.user?.cover_code} extras={publicData.user?.cover_extras} />
           <LinearGradient colors={['rgba(23,23,25,0)', 'rgba(23,23,25,.65)', '#171719']} locations={[0, 0.6, 1]} style={StyleSheet.absoluteFill} />
         </View>
 

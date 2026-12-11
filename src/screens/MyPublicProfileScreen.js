@@ -42,6 +42,7 @@ export default function MyPublicProfileScreen({ navigation }) {
 
   const [coverCode, setCoverCode] = useState(null);
   const [covers, setCovers] = useState(null);
+  const [coverExtras, setCoverExtras] = useState(null);
   const [eventCovers, setEventCovers] = useState(null);
   const [allStats, setAllStats] = useState(null);
   const [visibleStats, setVisibleStats] = useState([]);
@@ -71,6 +72,7 @@ export default function MyPublicProfileScreen({ navigation }) {
       const res = await api.get(`/player-profile/${user.id}`);
       const d = res.data;
       setCoverCode(d.user?.cover_code || null);
+      setCoverExtras(d.user?.cover_extras || null);
       // Sin el catálogo (servidor antiguo) solo se ve la portada, sin selector.
       api.get('/player-profile/me/covers')
         .then((r) => {
@@ -317,7 +319,7 @@ export default function MyPublicProfileScreen({ navigation }) {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.sectionLabel}>Portada</Text>
         <View style={styles.bannerBox}>
-          <ProfileCover code={coverCode} />
+          <ProfileCover code={coverCode} extras={covers?.find((c) => c.code === coverCode)?.extras || coverExtras} />
         </View>
         {covers ? (
           <>

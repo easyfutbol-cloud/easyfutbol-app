@@ -5,10 +5,10 @@
 // theme: entrada del calendario (colores, decoración, emblema, nivel).
 // card: foto de la carta al ganarla ({ overall, tier, position, attributes, matches_played }).
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { SocialAvatar } from '../social/SocialComponents';
+import { SocialAvatar, resolveSocialAvatarUrl } from '../social/SocialComponents';
 import { CARD_TIERS, POSITION_SHORT } from '../../utils/profileTheme';
 import { CARD_RATIO, INNER, SHIELD } from './PlayerCard';
 import { Piece, WEEKLY_ART } from './weeklyCardArt';
@@ -195,17 +195,22 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
   const height = width * CARD_RATIO;
   const u = width / 200;
   const id = `wc-${theme.key}`;
-  const attributes = card.attributes || [];
+  const art = theme.art ? WEEKLY_ART[theme.art] : null;
+  // Algunas ediciones especiales (Hall of Fame) enseñan otros números en lugar de los atributos
+  const attributes = art?.attributes?.(card) || card.attributes || [];
   const half = Math.ceil(attributes.length / 2);
+  const signature = art?.signature ? art.signature(card) : null;
+  const signatureSource = typeof signature === 'number' ? signature : signature ? { uri: resolveSocialAvatarUrl(signature) } : null;
   const columns = [attributes.slice(0, half), attributes.slice(half)];
-  const displayName = (nickname || name || '').toUpperCase();
+  // Hall of Fame: el nombre va en letra manuscrita, como la firma
+  const scriptName = !!(theme.art && WEEKLY_ART[theme.art]?.scriptName);
+  const displayName = scriptName ? (nickname || name || '') : (nickname || name || '').toUpperCase();
   const avatarSize = 78 * u;
   const legendary = theme.level === 'legendary';
   // Edición especial: se mueve y brilla como una legendaria, con su propio diseño
   const special = theme.level === 'special';
   const premium = legendary || special;
   const glowStyle = { textShadowColor: theme.accent, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 };
-  const art = theme.art ? WEEKLY_ART[theme.art] : null;
   const footerTop = art?.footerTop ?? 232;
   // Pie: el tamaño se calcula para que el texto quepa entero también en la
   // vitrina (adjustsFontSizeToFit falla con letterSpacing y lo cortaba).
@@ -266,7 +271,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
           <Rect x="0" y="146" width="200" height="144" fill={`url(#${id}-shade)`} />
           <Path d="M-20 200 L120 -20 L132 -20 L-8 200 Z" fill={`url(#${id}-shine)`} />
           <Path d="M30 230 L190 -20 L198 -20 L38 230 Z" fill={`url(#${id}-shine)`} />
-          <Rect x="30" y="151" width="140" height="1.2" fill={`url(#${id}-line)`} />
+          {art?.hideDivider ? null : <Rect x="30" y="151" width="140" height="1.2" fill={`url(#${id}-line)`} />}
           {art?.over ? art.over(id, clock, card, live) : null}
         </G>
         <Path d={INNER} fill="none" stroke={theme.rim[1]} strokeOpacity="0.6" strokeWidth="0.6" />
@@ -325,14 +330,26 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
         <SocialAvatar uri={avatarUrl} name={name} size={avatarSize} />
       </View>
 
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.name, glowStyle, { top: 127 * u, left: 16 * u, right: 16 * u, fontSize: 19 * u }]}>{displayName}</Text>
+      {/* Hall of Fame: con firma, la firma va en el sitio del nombre; sin ella, el nombre en manuscrita */}
+      {signatureSource ? (
+        <Image source={signatureSource} resizeMode="contain" tintColor={theme.accent}
+          style={[styles.signature, { left: 8 * u, top: 120 * u, width: 184 * u, height: 37 * u }]} />
+      ) : (
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.name, glowStyle, scriptName
+          ? [styles.scriptName, { top: 119 * u, left: 10 * u, right: 10 * u, fontSize: 38 * u, lineHeight: 42 * u, color: theme.accent }]
+          : { top: 127 * u, left: 16 * u, right: 16 * u, fontSize: 19 * u }]}>{displayName}</Text>
+      )}
 
       <View style={[styles.attributes, { top: 158 * u, left: 26 * u, right: 26 * u }]}>
         {columns.map((column, index) => (
           <View key={index} style={[styles.column, index === 1 && { borderLeftWidth: 1, borderLeftColor: `${theme.accent}55` }]}>
             {column.map((attribute) => (
               <View key={attribute.key} style={[styles.attribute, { paddingVertical: 1.5 * u }]}>
-                <Text style={[styles.attributeValue, { fontSize: 16 * u, minWidth: 24 * u }]}>{attribute.value}</Text>
+                <View>
+                  <Text style={[styles.attributeValue, { fontSize: 16 * u, minWidth: 24 * u }, attribute.crown && { color: theme.accent }]}>{attribute.value}</Text>
+                  {/* Récord: corona pequeña sobre el número */}
+                  {attribute.crown ? <MaterialCommunityIcons name="crown" size={8 * u} color={theme.accent} style={[styles.crown, { left: -6 * u, top: -3 * u }]} /> : null}
+                </View>
                 <Text style={[styles.attributeLabel, { fontSize: 11 * u, color: theme.accent }]}>{attribute.label}</Text>
               </View>
             ))}
@@ -364,10 +381,14 @@ const styles = StyleSheet.create({
   avatar: { position: 'absolute' },
   name: { position: 'absolute', color: '#fff', fontWeight: '900', textAlign: 'center', letterSpacing: 1.2 },
   attributes: { position: 'absolute', flexDirection: 'row' },
+  // Savoye en iOS (la misma letra que la firma de ejemplo); en Android, la manuscrita del sistema
+  scriptName: { fontFamily: Platform.select({ ios: 'Savoye LET', default: 'cursive' }), fontWeight: '400', letterSpacing: 0 },
   column: { flex: 1, paddingHorizontal: 8 },
   attribute: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   attributeValue: { color: '#fff', fontWeight: '900' },
   attributeLabel: { fontWeight: '800' },
+  crown: { position: 'absolute', transform: [{ rotate: '-25deg' }] },
   footer: { position: 'absolute', textAlign: 'center', fontWeight: '900' },
+  signature: { position: 'absolute', transform: [{ rotate: '-3deg' }], shadowColor: '#000', shadowOpacity: 0.9, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
   sub: { position: 'absolute', left: 0, right: 0, textAlign: 'center', color: '#ffffff', opacity: 0.75, fontWeight: '800' },
 });

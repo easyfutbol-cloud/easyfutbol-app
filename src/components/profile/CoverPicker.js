@@ -35,7 +35,7 @@ function CoverPicker({ covers, eventCovers, equipped, onSelect, onOpenAlbum }) {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {available.map((cover) => (
           <Thumb key={cover.code} label={cover.name} selected={selected === cover.code} badge={cover.event ? 'star' : cover.free ? null : 'trophy'} onPress={() => onSelect(cover.code)}>
-            <CoverArt code={cover.code} />
+            <CoverArt code={cover.code} extras={cover.extras} />
           </Thumb>
         ))}
       </ScrollView>
