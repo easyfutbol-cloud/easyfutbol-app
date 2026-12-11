@@ -360,6 +360,34 @@ export async function grantHallOfFameTo(userId, { signatureUrl = null, db = pool
   return { ...result, status: 'granted' };
 }
 
+/**
+ * Quien tiene la carta Hall of Fame pero ya no tiene ningún récord (se lo han
+ * superado) la pierde: se borra de su álbum y, si la llevaba puesta como carta
+ * o como portada, vuelve a la de por defecto. Empatar no la quita. Sin aviso.
+ * memberIds: los que siguen con récord (de listHallOfFameMembers). Sin apply no
+ * borra nada: solo dice a quién se le quitaría.
+ */
+export async function revokeLapsedHallOfFameCards(memberIds, { db = pool, apply = false } = {}) {
+  const keep = new Set([...memberIds].map(Number));
+  const [rows] = await db.query(
+    `SELECT c.user_id, u.name, CAST(JSON_EXTRACT(c.card_json, '$.hof.no') AS UNSIGNED) AS no
+       FROM user_weekly_cards c JOIN users u ON u.id = c.user_id
+      WHERE c.week_start = ? AND c.card_key = ?`,
+    [HOF_SLOT, HOF_KEY]
+  );
+  const lapsed = rows.filter((row) => !keep.has(Number(row.user_id)))
+    .map((row) => ({ user_id: Number(row.user_id), name: row.name, no: row.no == null ? null : Number(row.no) }));
+  if (!apply) return lapsed.map((r) => ({ ...r, status: 'preview_revoke' }));
+  const out = [];
+  for (const r of lapsed) {
+    await db.query('DELETE FROM user_weekly_cards WHERE user_id = ? AND week_start = ? AND card_key = ?', [r.user_id, HOF_SLOT, HOF_KEY]);
+    await db.query('UPDATE users SET equipped_card_key = NULL WHERE id = ? AND equipped_card_key = ?', [r.user_id, HOF_KEY]);
+    await db.query('UPDATE users SET equipped_cover = NULL WHERE id = ? AND equipped_cover = ?', [r.user_id, `CARD:${HOF_KEY}`]);
+    out.push({ ...r, status: 'revoked' });
+  }
+  return out;
+}
+
 const CLUB_UNITS = { matches: 'partidos', goals: 'goles', mvps: 'MVP', saves: 'paradas' };
 const clubTitle = (c) => `Club ${c.tier} ${CLUB_UNITS[c.club]}`;
 

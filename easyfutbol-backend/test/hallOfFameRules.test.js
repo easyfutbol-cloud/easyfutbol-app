@@ -105,3 +105,16 @@ test('Hall of Fame: entran los que tienen récord en la general o en su sede, si
   // La carta también suma los de sede
   assert.ok(hallOfFameCardStats(halls[0].hall, 3, halls.slice(1)).records.some((r) => r.place === 'B'));
 });
+
+test('empate: en la pantalla sale solo el último en llegar (si no está bloqueado), aunque lo tengan todos', () => {
+  const rows = [row(1, '2026-04-10', 1, { goals: 6 }), row(2, '2026-05-10', 2, { goals: 6 }), row(3, '2026-06-10', 3, { goals: 6 })];
+  const hall = buildHallOfFame(rows);
+  assert.deepEqual(ids(record(hall, 'goals_match')), [1, 2, 3]);
+  const users = new Map([[1, { name: 'Ana' }], [2, { name: 'Bea' }], [3, { name: 'Cris' }]]);
+  const shown = (hiddenIds) => presentHallOfFame(hall, { users, viewerId: 9, hiddenIds }).records.find((r) => r.key === 'goals_match').holders;
+  assert.deepEqual(shown(new Set()).map((h) => h.name), ['Cris']);
+  assert.deepEqual(shown(new Set([3])).map((h) => h.name), ['Bea']);
+  // Los tres siguen en el Hall of Fame (carta) y con su placa.
+  assert.deepEqual(hallOfFameMembers([{ hall, place: null }]).map((m) => m.user_id).sort(), [1, 2, 3]);
+  for (const id of [1, 2, 3]) assert.ok(playerPlaques(hall, id).some((p) => p.key === 'goals_match'));
+});

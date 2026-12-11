@@ -113,8 +113,10 @@ export function presentHallOfFame(hall, { users, viewerId, hiddenIds = new Set()
   return {
     records: hall.records.map((record) => ({
       key: record.key, emoji: record.emoji, title: record.title, value: record.value, unit: unitFor(record),
-      // Un bloqueado no desaparece del récord (la marca es la que es): sale sin nombre.
-      holders: record.holders.map((h) => ({
+      // Empatado, todos lo tienen (placa y carta) pero aquí sale uno solo: el
+      // último en llegar que no esté bloqueado. Si lo están todos, sale sin nombre
+      // (la marca es la que es).
+      holders: [[...record.holders].reverse().find((h) => person(h.user_id)) || record.holders[record.holders.length - 1]].map((h) => ({
         ...(person(h.user_id) || { id: null, name: 'Jugador', nickname: null, avatar_url: null, is_plus: false, is_me: false }),
         since: h.since, match_title: record.match ? h.match_title : null,
       })),
