@@ -78,7 +78,8 @@ router.get('/:userId', async (req, res) => {
     const coverCardKey = eventCardKey(user.cover_code);
     user.cover_extras = coverCardKey ? await equippedEditionExtras(pool, targetId, coverCardKey).catch(() => ({})) : {};
     // Hasta que llegue su firma, la portada pone su nombre en letra manuscrita
-    if (user.cover_extras.hof) user.cover_extras.name = user.nickname || user.name;
+    // La firma provisional es el nombre de usuario, no el apodo
+    if (user.cover_extras.hof) user.cover_extras.name = user.name || user.nickname;
     user.banner_url = null;
     delete user.equipped_cover;
     const shareUrl = profileShareUrl(user.public_slug);
@@ -293,7 +294,7 @@ router.get('/me/covers', async (req, res) => {
     for (const cover of covers) {
       if (!cover.card_key) continue;
       const extras = await equippedEditionExtras(pool, req.user.id, cover.card_key).catch(() => ({}));
-      if (Object.keys(extras).length) cover.extras = extras.hof ? { ...extras, name: user?.nickname || user?.name || null } : extras;
+      if (Object.keys(extras).length) cover.extras = extras.hof ? { ...extras, name: user?.name || user?.nickname || null } : extras;
     }
     res.json({
       ok: true,
