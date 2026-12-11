@@ -378,6 +378,23 @@ async function usualSede(db, userId, now = new Date()) {
 }
 
 /** Mi álbum: cartas, diseño puesto y cómo voy esta semana. */
+/**
+ * Carta de bienvenida (Fin de año 2026) para el adelanto de la app: cuántos
+ * partidos cuentan ya para ella, con el mismo criterio que grantWeek. Solo
+ * hasta que acaba su semana; después null.
+ */
+async function welcomeStatus(db, userId, now) {
+  const [, to] = utcRange(WELCOME_WEEK);
+  if (toMysqlUtc(now) >= to) return null;
+  const [[row]] = await db.query(
+    `SELECT COUNT(DISTINCT mps.match_id) AS n FROM match_player_stats mps JOIN matches m ON m.id = mps.match_id
+     WHERE mps.user_id = ? AND m.starts_at >= ? AND m.starts_at < ? AND ${PLAYED}`,
+    [userId, WELCOME_PLAYED_FROM, to, toMysqlUtc(now)]
+  );
+  const played = Number(row?.n) || 0;
+  return { matches_played: played, eligible: played > 0, last_day: addDays(WELCOME_WEEK, 6) };
+}
+
 export async function getMyAlbum(userId, { db = pool, now = new Date() } = {}) {
   const weekStart = weekKey(now);
   const [[user]] = await db.query(
@@ -402,6 +419,7 @@ export async function getMyAlbum(userId, { db = pool, now = new Date() } = {}) {
     // Si cambió de posición esta semana, la nueva cuenta desde el lunes siguiente.
     position_counts_from: position !== (user.primary_position || null) ? shiftWeek(weekStart, 1) : null,
     challenges: Object.fromEntries(Object.entries(CHALLENGES).map(([pos, c]) => [pos, c.text])),
+    welcome: await welcomeStatus(db, userId, now),
     current: card ? {
       week_start: weekStart,
       ends_on: addDays(weekStart, 6),
