@@ -1498,6 +1498,14 @@ function hofcInscription(records) {
   if (i < words.length) lines[lines.length - 1] += ` y ${words.length - i} más`;
   return lines;
 }
+/**
+ * Encabezado de la placa: si todos sus récords son de una sede (Asturias o
+ * Valladolid, no de todo EasyFutbol), se dice de dónde son.
+ */
+function hofcPlateTitle(records) {
+  const places = [...new Set(records.map((r) => r.place || null))];
+  return places.length === 1 && places[0] ? `RÉCORD DE ${String(places[0]).toUpperCase()} EN` : 'RÉCORD DE EASYFUTBOL EN';
+}
 const hofcData = (extras) => {
   const hof = extras?.hof || null;
   return {
@@ -1606,7 +1614,7 @@ const hallOfFameCover = {
         ))}
         {inscription.length ? (
           <G>
-            <SvgText x={P.x + P.w / 2} y={P.y + 10} textAnchor="middle" fontSize={4.8} fontWeight="800" letterSpacing={1.4} fill="#f5d27a" opacity={0.8}>RÉCORD DE EASYFUTBOL EN</SvgText>
+            <SvgText x={P.x + P.w / 2} y={P.y + 10} textAnchor="middle" fontSize={4.8} fontWeight="800" letterSpacing={1.4} fill="#f5d27a" opacity={0.8}>{hofcPlateTitle(records)}</SvgText>
             {inscription.map((line, i) => (
               <SvgText key={line} x={P.x + P.w / 2} y={P.y + (inscription.length === 1 ? 23 : 19.5 + i * 8.5)} textAnchor="middle"
                 fontFamily={GALA_FONT} fontStyle="italic" fontWeight="700" fontSize={7} fill="#fff4bf">{line}</SvgText>
@@ -1654,9 +1662,11 @@ const hallOfFameCover = {
     const { signature, name } = hofcData(extras);
     const S = HOFC_SIGN;
     if (!signature && name) {
+      // Savoye es estrecha (unos 0,2 em por letra): los nombres largos bajan de tamaño para no salirse ni pisar la ✕
+      const size = Math.min(25, (S.w - 11) / (String(name).length * 0.21));
       return (
         <Text numberOfLines={1} adjustsFontSizeToFit
-          style={{ position: 'absolute', left: S.x * u, top: (S.y + 4) * u, width: S.w * u, height: (S.h - 2) * u, fontFamily: SCRIPT_FONT, fontSize: 25 * u, lineHeight: 30 * u, color: '#f5d27a', textAlign: 'center', transform: [{ rotate: '-4deg' }], textShadowColor: '#000', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}>
+          style={{ position: 'absolute', left: (S.x + 9) * u, top: (S.y + 4) * u, width: (S.w - 11) * u, height: (S.h - 2) * u, fontFamily: SCRIPT_FONT, fontSize: size * u, lineHeight: 30 * u, color: '#f5d27a', textAlign: 'center', transform: [{ rotate: '-4deg' }], textShadowColor: '#000', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}>
           {name}
         </Text>
       );
