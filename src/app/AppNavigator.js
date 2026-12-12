@@ -2,8 +2,7 @@
 import React from 'react';
 import { Platform, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { CommonActions } from '@react-navigation/native';
-import { PRIMARY_TABS } from '../navigation/appNavigation';
+import { StackActions } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppBottomNavigation from '../components/AppBottomNavigation';
 import LeagueBottomNavigation from '../components/LeagueBottomNavigation';
@@ -105,24 +104,19 @@ import VerifyEmailScreen from '../screens/VerifyEmailScreen';
 import LegalScreen from '../screens/LegalScreen';
 
 const Stack = createNativeStackNavigator();
+// Las pestañas aparecen sin deslizar, como en una barra de pestañas normal.
+const TAB_OPTIONS = { animation: 'none' };
 
-// Pestañas principales: una sola copia de cada una en la pila. Con getId,
-// navigate('Profile') sube la que ya existe en vez de montar otra encima, así
-// no se recarga entera ni se acumulan pantallas en memoria.
-const TAB_ID = () => 'tab';
-const TAB_ROUTES = new Set(PRIMARY_TABS.map((tab) => tab.route));
-
-/** Barra de abajo: deja solo las pestañas (sin pantallas de detalle) y sube la elegida. */
+/**
+ * Barra de abajo. Nunca reordena la pila: si la pestaña ya está abierta debajo,
+ * vuelve a ella cerrando lo de encima; si no, la abre encima. Reordenar pantallas
+ * nativas (como se hacía antes) dejaba el scroll bloqueado al cambiar de pestaña.
+ */
 function switchTab(routeName) {
   if (!navigationRef.isReady()) return;
   const state = navigationRef.getRootState();
-  if (!state?.routes) { navigationRef.navigate(routeName); return; }
-  const existing = state.routes.find((route) => route.name === routeName);
-  const routes = [
-    ...state.routes.filter((route) => TAB_ROUTES.has(route.name) && route.name !== routeName),
-    existing || { name: routeName },
-  ];
-  navigationRef.dispatch(CommonActions.reset({ ...state, routes, index: routes.length - 1 }));
+  const exists = state?.routes?.some((route) => route.name === routeName);
+  navigationRef.dispatch(exists ? StackActions.popTo(routeName) : StackActions.push(routeName));
 }
 
 export default function AppShell({ currentRouteName }) {
@@ -144,15 +138,15 @@ export default function AppShell({ currentRouteName }) {
           },
         }}
       >
-        <Stack.Screen name="Home" component={HomeScreen} getId={TAB_ID} />
+        <Stack.Screen name="Home" component={HomeScreen} options={TAB_OPTIONS} />
         <Stack.Screen name="Access" component={AccessScreen} />
         <Stack.Screen name="VerifyEmail" component={VerifyEmailScreen} />
         <Stack.Screen name="PrivacyPolicy" component={LegalScreen} />
         <Stack.Screen name="Faq" component={FaqScreen} />
         <Stack.Screen name="Match" component={MatchScreen} />
         <Stack.Screen name="ClaimTicket" component={ClaimTicketScreen} />
-        <Stack.Screen name="Matchs" component={MatchsScreen} getId={TAB_ID} />
-        <Stack.Screen name="MisPartidos" component={MisPartidosScreen} getId={TAB_ID} />
+        <Stack.Screen name="Matchs" component={MatchsScreen} options={TAB_OPTIONS} />
+        <Stack.Screen name="MisPartidos" component={MisPartidosScreen} options={TAB_OPTIONS} />
         <Stack.Screen name="PostMatchSummary" component={PostMatchSummaryScreen} />
         <Stack.Screen name="Challenges" component={ChallengesScreen} />
         <Stack.Screen name="EasyPointsShop" component={EasyPointsShopScreen} />
@@ -163,13 +157,13 @@ export default function AppShell({ currentRouteName }) {
         <Stack.Screen name="CardRatingInfo" component={CardRatingInfoScreen} />
         <Stack.Screen name="Wrapped" component={WrappedScreen} options={{ animation: 'fade', contentStyle: { backgroundColor: '#08090b', paddingTop: 0 } }} />
         <Stack.Screen name="CommunityWrapped" component={CommunityWrappedScreen} options={{ animation: 'fade', contentStyle: { backgroundColor: '#08090b', paddingTop: 0 } }} />
-        <Stack.Screen name="Profile" component={ProfileScreen} getId={TAB_ID} />
+        <Stack.Screen name="Profile" component={ProfileScreen} options={TAB_OPTIONS} />
         <Stack.Screen name="MyPublicProfile" component={MyPublicProfileScreen} />
         <Stack.Screen name="FriendQr" component={FriendQrScreen} />
         <Stack.Screen name="MatchPreferences" component={MatchPreferencesScreen} />
         <Stack.Screen name="Reputation" component={ReputationScreen} />
         <Stack.Screen name="SportProfile" component={SportProfileScreen} />
-        <Stack.Screen name="Social" component={SocialScreen} getId={TAB_ID} />
+        <Stack.Screen name="Social" component={SocialScreen} options={TAB_OPTIONS} />
         <Stack.Screen name="SocialPrivacy" component={SocialPrivacyScreen} />
         <Stack.Screen name="PlayerSocialProfile" component={PlayerSocialProfileScreen} />
         <Stack.Screen name="FriendGroupDetail" component={FriendGroupDetailScreen} />

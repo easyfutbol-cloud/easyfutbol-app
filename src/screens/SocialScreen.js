@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import CoverBackdrop from '../components/CoverBackdrop';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import useFocusLoad from '../utils/useFocusLoad';
 import { Ionicons } from '@expo/vector-icons';
@@ -295,6 +296,7 @@ export default function SocialScreen({ navigation, route }) {
 
   return (
     <View style={styles.page}>
+      <CoverBackdrop />
       <View style={styles.header}><ScreenHeader eyebrow="TU COMUNIDAD" title="Social" description="Tus amigos, quién juega pronto y los que más destacan." action={<TouchableOpacity accessibilityLabel="Privacidad social" style={styles.privacyButton} onPress={()=>navigation.navigate('SocialPrivacy')}><Ionicons name="shield-checkmark-outline" color="#fff" size={20}/></TouchableOpacity>} /></View>
       <View style={[styles.search,searching&&styles.searchActive]}><Ionicons name="search" color={searching?'#ff6a1a':'#777'} size={20}/><TextInput value={query} onChangeText={setQuery} placeholder="Buscar jugadores por nombre o correo" placeholderTextColor="#666" style={styles.input} autoCapitalize="none" returnKeyType="search" />{query?<TouchableOpacity onPress={()=>setQuery('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Borrar búsqueda"><Ionicons name="close-circle" color="#777" size={20}/></TouchableOpacity>:null}</View>
       {!searching?<ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs}>

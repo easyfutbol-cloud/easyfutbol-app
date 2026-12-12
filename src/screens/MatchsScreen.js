@@ -15,6 +15,7 @@ import {
 import api from '../api/client';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
+import CoverBackdrop from '../components/CoverBackdrop';
 import { Ionicons } from '@expo/vector-icons';
 import ScreenHeader from '../components/ScreenHeader';
 import { colors, layout, radii, spacing, typography } from '../theme';
@@ -26,7 +27,6 @@ import {
 } from '../utils/matchCityGroups';
 
 const STORAGE_CITY_KEY = 'ef_selected_city';
-const SCREEN_BACKGROUND = require('../../assets/matches/match-6.jpg');
 
 const MATCH_CARD_IMAGES = [
   require('../../assets/matches/match-2.jpg'),
@@ -93,17 +93,10 @@ function groupMatchesByDay(matches) {
 
 function ScreenBackdrop({ children }) {
   return (
-    <ImageBackground
-      source={SCREEN_BACKGROUND}
-      style={styles.container}
-      imageStyle={styles.screenBackgroundImage}
-    >
-      <LinearGradient
-        colors={['rgba(8,10,14,0.82)', 'rgba(8,10,14,0.98)']}
-        style={StyleSheet.absoluteFill}
-      />
+    <View style={styles.container}>
+      <CoverBackdrop />
       {children}
-    </ImageBackground>
+    </View>
   );
 }
 

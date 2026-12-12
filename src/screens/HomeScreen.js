@@ -16,6 +16,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
+import CoverBackdrop from '../components/CoverBackdrop';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -50,7 +51,6 @@ const WHATSAPP_PROMPT_DISMISSED_KEY = 'whatsapp_prompt_dismissed';
 const WHATSAPP_VALLADOLID_URL = 'https://chat.whatsapp.com/IdRGx2RDihu1ghbLWv44J5?s=cl&p=i&ilr=0&amv=2';
 const WHATSAPP_ASTURIAS_URL = 'https://chat.whatsapp.com/ElR7I1uBofT5jKUO4Jhbs6?s=cl&p=i&ilr=0&amv=2';
 
-const SCREEN_BACKGROUND = require('../../assets/matches/match-6.jpg');
 
 const CARD_IMAGES = {
   myMatches: require('../../assets/matches/match-8.jpg'),
@@ -270,9 +270,7 @@ export default function HomeScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
-      <ImageBackground source={SCREEN_BACKGROUND} style={StyleSheet.absoluteFill} imageStyle={styles.backgroundImage}>
-        <LinearGradient colors={gradients.screen} style={StyleSheet.absoluteFill} />
-      </ImageBackground>
+      <CoverBackdrop />
 
       <ScrollView
         contentContainerStyle={[

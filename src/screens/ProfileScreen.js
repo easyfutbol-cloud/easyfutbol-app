@@ -17,6 +17,8 @@ import { FramedAvatar, PlayerTitleBadge } from '../components/engagement/Cosmeti
 import FriendSearchCard from '../components/social/FriendSearchCard';
 import ProfileCover from '../components/profile/ProfileCover';
 import EquippedPlayerCard from '../components/profile/EquippedPlayerCard';
+import CoverBackdrop from '../components/CoverBackdrop';
+import { setCover } from '../utils/coverTheme';
 import { accentFor } from '../utils/profileTheme';
 import CoverPicker from '../components/profile/CoverPicker';
 import { Ionicons } from '@expo/vector-icons';
@@ -28,7 +30,6 @@ const ORANGE = '#ff5a00';
 const WHATSAPP_VALLADOLID_URL = 'https://chat.whatsapp.com/IdRGx2RDihu1ghbLWv44J5?s=cl&p=i&ilr=0&amv=2';
 const WHATSAPP_ASTURIAS_URL = 'https://chat.whatsapp.com/ElR7I1uBofT5jKUO4Jhbs6?s=cl&p=i&ilr=0&amv=2';
 const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@EasyFutbol_Es';
-const FIELD_BG = require('../../assets/matches/match-1.jpg');
 // Carta de la cabecera: tamaño y unidad del dibujo (la foto va arriba a la derecha).
 const HERO_CARD_WIDTH = 230;
 const HERO_CARD_U = HERO_CARD_WIDTH / 200;
@@ -278,6 +279,7 @@ export default function ProfileScreen({ navigation }) {
       if (!id) return;
       const response = await api.get(`/player-profile/${id}`);
       setPublicProfile(response.data || null);
+      if (response.data?.user) setCover(response.data.user.cover_code, response.data.user.cover_extras);
     } catch (error) { console.log('Error cargando perfil público:', error?.message || error); }
   };
 
@@ -305,6 +307,7 @@ export default function ProfileScreen({ navigation }) {
       Alert.alert('Portada', error?.response?.data?.msg || 'No se pudo cambiar la portada');
       return;
     }
+    setCover(code, publicProfile?.user?.cover_extras);
     setCoverPickerVisible(false);
     // Portada de una carta del álbum: ofrece ponerse también la carta, a juego.
     const cover = (covers || []).find((c) => c.code === code);
@@ -607,8 +610,8 @@ export default function ProfileScreen({ navigation }) {
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="light-content" />
-      <ImageBackground source={FIELD_BG} style={styles.bg} resizeMode="cover">
-        <LinearGradient colors={['rgba(8,10,14,0.78)','rgba(8,10,14,0.98)']} style={StyleSheet.absoluteFill} />
+      <View style={styles.bg}>
+        <CoverBackdrop />
 
         <ScrollView
           contentContainerStyle={styles.content}
@@ -1077,7 +1080,7 @@ export default function ProfileScreen({ navigation }) {
             <Text style={styles.deleteText}>Eliminar cuenta</Text>
           </TouchableOpacity>
         </ScrollView>
-      </ImageBackground>
+      </View>
     </View>
   );
 }

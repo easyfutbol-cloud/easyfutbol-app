@@ -1,6 +1,7 @@
 
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import CoverBackdrop from '../components/CoverBackdrop';
 import { useRefocusLoad } from '../utils/useFocusLoad';
 import {
   ActivityIndicator,
@@ -975,7 +976,9 @@ export default function MisPartidosScreen({ navigation }) {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <View style={styles.container}>
+    <CoverBackdrop />
+    <ScrollView style={styles.listScroll} contentContainerStyle={styles.content}>
       <ScreenHeader
         eyebrow="TU AGENDA"
         title="Mis partidos"
@@ -1105,6 +1108,7 @@ export default function MisPartidosScreen({ navigation }) {
         })
       )}
     </ScrollView>
+    </View>
   );
 }
 
@@ -1113,6 +1117,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: DARK,
   },
+  listScroll: { flex: 1 },
   content: {
     width: '100%',
     maxWidth: layout.maxContentWidth,
