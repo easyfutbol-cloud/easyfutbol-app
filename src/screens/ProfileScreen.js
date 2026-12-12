@@ -18,6 +18,7 @@ import FriendSearchCard from '../components/social/FriendSearchCard';
 import ProfileCover from '../components/profile/ProfileCover';
 import EquippedPlayerCard from '../components/profile/EquippedPlayerCard';
 import CoverBackdrop from '../components/CoverBackdrop';
+import { saveSplashCard } from '../utils/splashCard';
 import { setCover } from '../utils/coverTheme';
 import { accentFor } from '../utils/profileTheme';
 import CoverPicker from '../components/profile/CoverPicker';
@@ -279,6 +280,7 @@ export default function ProfileScreen({ navigation }) {
       if (!id) return;
       const response = await api.get(`/player-profile/${id}`);
       setPublicProfile(response.data || null);
+      saveSplashCard(id, response.data);
       if (response.data?.user) setCover(response.data.user.cover_code, response.data.user.cover_extras);
     } catch (error) { console.log('Error cargando perfil público:', error?.message || error); }
   };
