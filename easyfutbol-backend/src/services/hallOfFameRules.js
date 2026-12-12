@@ -113,13 +113,17 @@ export function presentHallOfFame(hall, { users, viewerId, hiddenIds = new Set()
   return {
     records: hall.records.map((record) => ({
       key: record.key, emoji: record.emoji, title: record.title, value: record.value, unit: unitFor(record),
-      // Empatado, todos lo tienen (placa y carta) pero aquí sale uno solo: el
-      // último en llegar que no esté bloqueado. Si lo están todos, sale sin nombre
-      // (la marca es la que es).
-      holders: [[...record.holders].reverse().find((h) => person(h.user_id)) || record.holders[record.holders.length - 1]].map((h) => ({
-        ...(person(h.user_id) || { id: null, name: 'Jugador', nickname: null, avatar_url: null, is_plus: false, is_me: false }),
-        since: h.since, match_title: record.match ? h.match_title : null,
-      })),
+      // Empatado, salen todos los que lo tienen, el último en llegar primero, con
+      // su partido y su fecha (se puede comprobar en los vídeos). Los bloqueados
+      // no salen; si lo están todos, sale uno sin nombre (la marca es la que es).
+      holders: (() => {
+        const visible = [...record.holders].reverse().filter((h) => person(h.user_id));
+        const list = visible.length ? visible : [record.holders[record.holders.length - 1]];
+        return list.map((h) => ({
+          ...(person(h.user_id) || { id: null, name: 'Jugador', nickname: null, avatar_url: null, is_plus: false, is_me: false }),
+          since: h.since, match_title: record.match ? h.match_title : null,
+        }));
+      })(),
     })),
     clubs: hall.clubs.map((club) => {
       const value = mine?.[club.key] || 0;
