@@ -5,6 +5,7 @@ import { api } from '../api/client';
 import PlayerStatsShareModal from './PlayerStatsShareCard';
 import RepeatMatchCard from './retention/RepeatMatchCard';
 import CardProgressReveal from './profile/CardProgressReveal';
+import MilestonesBanner, { MILESTONES_BANNER_HEIGHT } from './engagement/MilestonesBanner';
 import { MIN_MATCHES_FOR_REVIEW, maybeAskForReview } from '../utils/storeReview';
 
 // Solo saltan solas las tarjetas de partidos recientes: un acta publicada
@@ -61,7 +62,7 @@ export default function PostMatchCardHost({ enabled, onSettled, navigation }) {
       if (!data?.personal) return;
       await markPostMatchCardSeen(last.match_id);
       found = true;
-      setCard({ match: data.match, personal: data.personal, nextMatch: data.next_match || null, matchesPlayed: recent.length, cardProgress: data.card_progress || null });
+      setCard({ match: data.match, personal: data.personal, nextMatch: data.next_match || null, matchesPlayed: recent.length, cardProgress: data.card_progress || null, milestones: data.milestones || [] });
     } catch {
       // Sin red o sin acta: ya saldrá en la siguiente apertura.
     } finally {
@@ -110,7 +111,7 @@ export default function PostMatchCardHost({ enabled, onSettled, navigation }) {
   }, [dismiss, navigation]);
 
   if (!card) return null;
-  const { match, personal, nextMatch, cardProgress } = card;
+  const { match, personal, nextMatch, cardProgress, milestones } = card;
   return (
     <>
       <PlayerStatsShareModal
@@ -118,6 +119,8 @@ export default function PostMatchCardHost({ enabled, onSettled, navigation }) {
         onClose={close}
         title="¡Ya están tus estadísticas!"
         footer={nextMatch && navigation ? <RepeatMatchCard match={nextMatch} onPress={repeat} /> : null}
+        banner={milestones?.length ? <MilestonesBanner milestones={milestones} /> : null}
+        bannerHeight={MILESTONES_BANNER_HEIGHT}
         name={personal.name}
         avatarUrl={personal.avatar_url}
         goals={personal.goals}

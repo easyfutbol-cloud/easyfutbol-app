@@ -18,15 +18,16 @@ function ItemTile({ item, balance, me, busy, onPress }) {
   const missing = item.price - balance;
   const label = item.equipped ? 'Puesto' : item.owned ? 'Ponérmelo' : missing > 0 ? `Faltan ${missing}` : `Canjear · ${item.price}`;
   return (
-    <TouchableOpacity style={[styles.tile, item.equipped && styles.tileOn]} onPress={() => onPress(item)} disabled={busy} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel={`${item.name}. ${label}`}>
-      <View style={styles.tilePreview}>
+    <TouchableOpacity style={[styles.tile, item.type === 'title' && styles.tileWide, item.equipped && styles.tileOn]} onPress={() => onPress(item)} disabled={busy} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel={`${item.name}. ${label}`}>
+      <View style={[styles.tilePreview, item.type === 'title' && styles.tilePreviewTitle]}>
         {item.type === 'frame' ? (
           <FramedAvatar frame={item} size={52}><SocialAvatar uri={me.avatar_url} name={me.name} size={52} /></FramedAvatar>
         ) : (
           <PlayerTitleBadge title={{ label: item.name }} style={{ marginTop: 0 }} />
         )}
       </View>
-      <Text style={styles.tileName} numberOfLines={1}>{item.name}</Text>
+      {/* En los títulos la propia insignia ya dice el nombre. */}
+      {item.type === 'frame' ? <Text style={styles.tileName} numberOfLines={1}>{item.name}</Text> : null}
       <View style={[styles.tileAction, item.equipped && styles.tileActionOn, !item.owned && missing > 0 && styles.tileActionLocked]}>
         {busy ? <ActivityIndicator size="small" color="#fff" /> : (
           <>
@@ -142,8 +143,10 @@ const styles = StyleSheet.create({
   sectionHint: { color: '#7d8088', fontSize: 12, marginTop: 3, marginBottom: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: { width: '31%', flexGrow: 1, minWidth: 100, backgroundColor: '#15171c', borderRadius: 18, padding: 12, borderWidth: 1, borderColor: '#252830', alignItems: 'center' },
+  tileWide: { width: '47%', minWidth: 140 },
   tileOn: { borderColor: colors.orange },
   tilePreview: { height: 66, alignItems: 'center', justifyContent: 'center' },
+  tilePreviewTitle: { height: 52, alignSelf: 'stretch' },
   tileName: { color: '#fff', fontSize: 12, fontWeight: '800', marginTop: 6 },
   tileAction: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 6, backgroundColor: colors.orange, minHeight: 26 },
   tileActionOn: { backgroundColor: '#fff' },

@@ -22,13 +22,14 @@ try {
 // Ventana con la vista previa de una tarjeta 1080x1920 y los botones de
 // Instagram, descargar y compartir como imagen. `renderCard(cardRef, width)`
 // pinta la tarjeta; `fallbackMessage` se comparte como texto si el móvil no
-// puede compartir imágenes. `footer` va debajo de los botones (p. ej. "¿Repites?").
-export default function ShareCardModal({ visible, onClose, title, renderCard, fallbackMessage, dialogTitle = 'Compartir', footer = null }) {
+// puede compartir imágenes. `footer` va debajo de los botones (p. ej. "¿Repites?")
+// y `banner` encima de la tarjeta (p. ej. hitos), con `bannerHeight` reservado.
+export default function ShareCardModal({ visible, onClose, title, renderCard, fallbackMessage, dialogTitle = 'Compartir', footer = null, banner = null, bannerHeight = 0 }) {
   const cardRef = useRef(null);
   const [busy, setBusy] = useState(null);
   const { width: winWidth, height: winHeight } = useWindowDimensions();
   // Cabe en pantalla sin deformarse: limitado por el ancho o por el alto libre.
-  const cardWidth = Math.floor(Math.min(winWidth - 32, (winHeight - (title ? 300 : 270) - (footer ? 86 : 0)) * (CARD_WIDTH / CARD_HEIGHT)));
+  const cardWidth = Math.floor(Math.min(winWidth - 32, (winHeight - (title ? 300 : 270) - (footer ? 86 : 0) - (banner ? bannerHeight : 0)) * (CARD_WIDTH / CARD_HEIGHT)));
 
   const capture = () => captureRef(cardRef, {
     format: 'png',
@@ -107,6 +108,7 @@ export default function ShareCardModal({ visible, onClose, title, renderCard, fa
           </TouchableOpacity>
         </View>
 
+        {banner}
         <View style={styles.previewWrap}>
           {renderCard(cardRef, cardWidth)}
         </View>

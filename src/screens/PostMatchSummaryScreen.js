@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { api } from '../api/client';
 import ScreenHeader from '../components/ScreenHeader';
 import PlayerStatsShareModal from '../components/PlayerStatsShareCard';
+import MilestonesBanner, { MILESTONES_BANNER_HEIGHT } from '../components/engagement/MilestonesBanner';
 import { markPostMatchCardSeen, wasPostMatchCardSeen } from '../components/PostMatchCardHost';
 import { SocialAvatar } from '../components/social/SocialComponents';
 import RepeatMatchCard from '../components/retention/RepeatMatchCard';
@@ -72,7 +73,7 @@ export default function PostMatchSummaryScreen({ route, navigation }) {
     {data.next_match?<RepeatMatchCard match={data.next_match} onPress={repeat} style={styles.retentionCard}/>:null}
     {data.feedback_pending&&!feedbackDone?<MatchFeedbackCard match={match} onDone={()=>setFeedbackDone(true)} style={styles.retentionCard}/>:null}
     <TeammateSuggestions players={data.suggested_friends} onOpenPlayer={openPlayer} style={styles.retentionCard}/>
-    {personal?<PlayerStatsShareModal visible={cardVisible} onClose={closeStats} name={personal.name} avatarUrl={personal.avatar_url} goals={personal.goals} assists={personal.assists} isMvp={personal.is_mvp} date={match.starts_at} footer={data.next_match?<RepeatMatchCard match={data.next_match} onPress={repeat}/>:null}/>:null}
+    {personal?<PlayerStatsShareModal visible={cardVisible} onClose={closeStats} name={personal.name} avatarUrl={personal.avatar_url} goals={personal.goals} assists={personal.assists} isMvp={personal.is_mvp} date={match.starts_at} footer={data.next_match?<RepeatMatchCard match={data.next_match} onPress={repeat}/>:null} banner={data.milestones?.length?<MilestonesBanner milestones={data.milestones}/>:null} bannerHeight={MILESTONES_BANNER_HEIGHT}/>:null}
     {personal&&data.card_progress?<CardProgressReveal visible={revealVisible} progress={data.card_progress} name={personal.name} avatarUrl={personal.avatar_url} onClose={()=>setRevealVisible(false)}/>:null}
     <Text style={styles.sectionTitle}>Alineaciones y estadísticas</Text>
     <TeamCard type="white" players={teams.white} onOpen={openPlayer}/><TeamCard type="black" players={teams.black} onOpen={openPlayer}/>

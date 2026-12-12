@@ -114,13 +114,15 @@ export function PlayerStatsCard({ name, avatarUrl, goals, assists, isMvp, date, 
 
 // Ventana con la vista previa de la tarjeta y los botones de Instagram,
 // descargar y compartir como imagen.
-export default function PlayerStatsShareModal({ visible, onClose, name, avatarUrl, goals, assists, isMvp, date, title, footer }) {
+export default function PlayerStatsShareModal({ visible, onClose, name, avatarUrl, goals, assists, isMvp, date, title, footer, banner = null, bannerHeight = 0 }) {
   return (
     <ShareCardModal
       visible={visible}
       onClose={onClose}
       title={title}
       footer={footer}
+      banner={banner}
+      bannerHeight={bannerHeight}
       dialogTitle="Compartir mis estadísticas"
       fallbackMessage={`⚽ ${name}: ${goals} goles y ${assists} asistencias con EasyFutbol`}
       renderCard={(cardRef, cardWidth) => (

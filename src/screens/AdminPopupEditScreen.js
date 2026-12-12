@@ -28,7 +28,7 @@ const SCREEN_LABELS = {
   WeeklyLineupVote: 'Votar el 8 de la semana',
   WeeklyLineupResult: 'Resultado del 8',
   Stats: 'Estadísticas',
-  Achievements: 'Logros',
+  Challenges: 'Racha y retos e hitos',
   Faq: 'Preguntas frecuentes',
   MyPublicProfile: 'Mi perfil público',
   WeeklyCardsAlbum: 'Álbum de cartas',

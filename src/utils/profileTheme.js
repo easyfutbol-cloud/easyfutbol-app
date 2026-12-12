@@ -27,7 +27,7 @@ export const PROFILE_SECTIONS = {
   form: { label: 'Forma reciente', icon: 'pulse-outline', hint: 'Resultado de tus últimos 5 partidos' },
   stats: { label: 'Más estadísticas', icon: 'stats-chart-outline', hint: 'Las que enseñas y no caben en la cabecera' },
   photos: { label: 'Fotos', icon: 'images-outline', hint: 'Tu galería de partidos' },
-  showcase: { label: 'Vitrina', icon: 'trophy-outline', hint: 'Logros, El 8 de la semana y distintivos' },
+  showcase: { label: 'Vitrina', icon: 'trophy-outline', hint: 'Hitos, El 8 de la semana y distintivos' },
   reactions: { label: 'Reacciones', icon: 'happy-outline', hint: 'Los emojis que te dan otros jugadores' },
 };
 export const SECTION_ORDER = Object.keys(PROFILE_SECTIONS);

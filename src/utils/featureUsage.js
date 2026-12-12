@@ -19,7 +19,7 @@ const FEATURE_BY_ROUTE = {
   MySeason: 'my_season',
   PostMatchSummary: 'post_match',
   Stats: 'rankings',
-  Achievements: 'achievements',
+  Achievements: 'challenges',
   HomeTournament: 'tournaments',
   TournamentDetail: 'tournaments',
   TournamentRules: 'tournaments',

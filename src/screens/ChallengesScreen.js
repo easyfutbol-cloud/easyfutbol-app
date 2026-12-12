@@ -41,6 +41,36 @@ function ChallengeRow({ challenge }) {
   );
 }
 
+function MilestoneRow({ milestone }) {
+  const pct = Math.round((milestone.progress / milestone.target) * 100);
+  return (
+    <View style={styles.challenge}>
+      <View style={styles.challengeIcon}>
+        <Ionicons name={milestone.icon} size={20} color={colors.orange} />
+      </View>
+      <View style={styles.challengeCopy}>
+        <Text style={styles.challengeTitle}>{milestone.title}</Text>
+        <Text style={styles.challengeMeta}>{milestone.description}</Text>
+        <View style={styles.bar}><View style={[styles.barFill, { width: `${pct}%` }]} /></View>
+      </View>
+      <View style={styles.reward}>
+        <Text style={styles.rewardValue}>+{milestone.reward}</Text>
+        <Text style={styles.rewardLabel}>{milestone.progress}/{milestone.target}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** El siguiente hito de cada tipo (partidos, goles…): uno por fila, sin agobiar. */
+function nextMilestones(milestones) {
+  const seen = new Set();
+  return milestones.filter((milestone) => {
+    if (milestone.completed || seen.has(milestone.type)) return false;
+    seen.add(milestone.type);
+    return true;
+  });
+}
+
 export default function ChallengesScreen({ navigation }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -78,7 +108,9 @@ export default function ChallengesScreen({ navigation }) {
     );
   }
 
-  const { streak, balance, challenges, just_awarded: justAwarded = [], history = [] } = data;
+  const { streak, balance, challenges, milestones = [], just_awarded: justAwarded = [], history = [] } = data;
+  const doneMilestones = milestones.filter((milestone) => milestone.completed);
+  const upcomingMilestones = nextMilestones(milestones);
   const stepProgress = streak.current % STREAK_STEP;
   const status = streak.at_risk
     ? 'Juega antes del domingo para no perderla'
@@ -88,13 +120,13 @@ export default function ChallengesScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.orange} />}>
-      <ScreenHeader eyebrow="RETOS" title="Racha y retos" description="Juega, completa retos y gana EasyPoints para personalizar tu perfil." action={back} />
+      <ScreenHeader eyebrow="RETOS" title="Racha y retos" description="Juega, completa retos, cumple hitos y gana EasyPoints para personalizar tu perfil." action={back} />
 
       {justAwarded.length ? (
         <View style={styles.awarded}>
           <Ionicons name="sparkles" size={18} color="#050505" />
           <Text style={styles.awardedText}>
-            {justAwarded.length === 1 ? justAwarded[0].description.replace(/^Reto: /, '') : `${justAwarded.length} premios nuevos`} · +{justAwarded.reduce((s, a) => s + a.amount, 0)} EasyPoints
+            {justAwarded.length === 1 ? justAwarded[0].description.replace(/^(Reto|Hito): /, '') : `${justAwarded.length} premios nuevos`} · +{justAwarded.reduce((s, a) => s + a.amount, 0)} EasyPoints
           </Text>
         </View>
       ) : null}
@@ -135,6 +167,27 @@ export default function ChallengesScreen({ navigation }) {
       <Text style={styles.sectionTitle}>Retos</Text>
       {challenges.map((challenge) => <ChallengeRow key={challenge.code} challenge={challenge} />)}
       <Text style={styles.footnote}>Los retos son solo tuyos: no compites con nadie. Cuentan los partidos con el acta publicada.</Text>
+
+      {milestones.length ? (
+        <>
+          <View style={styles.sectionRow}>
+            <Text style={styles.sectionTitle}>Hitos</Text>
+            <Text style={styles.sectionCount}>{doneMilestones.length} de {milestones.length}</Text>
+          </View>
+          {upcomingMilestones.map((milestone) => <MilestoneRow key={milestone.code} milestone={milestone} />)}
+          {doneMilestones.length ? (
+            <View style={styles.doneWrap}>
+              {doneMilestones.map((milestone) => (
+                <View key={milestone.code} style={styles.doneChip}>
+                  <Ionicons name="checkmark-circle" size={13} color={colors.orange} />
+                  <Text style={styles.doneChipText}>{milestone.title}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          <Text style={styles.footnote}>Cada hito de la temporada da sus EasyPoints una sola vez, en cuanto lo cumples.</Text>
+        </>
+      ) : null}
 
       {history.length ? (
         <>
@@ -206,4 +259,9 @@ const styles = StyleSheet.create({
   historyDate: { color: '#6d7078', fontSize: 10 },
   historyAmount: { color: colors.orange, fontSize: 13, fontWeight: '900', minWidth: 44, textAlign: 'right' },
   historySpent: { color: '#8d9097' },
+  sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  sectionCount: { color: colors.textMuted, fontSize: 12, fontWeight: '800' },
+  doneWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2, marginBottom: 4 },
+  doneChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,90,0,.1)', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 5, borderWidth: 1, borderColor: 'rgba(255,90,0,.25)' },
+  doneChipText: { color: '#e6e7ea', fontSize: 11, fontWeight: '800' },
 });

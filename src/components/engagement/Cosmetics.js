@@ -25,12 +25,12 @@ export function PlayerTitleBadge({ title, style }) {
   if (!title?.label) return null;
   return (
     <View style={[styles.badge, style]}>
-      <Text style={styles.badgeText}>{title.label.toUpperCase()}</Text>
+      <Text style={styles.badgeText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{title.label.toUpperCase()}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  badge: { alignSelf: 'center', marginTop: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,90,0,.14)', borderWidth: 1, borderColor: 'rgba(255,90,0,.45)' },
+  badge: { alignSelf: 'center', maxWidth: '100%', marginTop: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,90,0,.14)', borderWidth: 1, borderColor: 'rgba(255,90,0,.45)' },
   badgeText: { color: '#ff7a32', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
 });

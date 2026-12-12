@@ -900,21 +900,6 @@ export default function ProfileScreen({ navigation }) {
             </TouchableOpacity>
           </View>
 
-          <View style={styles.achievementsCard}>
-            <Text style={styles.section}>🏅 Logros</Text>
-            <Text style={styles.communityText}>
-              Consulta tus logros desbloqueados, premios especiales y el progreso de tus puntos EasyFutbol.
-            </Text>
-            <TouchableOpacity
-              style={styles.achievementsBtn}
-              onPress={() => navigation.navigate('Achievements')}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-            >
-              <Text style={styles.achievementsBtnText}>Ver mis logros</Text>
-            </TouchableOpacity>
-          </View>
-
           {/* Stats */}
           <View style={styles.statsCard}>
             <Text style={styles.section}>📊 Estadísticas</Text>
@@ -1317,9 +1302,6 @@ const styles = StyleSheet.create({
   youtubeText:{ color:colors.textMuted, ...typography.body, marginTop:spacing(1.25) },
   youtubeBtn:{ minHeight:layout.minTouchTarget, backgroundColor:'#FF0000', borderRadius:radii.medium, alignItems:'center', justifyContent:'center', paddingHorizontal:spacing(1.5), marginTop:spacing(1.5) },
   youtubeBtnText:{ color:'#fff', ...typography.bodyStrong, fontWeight:'900' },
-  achievementsCard:{ backgroundColor:'rgba(17,21,27,0.94)', borderRadius:radii.large, padding:spacing(2), borderWidth:1, borderColor:colors.border, marginBottom:spacing(2) },
-  achievementsBtn:{ minHeight:layout.minTouchTarget, backgroundColor:ORANGE, paddingVertical:14, paddingHorizontal:16, borderRadius:radii.medium, justifyContent:'center' },
-  achievementsBtnText:{ color:'#000', fontWeight:'900', textAlign:'center' },
   grid:{ flexDirection:'row', flexWrap:'wrap', columnGap:10, rowGap:10, justifyContent:'space-between' },
   gridItem:{ width:'48%', minHeight:92, backgroundColor:colors.surfaceElevated, borderRadius:radii.medium, paddingVertical:14, paddingHorizontal:12, borderWidth:1, borderColor:colors.border, justifyContent:'center' },
   gridValue:{ color:colors.orange, fontSize:24, fontWeight:'900', marginBottom:4 },

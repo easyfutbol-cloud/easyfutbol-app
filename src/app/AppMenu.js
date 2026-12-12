@@ -72,7 +72,6 @@ export default function AppMenu({ currentRouteName }) {
     { label: 'Torneos', screen: 'HomeTournament' },
     ...(isLogged ? [{ label: 'Racha y retos', screen: 'Challenges' }] : []),
     { label: 'Estadísticas', screen: 'Stats' },
-    { label: 'Logros', screen: 'Achievements' },
     { label: 'Preguntas frecuentes', screen: 'Faq' },
   ];
 

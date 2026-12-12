@@ -70,7 +70,6 @@ import AdminUsersScreen from '../screens/AdminUsersScreen';
 import AdminReportsScreen from '../screens/AdminReportsScreen';
 import EasyPassScreen from '../screens/EasyPassScreen';
 import PlusScreen from '../screens/PlusScreen';
-import AchievementsScreen from '../screens/AchievementsScreen';
 import HomeTournamentScreen from '../screens/tournament/hometournamentscreen';
 import TournamentDetailScreen from '../screens/tournament/tournamentdetailscreen';
 import TournamentRulesScreen from '../screens/tournament/TournamentRulesScreen';
@@ -191,7 +190,8 @@ export default function AppShell({ currentRouteName }) {
         <Stack.Screen name="HomeTournament" component={HomeTournamentScreen} />
         <Stack.Screen name="TournamentDetail" component={TournamentDetailScreen} />
         <Stack.Screen name="TournamentRules" component={TournamentRulesScreen} />
-        <Stack.Screen name="Achievements" component={AchievementsScreen} />
+        {/* Los logros pasaron a ser hitos dentro de Racha y retos: avisos y popups viejos que abren "Achievements" llegan ahí. */}
+        <Stack.Screen name="Achievements" component={ChallengesScreen} />
         <Stack.Screen name="EasyPass" component={EasyPassScreen} />
         <Stack.Screen name="Plus" component={PlusScreen} />
         <Stack.Screen name="AdminPanel" component={AdminPanelScreen} />
