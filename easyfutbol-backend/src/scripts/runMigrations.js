@@ -68,6 +68,8 @@ const migrationOrder = [
   '20261210_weekly_cards.sql',
   '20261210_profile_covers.sql',
   '20261211_popup_card_audience.sql',
+  '20261211_card_equip_log.sql',
+  '20261212_milestones_easypoints.sql',
 ];
 
 const currentFile = fileURLToPath(import.meta.url);
