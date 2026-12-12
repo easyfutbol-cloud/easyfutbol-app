@@ -1,5 +1,6 @@
-// Catálogo de logros y su progreso, compartido por /achievements/me y por la
-// vitrina del perfil público.
+// Catálogo de hitos (antes "logros") y su progreso, compartido por los hitos
+// de Racha y retos (milestonesService), la vitrina del perfil público y el
+// antiguo /achievements/me que aún piden las versiones viejas de la app.
 export const SEASON_START = '2026-05-01 00:00:00';
 
 export const ACHIEVEMENT_CATALOG = [
@@ -28,8 +29,16 @@ export const ACHIEVEMENT_CATALOG = [
   { code: 'MVP_10', title: '10 MVPs', description: 'Consigue 10 MVPs.', points: 130, type: 'mvps', target: 10 },
 ];
 
-/** Progreso de la temporada por tipo de logro (partidos, goles, mejor partido…). */
-export async function getAchievementProgress(db, userId) {
+/**
+ * Progreso de la temporada por tipo de hito (partidos, goles, mejor partido…).
+ * Con `until` solo cuenta hasta un partido (por fecha y, si empatan, por id):
+ * inclusive = con ese partido, si no = justo antes de él.
+ */
+export async function getAchievementProgress(db, userId, { until = null } = {}) {
+  const cut = until
+    ? `AND (m.starts_at < ? OR (m.starts_at = ? AND m.id ${until.inclusive ? '<=' : '<'} ?))`
+    : '';
+  const cutParams = until ? [until.startsAt, until.startsAt, until.matchId] : [];
   const [[totalsRow]] = await db.query(
     `SELECT
        COUNT(DISTINCT mps.match_id) AS matchesCount,
@@ -42,8 +51,9 @@ export async function getAchievementProgress(db, userId) {
      FROM match_player_stats mps
      JOIN matches m ON m.id = mps.match_id
      WHERE mps.user_id = ?
-       AND m.starts_at >= ?`,
-    [userId, SEASON_START]
+       AND m.starts_at >= ?
+       ${cut}`,
+    [userId, SEASON_START, ...cutParams]
   );
   return {
     matches: Number(totalsRow.matchesCount || 0),

@@ -7,6 +7,7 @@ import { sendPushNotification } from '../services/pushService.js';
 import { processWaitlistForMatch } from '../services/waitlistService.js';
 import { findNextSimilarMatch } from '../services/retentionService.js';
 import { getTeammateSuggestions } from '../services/teammateService.js';
+import { milestonesReachedInMatch } from '../services/milestonesService.js';
 import { createSocialNotification } from '../services/socialService.js';
 import { addPlusFairPlayWarning, getPlusFairPlayStatus } from '../services/plusFairPlayService.js';
 import { activePlusSql } from '../services/subscriptionService.js';
@@ -262,6 +263,13 @@ router.get('/matches/:id/post-match', requireAuth, async (req, res) => {
         return null;
       })
       : null;
+    // Hitos cumplidos justo en este partido (se celebran en la carta).
+    const milestones = personal
+      ? await milestonesReachedInMatch(pool, { userId: req.user.id, matchId }).catch((error) => {
+        console.error('[POST MATCH MILESTONES]', error?.message || error);
+        return [];
+      })
+      : [];
     const [[feedbackRow]] = await pool.query(
       'SELECT 1 AS found FROM match_feedback WHERE match_id=? AND user_id=? LIMIT 1',
       [matchId, req.user.id]
@@ -275,6 +283,7 @@ router.get('/matches/:id/post-match', requireAuth, async (req, res) => {
         feedback_pending: !feedbackRow,
         suggested_friends: suggestedFriends,
         card_progress: cardProgress,
+        milestones,
       },
     });
   } catch (error) {

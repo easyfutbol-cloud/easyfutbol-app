@@ -17,11 +17,11 @@ async function getEquipped(db, userId) {
   return equippedCosmetics(row?.equipped_frame, row?.equipped_title);
 }
 
-/** GET /api/easypoints/me — racha, retos del periodo, saldo y últimos movimientos */
+/** GET /api/easypoints/me — racha, retos del periodo, hitos, saldo y últimos movimientos */
 router.get('/me', async (req, res) => {
   try {
     const userId = req.user.id;
-    const { streak, challenges, awarded } = await syncEngagement(userId);
+    const { streak, challenges, milestones, awarded } = await syncEngagement(userId);
     const [history] = await pool.query(
       `SELECT amount, source_type, description, created_at
        FROM easypoints_ledger WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 15`,
@@ -32,6 +32,7 @@ router.get('/me', async (req, res) => {
       balance: await getEasyPointsBalance(pool, userId),
       streak,
       challenges,
+      milestones,
       just_awarded: awarded.map(({ amount, description }) => ({ amount, description })),
       history,
       equipped: await getEquipped(pool, userId),

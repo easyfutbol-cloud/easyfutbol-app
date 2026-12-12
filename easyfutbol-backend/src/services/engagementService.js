@@ -4,7 +4,7 @@
 // no nulo): las estadísticas en directo pueden corregirse hasta entonces.
 import { pool } from '../config/db.js';
 import { createSocialNotification } from './socialService.js';
-import { syncUserAchievements } from './achievementsService.js';
+import { getMilestoneProgress, milestoneCandidates, milestoneList } from './milestonesService.js';
 import {
   CHALLENGES,
   computeStreak,
@@ -12,6 +12,7 @@ import {
   periodEndsOn,
   periodKey,
   reachedStreakMilestones,
+  rewardNotice,
   shiftPeriod,
   weekKey,
 } from './engagementRules.js';
@@ -33,7 +34,7 @@ export async function getEasyPointsBalance(db, userId) {
 }
 
 /**
- * Calcula racha y retos y apunta los premios que falten. Es idempotente
+ * Calcula racha, retos e hitos y apunta los premios que falten. Es idempotente
  * (source_key único por usuario), así que se puede llamar al abrir la
  * pantalla y al publicar cada acta. Además del periodo actual mira el
  * anterior: un acta del domingo publicada el lunes también cuenta.
@@ -67,6 +68,8 @@ export async function syncEngagement(userId, { db = pool, now = new Date() } = {
   for (const milestone of reachedStreakMilestones(streak)) {
     candidates.push({ amount: milestone.reward, type: 'streak', key: milestone.source_key, description: `Racha de ${milestone.weeks} semanas` });
   }
+  const milestoneProgress = await getMilestoneProgress(db, userId);
+  candidates.push(...milestoneCandidates(milestoneProgress));
 
   const awarded = [];
   for (const candidate of candidates) {
@@ -78,38 +81,30 @@ export async function syncEngagement(userId, { db = pool, now = new Date() } = {
     if (result.affectedRows) awarded.push(candidate);
   }
 
-  return { streak, challenges, awarded };
+  return { streak, challenges, milestones: milestoneList(milestoneProgress), awarded };
 }
 
 /**
  * Tras publicar un acta: evalúa a cada jugador y le avisa si ha completado
- * algún reto o hito de racha. Un fallo con un jugador no afecta al resto.
+ * algún reto, hito de racha o hito de temporada. Un fallo con un jugador no
+ * afecta al resto.
  */
 export async function syncEngagementAfterMatch(matchId) {
   const [players] = await pool.query('SELECT user_id FROM match_player_stats WHERE match_id = ? AND result IS NOT NULL', [matchId]);
   let rewarded = 0;
   for (const { user_id: userId } of players) {
-    // Logros: independiente de los retos, un fallo aquí no debe frenar los EasyPoints.
-    try {
-      await syncUserAchievements(userId);
-    } catch (error) {
-      console.error('[syncEngagementAfterMatch] logros', { userId, matchId, error: error?.message || error });
-    }
     try {
       const { awarded } = await syncEngagement(userId);
       if (!awarded.length) continue;
       rewarded += 1;
-      const total = awarded.reduce((sum, item) => sum + item.amount, 0);
-      const body = awarded.length === 1
-        ? `${awarded[0].description.replace(/^Reto: /, '')} · +${total} EasyPoints`
-        : `Has completado ${awarded.length} retos · +${total} EasyPoints`;
+      const { title, body } = rewardNotice(awarded);
       await createSocialNotification(pool, {
         userId,
         type: 'easypoints_reward',
         entityType: 'match',
         entityId: matchId,
-        title: '🎯 ¡Reto completado!',
-        body: body.slice(0, 255),
+        title,
+        body,
         data: { type: 'easypoints_reward', screen: 'Challenges' },
         dedupeKey: `easypoints-reward:${matchId}:${userId}`,
       });

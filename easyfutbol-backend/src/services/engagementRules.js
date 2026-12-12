@@ -174,3 +174,16 @@ export function equippedCosmetics(frameCode, titleCode) {
     title: title?.type === 'title' ? { code: title.code, label: title.name } : null,
   };
 }
+
+/** Título y texto del aviso por los premios recién apuntados. */
+export function rewardNotice(awarded) {
+  const total = awarded.reduce((sum, item) => sum + item.amount, 0);
+  const hasMilestone = awarded.some((item) => item.type === 'milestone');
+  const allChallenges = awarded.every((item) => item.type === 'challenge');
+  const title = hasMilestone ? '🏅 ¡Hito conseguido!' : '🎯 ¡Reto completado!';
+  let body;
+  if (awarded.length === 1) body = `${awarded[0].description.replace(/^(Reto|Hito): /, '')} · +${total} EasyPoints`;
+  else if (allChallenges) body = `Has completado ${awarded.length} retos · +${total} EasyPoints`;
+  else body = `${awarded.length} premios nuevos · +${total} EasyPoints`;
+  return { title, body: body.slice(0, 255) };
+}
