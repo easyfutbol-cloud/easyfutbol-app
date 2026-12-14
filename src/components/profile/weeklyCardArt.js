@@ -2853,6 +2853,8 @@ const plus = {
   ink: { number: '#8a5a0c', name: '#3d2606', value: '#c24400', sub: '#8a4a12', glow: 'rgba(255,255,255,0.95)' },
   // Sin la línea naranja bajo el nombre
   hideDivider: true,
+  // El bisel de reloj llega hasta y≈127: nombre y firma un poco más abajo
+  nameShift: 5,
   defs: (id) => [
     <LinearGradient key="pgold" id={`${id}-pgold`} x1="0" y1="0" x2="1" y2="1">
       <Stop offset="0" stopColor="#fff6d8" />

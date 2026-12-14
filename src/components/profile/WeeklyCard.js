@@ -202,6 +202,8 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
   const signature = art?.signature ? art.signature(card) : null;
   const signatureSource = typeof signature === 'number' ? signature : signature ? { uri: resolveSocialAvatarUrl(signature) } : null;
   const columns = [attributes.slice(0, half), attributes.slice(half)];
+  // Algunas cartas llevan un aro grande alrededor de la foto (Plus): el nombre o la firma bajan un poco para no pisarlo
+  const nameShift = art?.nameShift || 0;
   // Hall of Fame: el nombre va en letra manuscrita, como la firma, y es el nombre de usuario (nunca el apodo)
   const scriptName = !!(theme.art && WEEKLY_ART[theme.art]?.scriptName);
   const displayName = scriptName ? (name || nickname || '') : (nickname || name || '').toUpperCase();
@@ -324,11 +326,11 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
       {/* Hall of Fame: con firma, la firma va en el sitio del nombre; sin ella, el nombre en manuscrita */}
       {signatureSource ? (
         <Image source={signatureSource} resizeMode="contain" tintColor={art?.signatureColor || theme.accent}
-          style={[styles.signature, { left: 8 * u, top: 120 * u, width: 184 * u, height: 37 * u }]} />
+          style={[styles.signature, { left: 8 * u, top: (120 + nameShift) * u, width: 184 * u, height: (37 - nameShift) * u }]} />
       ) : (
         <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.name, glowStyle, scriptName
           ? [styles.scriptName, { top: 112 * u, left: 10 * u, right: 10 * u, fontSize: scriptSize * u, lineHeight: 54 * u, color: theme.accent }]
-          : [{ top: 127 * u, left: 16 * u, right: 16 * u, fontSize: 19 * u }, ink ? { color: ink.name } : null]]}>{displayName}</Text>
+          : [{ top: (127 + nameShift) * u, left: 16 * u, right: 16 * u, fontSize: 19 * u }, ink ? { color: ink.name } : null]]}>{displayName}</Text>
       )}
 
       <View style={[styles.attributes, { top: 158 * u, left: 26 * u, right: 26 * u }]}>
