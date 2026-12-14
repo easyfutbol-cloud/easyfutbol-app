@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
@@ -7,6 +7,7 @@ import { api } from '../../api/client';
 import { radii, spacing, typography } from '../../theme';
 import { CoverArt } from './ProfileCover';
 import WeeklyCard from './WeeklyCard';
+import PlusSignatureSheet, { PlusSignatureButton } from './PlusSignatureSheet';
 import { CARD_BY_KEY, PLUS_CARD_KEY } from '../../utils/weeklyCards';
 
 const COVER_CODE = `CARD:${PLUS_CARD_KEY}`;
@@ -34,6 +35,7 @@ export default function PlusShowcase({ isMember }) {
   const [owned, setOwned] = useState(null);
   const [equipped, setEquipped] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [signHelp, setSignHelp] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -105,6 +107,18 @@ export default function PlusShowcase({ isMember }) {
           <Text style={[styles.wearText, wearing && styles.wearTextDone]}>{wearing ? 'La llevas puesta' : saving ? 'Poniéndola…' : 'Ponerme carta y portada'}</Text>
         </TouchableOpacity>
       ) : null}
+      {owned ? <PlusSignatureButton card={owned.card} onPress={() => setSignHelp(true)} /> : null}
+      <Modal visible={signHelp} transparent animationType="fade" onRequestClose={() => setSignHelp(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setSignHelp(false)}>
+          <Pressable onPress={() => {}}>
+            <PlusSignatureSheet
+              card={owned?.card}
+              onBack={() => setSignHelp(false)}
+              onUpdated={(card) => { setOwned((o) => (o ? { ...o, card } : o)); setSignHelp(false); }}
+            />
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -120,4 +134,5 @@ const styles = StyleSheet.create({
   wearDone: { backgroundColor: 'transparent', borderWidth: 1, borderColor: 'rgba(244,201,93,0.45)' },
   wearText: { color: '#161109', ...typography.bodyStrong, fontWeight: '900' },
   wearTextDone: { color: '#F4C95D' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', justifyContent: 'center', padding: 20 },
 });

@@ -10,6 +10,7 @@ import { SHIELD } from '../components/profile/PlayerCard';
 import { hasCoverArt } from '../components/profile/ProfileCover';
 import { FinDeAnoAlbumSlot } from '../components/profile/FinDeAnoTeaser';
 import { HofSignatureButton, HofSignatureHelp, hofNeedsSignature } from '../components/profile/HofSignatureHelp';
+import PlusSignatureSheet, { PlusSignatureButton } from '../components/profile/PlusSignatureSheet';
 import { teaserPhase } from '../components/profile/finDeAnoTeaserDates';
 import {
   CARD_BY_KEY, MONTH_NAMES, PLUS_CARD_KEY, POSITION_NAMES, VIA_LABELS, albumMonths, currentWeekStart, isSpecialCard, keyFor, shortDate, slotState,
@@ -152,7 +153,14 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
   const [open, setOpen] = useState(null);
   // Hall of Fame sin firma: la ventana de la carta pasa a explicar cómo mandarla
   const [signHelp, setSignHelp] = useState(false);
-  const closeOpen = () => { setOpen(null); setSignHelp(false); };
+  // Carta Plus: el dueño sube su firma (la aprobamos desde el panel)
+  const [signPlus, setSignPlus] = useState(false);
+  const closeOpen = () => { setOpen(null); setSignHelp(false); setSignPlus(false); };
+  const plusUpdated = (card) => {
+    setAlbum((a) => (a ? { ...a, cards: (a.cards || []).map((c) => (c.key === PLUS_CARD_KEY ? { ...c, card } : c)) } : a));
+    setOpen((o) => (o ? { ...o, card } : o));
+    setSignPlus(false);
+  };
   const [saving, setSaving] = useState(false);
   const mine = !otherId;
 
@@ -280,7 +288,11 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
 
       <Modal visible={Boolean(open)} transparent animationType="fade" onRequestClose={closeOpen}>
         <Pressable style={styles.modalBackdrop} onPress={closeOpen}>
-          {open && signHelp ? (
+          {open && signPlus ? (
+            <Pressable style={styles.modalBody} onPress={() => {}}>
+              <PlusSignatureSheet card={open.card} onUpdated={plusUpdated} onBack={() => setSignPlus(false)} />
+            </Pressable>
+          ) : open && signHelp ? (
             <Pressable style={styles.modalBody} onPress={() => {}}>
               <HofSignatureHelp onBack={() => setSignHelp(false)} />
             </Pressable>
@@ -288,7 +300,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
             <Pressable style={styles.modalBody} onPress={() => {}}>
               {openTheme.level === 'legendary' ? <Text style={styles.legendTag}>Legendaria</Text> : null}
               {openTheme.level === 'special' ? <Text style={styles.specialTag}>Edición especial</Text> : null}
-              <WeeklyCard theme={openTheme} card={open.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} width={Math.min(screenWidth - 80, 300, (screenHeight - (mine && hofNeedsSignature(open.card) ? 470 : 400)) / 1.45)} animated />
+              <WeeklyCard theme={openTheme} card={open.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} width={Math.min(screenWidth - 80, 300, (screenHeight - (mine && (hofNeedsSignature(open.card) || open.key === PLUS_CARD_KEY) ? 470 : 400)) / 1.45)} animated />
               <Text style={styles.modalTitle}>{openTheme.title}</Text>
               <Text style={styles.modalSub}>{openTheme.week ? `Semana ${openTheme.week} · ${openTheme.dates}` : open.key === PLUS_CARD_KEY ? (monthYear(open.card?.plus?.since) ? `Plus desde ${monthYear(open.card.plus.since)} · ${openTheme.dates}` : openTheme.dates) : open.card?.founder_no ? `Founder Nº ${open.card.founder_no} · ${openTheme.dates}` : open.card?.hof?.no ? `Hall of Fame Nº ${open.card.hof.no} · ${openTheme.dates}` : open.card?.club ? openTheme.dates : 'Carta especial · 2026'}</Text>
               <Text style={styles.modalSub}>{VIA_LABELS[open.via] || ''} · media de entonces</Text>
@@ -308,6 +320,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
               ) : null}
               {mine ? <Text style={styles.modalHint}>En tu perfil se verá con este diseño y tu media de hoy.</Text> : null}
               {mine && hofNeedsSignature(open.card) ? <HofSignatureButton onPress={() => setSignHelp(true)} /> : null}
+              {mine && open.key === PLUS_CARD_KEY ? <PlusSignatureButton card={open.card} onPress={() => setSignPlus(true)} /> : null}
               <TouchableOpacity onPress={closeOpen} style={styles.close} accessibilityRole="button"><Text style={styles.secondaryText}>Cerrar</Text></TouchableOpacity>
             </Pressable>
           ) : null}

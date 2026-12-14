@@ -26,6 +26,7 @@ const SECTIONS = [
       { label: 'Gol y parada de la semana', description: 'Ganadores, EasyPass y aviso', icon: 'ribbon-outline', route: 'AdminWeeklyAwards' },
       { label: 'Cartas 2027', description: 'Diseños de las cartas semanales según se suben', icon: 'albums-outline', route: 'AdminWeeklyCards' },
       { label: 'Cartas puestas', description: 'Qué carta lleva cada jugador y quién se la cambia', icon: 'swap-horizontal-outline', route: 'AdminCardEquips' },
+      { label: 'Firmas Plus', description: 'Aprobar las firmas que suben los Plus para su carta', icon: 'create-outline', route: 'AdminPlusSignatures' },
     ],
   },
   {
