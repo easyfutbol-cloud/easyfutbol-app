@@ -136,9 +136,9 @@ export const SPECIAL_CARDS = [
   },
   {
     // Edición especial Plus: la tiene quien es Plus mientras lo sea (se da y se
-    // quita sola). Tarjeta negra de socio con oro; lleva desde cuándo es Plus.
+    // quita sola). Blanca perla con oro y naranja; lleva desde cuándo es Plus.
     key: '2026-plus', year: 2026, week: null, dates: 'Mientras seas Plus', sede: null,
-    ...t('Plus', 'EASYFUTBOL PLUS', 'special', ['#1d1a14', '#0b0a08', '#020202'], ['#fff2c6', '#c9992e', '#15110a', '#e8c25a', '#6b4e10'], '#f2cf75', 'none', [], 'plus-circle', { art: 'plus' }),
+    ...t('Plus', 'EASYFUTBOL PLUS', 'special', ['#ffffff', '#fbf6ea', '#ead9b4'], ['#fff6dc', '#d4a52c', '#ff9a3d', '#ffe08a', '#b8651a'], '#c24400', 'none', [], 'plus-circle', { art: 'plus' }),
   },
   {
     // Clubes del Hall of Fame: una carta por club al llegar a la cifra.

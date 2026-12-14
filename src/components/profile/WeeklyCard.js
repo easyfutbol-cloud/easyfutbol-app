@@ -212,7 +212,12 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
   // Edición especial: se mueve y brilla como una legendaria, con su propio diseño
   const special = theme.level === 'special';
   const premium = legendary || special;
-  const glowStyle = { textShadowColor: theme.accent, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 };
+  // Cartas claras (Plus): textos oscuros en lugar de blancos, sin la sombra
+  // oscura de abajo y con un brillo claro detrás de las letras.
+  const ink = art?.ink || null;
+  const glowStyle = ink
+    ? { textShadowColor: ink.glow, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 6 }
+    : { textShadowColor: theme.accent, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 };
   const footerTop = art?.footerTop ?? 232;
   // Pie: el tamaño se calcula para que el texto quepa entero también en la
   // vitrina (adjustsFontSizeToFit falla con letterSpacing y lo cortaba).
@@ -272,7 +277,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
         <G clipPath={`url(#${id}-clip)`}>
           {motif}
           {art?.back ? art.back(id, clock, card, live) : null}
-          <Rect x="0" y="146" width="200" height="144" fill={`url(#${id}-shade)`} />
+          {ink ? null : <Rect x="0" y="146" width="200" height="144" fill={`url(#${id}-shade)`} />}
           <Path d="M-20 200 L120 -20 L132 -20 L-8 200 Z" fill={`url(#${id}-shine)`} />
           <Path d="M30 230 L190 -20 L198 -20 L38 230 Z" fill={`url(#${id}-shine)`} />
           {art?.hideDivider ? null : <Rect x="30" y="151" width="140" height="1.2" fill={`url(#${id}-line)`} />}
@@ -307,7 +312,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
       </View>}
 
       <View style={[styles.rating, { left: 24 * u, top: 34 * u }]}>
-        <Text style={[styles.overall, glowStyle, { fontSize: 46 * u, lineHeight: 50 * u }]}>{card.overall}</Text>
+        <Text style={[styles.overall, glowStyle, { fontSize: 46 * u, lineHeight: 50 * u }, ink ? { color: ink.number } : null]}>{card.overall}</Text>
         <Text style={[styles.position, { fontSize: 16 * u, color: theme.accent }]}>{POSITION_SHORT[card.position] || 'JUG'}</Text>
         <View style={[styles.miniLine, { width: 28 * u, marginTop: 5 * u, backgroundColor: theme.accent }]} />
       </View>
@@ -323,7 +328,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
       ) : (
         <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.name, glowStyle, scriptName
           ? [styles.scriptName, { top: 112 * u, left: 10 * u, right: 10 * u, fontSize: scriptSize * u, lineHeight: 54 * u, color: theme.accent }]
-          : { top: 127 * u, left: 16 * u, right: 16 * u, fontSize: 19 * u }]}>{displayName}</Text>
+          : [{ top: 127 * u, left: 16 * u, right: 16 * u, fontSize: 19 * u }, ink ? { color: ink.name } : null]]}>{displayName}</Text>
       )}
 
       <View style={[styles.attributes, { top: 158 * u, left: 26 * u, right: 26 * u }]}>
@@ -332,7 +337,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
             {column.map((attribute) => (
               <View key={attribute.key} style={[styles.attribute, { paddingVertical: 1.5 * u }]}>
                 <View>
-                  <Text style={[styles.attributeValue, { fontSize: 16 * u, minWidth: 24 * u }, attribute.crown && { color: theme.accent }]}>{attribute.value}</Text>
+                  <Text style={[styles.attributeValue, { fontSize: 16 * u, minWidth: 24 * u }, ink && { color: ink.value }, attribute.crown && { color: theme.accent }]}>{attribute.value}</Text>
                   {/* Récord: corona pequeña sobre el número */}
                   {attribute.crown ? <MaterialCommunityIcons name="crown" size={8 * u} color={theme.accent} style={[styles.crown, { left: -6 * u, top: -3 * u }]} /> : null}
                 </View>
@@ -347,7 +352,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.footer, { top: (footerTop + (footerSize < 8.5 ? (8.5 - footerSize) * 0.6 : 0)) * u, left: footerSide * u, right: footerSide * u, fontSize: footerSize * u, letterSpacing: footerSpacing * u, color: theme.accent }]}>
         {footerText}
       </Text>
-      <Text style={[styles.sub, { top: (footerTop + (art?.footerRibbon ? 13.5 : 14)) * u, fontSize: 6.5 * u, letterSpacing: 1.6 * u }]}>
+      <Text style={[styles.sub, { top: (footerTop + (art?.footerRibbon ? 13.5 : 14)) * u, fontSize: 6.5 * u, letterSpacing: 1.6 * u }, ink && { color: ink.sub, opacity: 1 }]}>
         {art?.subText ? art.subText(card) : `${TIER_NAMES[card.tier] || ''} · ${card.matches_played} PJ${theme.week ? ` · SEM ${theme.week}` : ''}${(art?.footerRibbon || !theme.week) && !art?.yearInArt ? ` · ${theme.year}` : ''}`}
       </Text>
     </View>
