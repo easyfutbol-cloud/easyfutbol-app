@@ -329,7 +329,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
           style={[styles.signature, { left: 8 * u, top: (120 + nameShift) * u, width: 184 * u, height: (37 - nameShift) * u }]} />
       ) : (
         <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.name, glowStyle, scriptName
-          ? [styles.scriptName, { top: 112 * u, left: 10 * u, right: 10 * u, fontSize: scriptSize * u, lineHeight: 54 * u, color: theme.accent }]
+          ? [styles.scriptName, { top: (112 + nameShift) * u, left: 10 * u, right: 10 * u, fontSize: scriptSize * u, lineHeight: 54 * u, color: art?.signatureColor || theme.accent }]
           : [{ top: (127 + nameShift) * u, left: 16 * u, right: 16 * u, fontSize: 19 * u }, ink ? { color: ink.name } : null]]}>{displayName}</Text>
       )}
 

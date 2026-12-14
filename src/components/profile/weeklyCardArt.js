@@ -3024,12 +3024,14 @@ const plus = {
   subText: (card) => {
     const [y, m] = String(card?.plus?.since || '').split('-').map(Number);
     const since = y && m ? `DESDE ${MONTHS_SHORT[m - 1]} ${y}` : 'MIEMBRO PLUS';
-    return `${since} · ${card?.plus?.signature_url ? 'FIRMADA' : `${card.matches_played} PJ`}`;
+    return `${since} · FIRMADA`;
   },
   // Firma aprobada (la suben desde la app y la aprobamos en Panel → Firmas Plus): en el sitio del nombre, como en el Hall of Fame.
   signature: (card) => card?.plus?.signature_url || null,
   // Bronce oscuro: sobre el champán se lee mejor que el naranja de acento.
   signatureColor: '#4a2a06',
+  // Siempre firmada: hasta que suban la suya (y la aprobemos), su nombre en manuscrita, como en el Hall of Fame
+  scriptName: true,
 };
 
 // --- Hall of Fame (edición especial, firmada) ---

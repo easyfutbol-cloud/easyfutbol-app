@@ -27,7 +27,7 @@ export function PlusSignatureButton({ card, onPress }) {
   const label = state === 'pending' ? 'Tu firma está en revisión'
     : state === 'signed' ? 'Cambiar mi firma'
     : state === 'rejected' ? 'Vuelve a subir tu firma'
-    : '¿Quieres que aparezca tu firma?';
+    : 'Pon tu firma real en la carta';
   return (
     <TouchableOpacity onPress={onPress} style={styles.button} accessibilityRole="button" activeOpacity={0.85}>
       <Ionicons name={state === 'pending' ? 'time-outline' : 'create-outline'} size={17} color={GOLD} />
@@ -91,7 +91,7 @@ export default function PlusSignatureSheet({ card, onUpdated, onBack }) {
       <Text style={styles.lead}>
         {state === 'pending' ? 'Ya tenemos tu firma. La estamos revisando y te avisamos cuando aparezca en tu carta.'
           : state === 'signed' ? 'Tu carta ya lleva tu firma. Si quieres cambiarla, sube otra y la revisamos.'
-          : 'Tu carta Plus puede llevar tu firma de verdad, en dorado, como las del Hall of Fame.'}
+          : 'Tu carta Plus ya va firmada con tu nombre. Si quieres, sube una foto de tu firma real: la revisamos y la ponemos en su lugar.'}
       </Text>
       {state === 'rejected' ? (
         <View style={styles.rejected}>
