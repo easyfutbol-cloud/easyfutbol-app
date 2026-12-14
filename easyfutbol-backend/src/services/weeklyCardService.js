@@ -494,7 +494,7 @@ export async function syncPlusCards({ db = pool, apply = false, notify = true, u
         entityType: 'user',
         entityId: id,
         title: '➕ Tu carta Plus',
-        body: 'Por ser Plus tienes una carta de edición especial, negra y oro, con su portada. Ya está en tu álbum: póntela en el perfil.',
+        body: 'Por ser Plus tienes una carta de edición especial en champán dorado, con su portada. Ya está en tu álbum: póntela en el perfil.',
         data: { screen: 'WeeklyCardsAlbum', card_key: PLUS_KEY },
         // Una al mes como mucho, aunque entre y salga del Plus varias veces
         dedupeKey: `plus-card:${id}:${month}`,
@@ -584,7 +584,7 @@ export async function equippedEditionExtras(db, userId, cardKey) {
   if (!fields) return {};
   const [[row]] = await db.query('SELECT card_json FROM user_weekly_cards WHERE user_id = ? AND card_key = ? LIMIT 1', [userId, cardKey]);
   if (!row) return {};
-  const card = typeof row.card_json === 'string' ? JSON.parse(row.card_json) : row.card_json;
+  const card = stripPlusPrivate(typeof row.card_json === 'string' ? JSON.parse(row.card_json) : row.card_json);
   return Object.fromEntries(fields.filter((f) => card?.[f] != null).map((f) => [f, card[f]]));
 }
 
@@ -680,13 +680,14 @@ function presentCard(row) {
   };
 }
 
-async function listCards(db, userId) {
+async function listCards(db, userId, { own = false } = {}) {
   const [rows] = await db.query(
     `SELECT card_key, DATE_FORMAT(week_start, '%Y-%m-%d') AS week_start, sede, via, card_json, earned_at
      FROM user_weekly_cards WHERE user_id = ? ORDER BY week_start`,
     [userId]
   );
-  return rows.map(presentCard);
+  const cards = rows.map(presentCard);
+  return own ? cards : cards.map((c) => (c.key === PLUS_KEY ? { ...c, card: stripPlusPrivate(c.card) } : c));
 }
 
 /** Sede habitual del jugador (la de su último partido), para pintar huecos por sede. */
@@ -736,7 +737,7 @@ export async function getMyAlbum(userId, { db = pool, now = new Date() } = {}) {
   }
   const isPlus = await db.query(`SELECT ${activePlusSql('?')} AS on_plus`, [userId, userId])
     .then(([[row]]) => Boolean(Number(row?.on_plus))).catch(() => null);
-  const cards = await listCards(db, userId);
+  const cards = await listCards(db, userId, { own: true });
   const sede = await usualSede(db, userId, now);
   const matches = (await loadWeekMatches(db, weekStart, [userId], now)).get(Number(userId)) || [];
   const weekSede = matches.length ? sedeForWeek(matches) : sede;
@@ -785,6 +786,96 @@ export async function getPlayerAlbum(viewerId, userId, { db = pool } = {}) {
   const [[user]] = await db.query('SELECT id, equipped_card_key FROM users WHERE id = ?', [userId]);
   if (!user) return null;
   return { sede: await usualSede(db, userId), equipped_card_key: user.equipped_card_key || null, cards: await listCards(db, userId) };
+}
+
+/**
+ * Firma de la carta Plus. El jugador sube la foto desde la app (queda en
+ * plus.signature_pending) y un admin la aprueba (pasa a plus.signature_url y
+ * se ve en la carta) o la rechaza (plus.signature_rejected, con el motivo).
+ * Lo pendiente y lo rechazado solo lo ve el dueño (stripPlusPrivate).
+ */
+export function stripPlusPrivate(card) {
+  if (!card?.plus || (!card.plus.signature_pending && !card.plus.signature_rejected)) return card;
+  const { signature_pending: _pending, signature_rejected: _rejected, ...plus } = card.plus;
+  return { ...card, plus };
+}
+
+async function loadPlusCard(db, userId) {
+  const [[row]] = await db.query(
+    'SELECT card_json FROM user_weekly_cards WHERE user_id = ? AND week_start = ? AND card_key = ?',
+    [userId, PLUS_SLOT, PLUS_KEY]
+  );
+  if (!row) return null;
+  return typeof row.card_json === 'string' ? JSON.parse(row.card_json) : row.card_json;
+}
+
+async function savePlus(db, userId, plus) {
+  await db.query(
+    `UPDATE user_weekly_cards SET card_json = JSON_SET(card_json, '$.plus', CAST(? AS JSON))
+     WHERE user_id = ? AND week_start = ? AND card_key = ?`,
+    [JSON.stringify(plus), userId, PLUS_SLOT, PLUS_KEY]
+  );
+}
+
+/** El jugador manda su firma (url del PNG ya limpio). Sustituye a la que tuviera pendiente. */
+export async function submitPlusSignature(userId, url, { db = pool, now = new Date() } = {}) {
+  const card = await loadPlusCard(db, userId);
+  if (!card) throw new WeeklyCardError(404, 'Solo puedes firmar tu carta Plus cuando la tengas en tu álbum.');
+  const { signature_rejected: _rejected, ...plus } = card.plus || {};
+  const replaced = plus.signature_pending?.url || null;
+  await savePlus(db, userId, { ...plus, signature_pending: { url, at: now.toISOString() } });
+  return { pending: { url, at: now.toISOString() }, replaced };
+}
+
+/** Panel: firmas pendientes de revisar, las más antiguas primero. */
+export async function listPendingPlusSignatures({ db = pool } = {}) {
+  const [rows] = await db.query(
+    `SELECT u.id AS user_id, u.name, u.nickname, u.avatar_url, c.card_json
+     FROM user_weekly_cards c JOIN users u ON u.id = c.user_id
+     WHERE c.week_start = ? AND c.card_key = ? AND JSON_EXTRACT(c.card_json, '$.plus.signature_pending') IS NOT NULL`,
+    [PLUS_SLOT, PLUS_KEY]
+  );
+  return rows.map((row) => {
+    const card = typeof row.card_json === 'string' ? JSON.parse(row.card_json) : row.card_json;
+    return {
+      user_id: Number(row.user_id),
+      name: row.name,
+      nickname: row.nickname || null,
+      avatar_url: row.avatar_url || null,
+      pending: card.plus.signature_pending,
+      current_url: card.plus.signature_url || null,
+      card,
+    };
+  }).sort((x, y) => String(x.pending.at).localeCompare(String(y.pending.at)));
+}
+
+/** Panel: aprobar (la firma pasa a la carta) o rechazar (con motivo). Avisa al jugador. */
+export async function reviewPlusSignature(userId, { approve, reason = null, db = pool, notify = true, now = new Date() } = {}) {
+  const card = await loadPlusCard(db, userId);
+  const pending = card?.plus?.signature_pending;
+  if (!pending) throw new WeeklyCardError(404, 'Esta firma ya no está pendiente.');
+  const { signature_pending: _pending, ...plus } = card.plus;
+  const cleanReason = reason ? String(reason).trim().slice(0, 200) || null : null;
+  const next = approve
+    ? { ...plus, signature_url: pending.url }
+    : { ...plus, signature_rejected: { at: now.toISOString(), reason: cleanReason } };
+  await savePlus(db, userId, next);
+  if (notify) {
+    await createSocialNotification(db, {
+      userId,
+      type: 'weekly_card',
+      entityType: 'user',
+      entityId: userId,
+      title: approve ? '✍️ Tu carta Plus ya está firmada' : '✍️ Tu firma no se ha podido poner',
+      body: approve
+        ? 'Hemos puesto tu firma en tu carta Plus. Así la verán todos en tu perfil.'
+        : `${cleanReason ? `${cleanReason}. ` : ''}Puedes subir otra foto de tu firma desde tu carta Plus.`,
+      data: { screen: 'WeeklyCardsAlbum', card_key: PLUS_KEY },
+      dedupeKey: `plus-signature:${userId}:${pending.at}`,
+    }).catch((error) => console.error('[plus signature notify]', error?.message || error));
+  }
+  // discard: el archivo que ya no usa nadie (la firma anterior, o la rechazada)
+  return { status: approve ? 'approved' : 'rejected', user_id: Number(userId), signature_url: approve ? pending.url : plus.signature_url || null, discard: approve ? plus.signature_url || null : pending.url };
 }
 
 export class WeeklyCardError extends Error {
