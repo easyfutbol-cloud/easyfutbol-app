@@ -8,6 +8,7 @@ import { getSeasonStats } from './profileShareService.js';
 import { madridWallTimeToUtc, toMysqlUtc } from '../utils/madridDateTime.js';
 import { activePlusSql } from './subscriptionService.js';
 import { createSocialNotification } from './socialService.js';
+import { equippedEditionExtras } from './weeklyCardService.js';
 
 export const POSITIONS = ['portero', 'defensa', 'centrocampista', 'delantero'];
 // Cuántos gana cada posición (y, a la vez, cuántos tiene que elegir cada
@@ -202,7 +203,7 @@ export async function notifyNominees(pollId, { db = pool, notify = createSocialN
 /** Si el usuario es candidato en esa votación: su posición y su carta para pedir el voto. */
 export async function getMyNomination(pollId, userId, { db = pool } = {}) {
   const [[row]] = await db.query(
-    `SELECT c.id, c.position, u.name, u.nickname, u.avatar_url, u.primary_position
+    `SELECT c.id, c.position, u.name, u.nickname, u.avatar_url, u.primary_position, u.equipped_card_key
        FROM weekly_lineup_candidates c JOIN users u ON u.id = c.user_id
       WHERE c.poll_id=? AND c.user_id=? ORDER BY c.id LIMIT 1`,
     [pollId, userId]
@@ -211,6 +212,8 @@ export async function getMyNomination(pollId, userId, { db = pool } = {}) {
   let card = null;
   try {
     card = computeLineupCard(await getSeasonStats(db, userId), row.primary_position, row.position);
+    // La carta especial que lleva puesta (firma, número de fundador, club…), como en su perfil.
+    if (row.equipped_card_key) Object.assign(card, await equippedEditionExtras(db, userId, row.equipped_card_key).catch(() => ({})));
   } catch {
     card = null;
   }
@@ -221,6 +224,7 @@ export async function getMyNomination(pollId, userId, { db = pool } = {}) {
     name: row.name,
     nickname: row.nickname || null,
     avatar_url: row.avatar_url,
+    equipped_card_key: row.equipped_card_key || null,
     card,
   };
 }
