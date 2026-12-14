@@ -1633,5 +1633,5 @@ attendeesSectionTitle: {
     textAlign: 'center',
     maxWidth: 86,
   },
-  attendeeNamePlus: { color: '#F4C95D' },
+  attendeeNamePlus: { color: '#D9DFE8' },
 });

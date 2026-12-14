@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   doubleBody: { color: '#85878d', fontSize: 12, marginTop: 3, lineHeight: 16 },
   friend: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 },
   friendName: { flex: 1, color: '#fff', fontSize: 14, fontWeight: '800' },
-  plusName: { color: '#F4C95D' },
+  plusName: { color: '#D9DFE8' },
   save: { marginTop: 6, height: 54, borderRadius: 16, backgroundColor: '#ff5a00', alignItems: 'center', justifyContent: 'center' },
   saveBusy: { opacity: 0.6 },
   saveText: { color: '#fff', fontSize: 15, fontWeight: '900' },

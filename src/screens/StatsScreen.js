@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   name: { color: colors.white, fontSize: 16, fontWeight: '700' },
-  plusName: { color: '#F4C95D' },
+  plusName: { color: '#D9DFE8' },
   meta: { color: '#b3b3b3', fontSize: 12, marginTop: 2 },
   locationMeta: { color: ORANGE, fontSize: 11, marginTop: 3, fontWeight: '800' },
   totalWrap: { alignItems: 'flex-end', minWidth: 60 },

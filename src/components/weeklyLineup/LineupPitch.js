@@ -63,7 +63,7 @@ function PlayerPin({ player, spot, containerWidth, onOpen }) {
             nickname={player.nickname}
             avatarUrl={player.avatar_url}
             subtitle={player.location}
-            nameColor={player.is_plus ? '#F4C95D' : undefined}
+            nameColor={player.is_plus ? '#D9DFE8' : undefined}
             width={cardWidth}
           />
         )}
@@ -128,6 +128,6 @@ const styles = StyleSheet.create({
   avatarInitial: { color: '#fff', fontWeight: '900' },
   pinLabel: { marginTop: 4, backgroundColor: 'rgba(0,0,0,0.72)', borderRadius: 7, paddingHorizontal: 6, paddingVertical: 3, maxWidth: '100%' },
   pinName: { color: '#fff', fontWeight: '800', textAlign: 'center' },
-  plusName: { color: '#F4C95D' },
+  plusName: { color: '#D9DFE8' },
   pinLocation: { color: 'rgba(255,255,255,0.7)', fontWeight: '700', textAlign: 'center' },
 });

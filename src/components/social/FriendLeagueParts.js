@@ -114,7 +114,7 @@ export function LeaguePodium({ standings, myUserId, onOpenPlayer }) {
       return <View key={solo.user_id} style={[styles.podiumColumn, { width: cardWidth }]}>
         {entry.players.length === 1
           ? <TouchableOpacity activeOpacity={0.85} disabled={!onOpenPlayer} onPress={() => onOpenPlayer?.(solo.user_id)} accessibilityRole="button" accessibilityLabel={`Ver perfil de ${solo.name}`}>
-            <PlayerCard compact card={solo.card} name={solo.name} nickname={solo.nickname} avatarUrl={solo.avatar_url} nameColor={solo.is_plus ? '#F4C95D' : undefined} width={cardWidth}/>
+            <PlayerCard compact card={solo.card} name={solo.name} nickname={solo.nickname} avatarUrl={solo.avatar_url} nameColor={solo.is_plus ? '#D9DFE8' : undefined} width={cardWidth}/>
           </TouchableOpacity>
           : <View style={styles.podiumTeam}>
             <View style={styles.teamAvatars}>{entry.players.map((item, index) => <View key={item.user_id} style={[styles.teamAvatar, { borderColor: medal.color }, index > 0 && styles.teamAvatarOverlap]}><SocialAvatar uri={item.avatar_url} name={item.name} size={isFirst ? 46 : 38}/></View>)}</View>
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
   rowCopy: { flex: 1, marginLeft: 3 },
   rowTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rowName: { flexShrink: 1, color: '#fff', fontSize: 14, fontWeight: '900' },
-  plusName: { color: '#F4C95D' },
+  plusName: { color: '#D9DFE8' },
   flash: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 7, backgroundColor: 'rgba(255,176,32,.14)' },
   flashText: { color: '#ffb020', fontSize: 10, fontWeight: '900' },
   rowProgress: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 7 },

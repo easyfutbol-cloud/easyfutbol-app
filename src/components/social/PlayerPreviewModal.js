@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   shirt: { position: 'absolute', right: -4, bottom: 0, minWidth: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, borderWidth: 2, borderColor: '#11151b' },
   shirtText: { color: '#fff', fontSize: 12, fontWeight: '900' },
   name: { color: '#fff', fontSize: 20, fontWeight: '900', marginTop: spacing(1), paddingHorizontal: spacing(2) },
-  plusName: { color: '#F4C95D' },
+  plusName: { color: '#D9DFE8' },
   nickname: { fontSize: 14, fontWeight: '800', marginTop: 2 },
   title: { marginTop: 6 },
   subtitle: { color: '#aaa', fontSize: 13, marginTop: 6 },

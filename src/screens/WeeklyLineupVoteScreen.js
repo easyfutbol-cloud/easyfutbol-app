@@ -64,7 +64,7 @@ function CandidateCard({ candidate, index, width, selected, dimmed, busy, onPres
             nickname={candidate.nickname}
             avatarUrl={candidate.avatar_url}
             subtitle={candidate.location}
-            nameColor={candidate.is_plus ? '#F4C95D' : undefined}
+            nameColor={candidate.is_plus ? '#D9DFE8' : undefined}
             width={width}
           />
         ) : (
@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
   fallbackCard: { borderRadius: 18, backgroundColor: '#161616', borderWidth: 1, borderColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center', padding: 12 },
   fallbackName: { color: '#fff', fontSize: 15, fontWeight: '800', marginTop: 12, textAlign: 'center' },
   fallbackLocation: { color: '#888', fontSize: 11, fontWeight: '700', marginTop: 3 },
-  plusName: { color: '#F4C95D' },
+  plusName: { color: '#D9DFE8' },
   checkBadge: { position: 'absolute', top: 6, right: 6, width: 32, height: 32, borderRadius: 16, backgroundColor: '#ff5a00', borderWidth: 2, borderColor: '#000', alignItems: 'center', justifyContent: 'center' },
   votePill: { alignSelf: 'center', marginTop: 10, minWidth: 108, height: 34, borderRadius: 17, borderWidth: 1.5, borderColor: '#ff5a00', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   votePillOn: { backgroundColor: '#ff5a00' },

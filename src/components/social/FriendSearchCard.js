@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   results: { marginTop: 8 },
   result: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, minHeight: 48 },
   resultName: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  plusName: { color: '#F4C95D' },
+  plusName: { color: '#D9DFE8' },
   resultMeta: { color: '#888', fontSize: 12, marginTop: 1 },
   more: { color: '#888', fontSize: 12, paddingTop: 4, paddingHorizontal: 4 },
 });

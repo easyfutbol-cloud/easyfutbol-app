@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
   podiumValue: { color: '#ff8a3d', fontSize: 20, fontWeight: '900', marginTop: 1, marginBottom: 6 },
   podiumBase: { alignSelf: 'stretch', borderTopLeftRadius: 14, borderTopRightRadius: 14, alignItems: 'center', paddingTop: 8 },
   podiumRank: { color: '#141417', fontSize: 22, fontWeight: '900' },
-  plusName: { color: '#F4C95D' },
+  plusName: { color: '#D9DFE8' },
   meName: { color: '#ff8a3d' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#141417', borderRadius: 16, borderWidth: 1, borderColor: '#232327', paddingHorizontal: 13, paddingVertical: 10, marginBottom: 8 },
   rowMine: { borderColor: 'rgba(255,90,0,.55)', backgroundColor: 'rgba(255,90,0,.08)' },

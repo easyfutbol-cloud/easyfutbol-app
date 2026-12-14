@@ -174,7 +174,7 @@ export default function FriendLeagueDetailScreen({ navigation, route }) {
 
         {teamSize > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards}>
           {standings.flatMap((entry) => entry.players).map((player) => <TouchableOpacity key={player.user_id} activeOpacity={0.85} onPress={() => openPlayer?.(player.user_id)} accessibilityRole="button" accessibilityLabel={`Ver perfil de ${player.name}`}>
-            <PlayerCard compact card={player.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatar_url} subtitle={`${player.points} pts`} nameColor={player.is_plus ? '#F4C95D' : undefined} width={TEAM_CARD_WIDTH}/>
+            <PlayerCard compact card={player.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatar_url} subtitle={`${player.points} pts`} nameColor={player.is_plus ? '#D9DFE8' : undefined} width={TEAM_CARD_WIDTH}/>
           </TouchableOpacity>)}
         </ScrollView> : null}
 
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
   divider: { borderTopWidth: 1, borderTopColor: '#26262b' },
   rowCopy: { flex: 1 },
   rowName: { color: '#fff', fontSize: 14, fontWeight: '800' },
-  plusName: { color: '#F4C95D' },
+  plusName: { color: '#D9DFE8' },
   rowMeta: { color: '#85878d', fontSize: 11, fontWeight: '600' },
   hint: { color: '#7c7e85', fontSize: 12, lineHeight: 17, marginTop: 9 },
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 12, paddingVertical: 11 },

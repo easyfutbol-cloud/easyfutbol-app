@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   shirt: { position: 'absolute', right: -4, bottom: -2, minWidth: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 2, borderColor: '#141417' },
   shirtText: { color: '#fff', fontSize: 11, fontWeight: '900' },
   name: { color: '#fff', fontSize: 14, fontWeight: '900', marginTop: 9, paddingHorizontal: 10, maxWidth: '100%' },
-  plusName: { color: '#F4C95D' },
+  plusName: { color: '#D9DFE8' },
   nickname: { fontSize: 11, fontWeight: '800', marginTop: 1, paddingHorizontal: 10 },
   nicknameSpacer: { height: 14 },
   chips: { flexDirection: 'row', gap: 6, marginTop: 8, minHeight: 22, alignItems: 'center' },
