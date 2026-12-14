@@ -156,6 +156,24 @@ export default function AdminWeeklyLineupScreen() {
     }
   };
 
+  // Aviso a todos de que ya se puede votar (va en segundo plano; nadie lo recibe dos veces).
+  const notifyOpen = () => {
+    Alert.alert('Avisar a todos', 'Se manda una notificación a todos los jugadores de que ya pueden votar El 8. Quien ya la recibió no la vuelve a recibir.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Avisar',
+        onPress: async () => {
+          try {
+            const res = await api.post(`/admin/weekly-lineup/polls/${selectedPollId}/notify-open`);
+            Alert.alert('Listo', res.data?.msg || 'Avisando a todos');
+          } catch (e) {
+            Alert.alert('Error', e?.response?.data?.msg || e.message || 'No se pudo avisar');
+          }
+        },
+      },
+    ]);
+  };
+
   const closeNow = () => {
     Alert.alert(
       'Cerrar ahora (modo prueba)',
@@ -259,6 +277,13 @@ export default function AdminWeeklyLineupScreen() {
               <TouchableOpacity style={styles.closeNowButton} onPress={notifyNominees}>
                 <Ionicons name="notifications-outline" size={14} color="#ff8c4d" />
                 <Text style={styles.closeNowButtonText}>Avisar a los nominados</Text>
+              </TouchableOpacity>
+            ) : null}
+
+            {pollDetail.poll.status === 'open' ? (
+              <TouchableOpacity style={styles.closeNowButton} onPress={notifyOpen}>
+                <Ionicons name="megaphone-outline" size={14} color="#ff8c4d" />
+                <Text style={styles.closeNowButtonText}>Avisar a todos: votación abierta</Text>
               </TouchableOpacity>
             ) : null}
 

@@ -32,3 +32,15 @@ test('a failed or duplicate notice does not stop the rest', async () => {
   assert.equal(calls, 3);
   assert.equal(total, 1);
 });
+
+test('notifyVotingOpen avisa una vez a cada usuario con notificaciones y abre la votación', async () => {
+  const { notifyVotingOpen } = await import('../src/services/weeklyLineupService.js');
+  const db = { query: async () => [[{ user_id: 5 }, { user_id: 9 }, { user_id: null }]] };
+  const calls = [];
+  const sent = await notifyVotingOpen(42, { db, notify: async (_db, payload) => { calls.push(payload); return payload.userId !== 9; } });
+  assert.equal(sent, 1);
+  assert.deepEqual(calls.map((c) => c.userId).sort(), [5, 9]);
+  assert.equal(calls[0].type, 'weekly_lineup_open');
+  assert.equal(calls[0].data.screen, 'WeeklyLineupVote');
+  assert.equal(calls[0].dedupeKey, `weekly-lineup-open:42:${calls[0].userId}`);
+});

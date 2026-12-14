@@ -166,7 +166,50 @@ export async function openPoll(pollId) {
     console.error('[weekly lineup nominees]', error?.message || error);
     return 0;
   });
-  return { ok: true, notified };
+  // Aviso a toda la comunidad, en segundo plano (son muchos y no debe frenar al admin).
+  notifyVotingOpen(pollId)
+    .then((sent) => console.log(`[weekly lineup open] poll ${pollId}: ${sent} avisos`))
+    .catch((error) => console.error('[weekly lineup open]', error?.message || error));
+  return { ok: true, notified, community: true };
+}
+
+/**
+ * Avisa a todos los que tienen las notificaciones activadas de que ya se puede
+ * votar El 8; al pulsar el aviso se abre la votación. Uno por jugador y
+ * votación (dedupe), así que repetirlo solo llega a quien no lo tenía.
+ */
+export async function notifyVotingOpen(pollId, { db = pool, notify = createSocialNotification, concurrency = 8 } = {}) {
+  const [rows] = await db.query(
+    `SELECT DISTINCT user_id FROM (
+       SELECT user_id FROM push_tokens WHERE is_active=1
+       UNION SELECT id AS user_id FROM users WHERE push_token IS NOT NULL
+     ) t WHERE user_id IS NOT NULL`
+  );
+  const userIds = rows.map((row) => Number(row.user_id)).filter(Boolean);
+  let sent = 0;
+  let next = 0;
+  const worker = async () => {
+    while (next < userIds.length) {
+      const userId = userIds[next++];
+      try {
+        const ok = await notify(db, {
+          userId,
+          type: 'weekly_lineup_open',
+          entityType: 'weekly_lineup_poll',
+          entityId: pollId,
+          title: '🗳️ ¡Ya puedes votar El 8 de la semana!',
+          body: 'Elige a tu portero, defensas, medios y delanteros. La votación cierra el miércoles a las 19:00.',
+          data: { screen: 'WeeklyLineupVote' },
+          dedupeKey: `weekly-lineup-open:${pollId}:${userId}`,
+        });
+        if (ok) sent += 1;
+      } catch (error) {
+        console.error('[weekly lineup open user]', userId, error?.message || error);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, userIds.length) }, worker));
+  return sent;
 }
 
 /**

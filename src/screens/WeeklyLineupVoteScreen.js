@@ -103,7 +103,7 @@ export default function WeeklyLineupVoteScreen({ navigation }) {
   const [sharing, setSharing] = useState(false);
   const transition = useRef(new Animated.Value(1)).current;
   const direction = useRef(1);
-  const advanceTimer = useRef(null);
+  const moving = useRef(false);
   const scrollRef = useRef(null);
   const pitchRef = useRef(null);
   const firstLoad = useRef(true);
@@ -135,17 +135,17 @@ export default function WeeklyLineupVoteScreen({ navigation }) {
   }, []);
 
   useFocusEffect(useCallback(() => { fetchCurrent(); }, [fetchCurrent]));
-  useEffect(() => () => clearTimeout(advanceTimer.current), []);
 
   const goTo = useCallback((next) => {
-    clearTimeout(advanceTimer.current);
-    if (next === step) return;
+    // Mientras dura una transición se ignoran más toques (un doble toque no salta dos pasos).
+    if (next === step || moving.current) return;
     direction.current = next > step ? 1 : -1;
     scrollRef.current?.scrollTo?.({ y: 0, animated: false });
     if (reduceMotion) { setStep(next); return; }
+    moving.current = true;
     Animated.timing(transition, { toValue: 0, duration: 170, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
       setStep(next);
-      Animated.timing(transition, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+      Animated.timing(transition, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => { moving.current = false; });
     });
   }, [step, reduceMotion, transition]);
 
@@ -166,8 +166,6 @@ export default function WeeklyLineupVoteScreen({ navigation }) {
         setVotingKey(key);
         await api.post('/weekly-lineup/vote/toggle', { position, candidate_id: current[0] });
         await api.post('/weekly-lineup/vote/toggle', { position, candidate_id: candidate.id });
-        clearTimeout(advanceTimer.current);
-        advanceTimer.current = setTimeout(() => goTo(POSITIONS.indexOf(position) + 1), 650);
       } catch (e) {
         fetchCurrent();
         Alert.alert('Error', e?.response?.data?.msg || e.message || 'No se pudo cambiar el voto');
@@ -182,12 +180,8 @@ export default function WeeklyLineupVoteScreen({ navigation }) {
     setMyVotes((prev) => ({ ...prev, [position]: next }));
     try {
       setVotingKey(key);
+      // No pasa sola a la siguiente posición: solo con "Siguiente".
       await api.post('/weekly-lineup/vote/toggle', { position, candidate_id: candidate.id });
-      // Completa la posición → pasa sola a la siguiente.
-      if (!alreadySelected && next.length === limit) {
-        clearTimeout(advanceTimer.current);
-        advanceTimer.current = setTimeout(() => goTo(POSITIONS.indexOf(position) + 1), 650);
-      }
     } catch (e) {
       setMyVotes((prev) => ({ ...prev, [position]: current }));
       Alert.alert('Error', e?.response?.data?.msg || e.message || 'No se pudo registrar el voto');

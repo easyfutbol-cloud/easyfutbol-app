@@ -60,6 +60,8 @@ export default function App() {
   const hideSplash = useRef(() => setShowSplash(false)).current;
   const [updating, setUpdating] = useState(false);
   const otaUpdater = useRef(null);
+  const handledNotification = useRef(null);
+  const pendingNotificationRoute = useRef(null);
   if (!otaUpdater.current) {
     otaUpdater.current = createOtaUpdater({
       getRouteName: () => (navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : null),
@@ -112,17 +114,38 @@ export default function App() {
     const refreshUnread=()=>api.get('/social/notifications').then(({data})=>{const count=Number(data.unread_count)||0;publishUnreadNotifications(count);syncNotificationBadge(count);}).catch(()=>{});
     refreshUnread();
     const subReceived = Notifications.addNotificationReceivedListener(refreshUnread);
-    const subResponse = Notifications.addNotificationResponseReceivedListener(async(response) => {
+    const handleResponse = async(response) => {
+      // El mismo toque puede llegar por el listener y por la respuesta de arranque.
+      const id = response?.notification?.request?.identifier;
+      if (id && handledNotification.current === id) return;
+      handledNotification.current = id;
       const data = response?.notification?.request?.content?.data || {};
-      if(data.notificationId){await api.patch(`/social/notifications/${Number(data.notificationId)}/read`).catch(()=>{});refreshUnread();}
-      if (data.screen && navigationRef.isReady()) {
+      if (data.screen) {
         const { screen, ...rawParams } = data;
         const params = { ...rawParams };
         if (params.matchId) params.matchId = Number(params.matchId);
         if (params.userId) params.userId = Number(params.userId);
-        navigationRef.navigate(screen, params);
+        // Con la app cerrada la navegación aún no está lista: se abre en cuanto lo esté.
+        if (navigationRef.isReady()) navigationRef.navigate(screen, params);
+        else pendingNotificationRoute.current = { screen, params };
       }
-    });
+      if(data.notificationId){await api.patch(`/social/notifications/${Number(data.notificationId)}/read`).catch(()=>{});refreshUnread();}
+    };
+    const subResponse = Notifications.addNotificationResponseReceivedListener(handleResponse);
+    // Abrir la app tocando un aviso (estaba cerrada) también lleva a su pantalla.
+    // Nunca debe romper el arranque: cualquier fallo aquí se ignora.
+    (async () => {
+      try {
+        const response = Notifications.getLastNotificationResponse
+          ? Notifications.getLastNotificationResponse()
+          : await Notifications.getLastNotificationResponseAsync?.();
+        if (!response?.notification?.request) return;
+        try { Notifications.clearLastNotificationResponse ? Notifications.clearLastNotificationResponse() : await Notifications.clearLastNotificationResponseAsync?.(); } catch {}
+        await handleResponse(response);
+      } catch {
+        // sin respuesta de arranque
+      }
+    })();
     return () => {
       subReceived?.remove?.();
       subResponse?.remove?.();
@@ -160,6 +183,11 @@ export default function App() {
             linking={linking}
             ref={navigationRef}
             onReady={() => {
+              const pending = pendingNotificationRoute.current;
+              if (pending) {
+                pendingNotificationRoute.current = null;
+                navigationRef.navigate(pending.screen, pending.params);
+              }
               const route = navigationRef.getCurrentRoute();
               setCurrentRouteName(route?.name ?? null);
               trackRoute(route?.name);

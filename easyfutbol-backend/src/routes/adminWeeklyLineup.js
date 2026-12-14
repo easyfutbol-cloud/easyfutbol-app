@@ -11,7 +11,7 @@ import {
   resolveLocationLabel,
   INFERRED_LOCATION_JOIN_SQL,
   openPoll,
-  notifyNominees,
+  notifyNominees, notifyVotingOpen,
 } from '../services/weeklyLineupService.js';
 
 const router = express.Router();
@@ -138,7 +138,7 @@ router.post('/polls/:id/open', requireAuth, requireAdmin, async (req, res) => {
 
     const [rows] = await pool.query('SELECT * FROM weekly_lineup_polls ORDER BY week_start DESC LIMIT 12');
     const avisos = result.notified ? ` · ${result.notified} nominados avisados` : '';
-    res.json({ ok: true, msg: `Votación abierta${avisos}`, data: rows, notified: result.notified || 0 });
+    res.json({ ok: true, msg: `Votación abierta${avisos} · avisando a todos`, data: rows, notified: result.notified || 0 });
   } catch (e) {
     console.error('[POST /admin/weekly-lineup/polls/:id/open]', e);
     res.status(500).json({ ok: false, msg: 'No se pudo abrir la votación' });
@@ -161,6 +161,27 @@ router.post('/polls/:id/notify-nominees', requireAuth, requireAdmin, async (req,
   } catch (e) {
     console.error('[POST /admin/weekly-lineup/polls/:id/notify-nominees]', e);
     res.status(500).json({ ok: false, msg: 'No se pudo avisar a los nominados' });
+  }
+});
+
+/**
+ * POST /api/admin/weekly-lineup/polls/:id/notify-open
+ * Avisa a todos de que la votación está abierta (p. ej. una abierta antes de
+ * existir el aviso). Va en segundo plano; quien ya lo tenía no lo recibe otra vez.
+ */
+router.post('/polls/:id/notify-open', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const pollId = Number(req.params.id);
+    const [[poll]] = await pool.query('SELECT id, status FROM weekly_lineup_polls WHERE id=?', [pollId]);
+    if (!poll) return res.status(404).json({ ok: false, msg: 'Votación no encontrada' });
+    if (poll.status !== 'open') return res.status(409).json({ ok: false, msg: 'Solo se avisa con la votación abierta' });
+    notifyVotingOpen(pollId)
+      .then((sent) => console.log(`[weekly lineup open] poll ${pollId}: ${sent} avisos`))
+      .catch((error) => console.error('[weekly lineup open]', error?.message || error));
+    res.json({ ok: true, msg: 'Avisando a todos de que la votación está abierta' });
+  } catch (e) {
+    console.error('[POST /admin/weekly-lineup/polls/:id/notify-open]', e);
+    res.status(500).json({ ok: false, msg: 'No se pudo avisar' });
   }
 });
 
