@@ -6,8 +6,10 @@ import { useFocusEffect } from '@react-navigation/native';
 import { api } from '../api/client';
 import { colors, layout, radii, shadows, spacing, typography } from '../theme';
 import { goBackOrFallback } from '../utils/navigation';
+import PlusShowcase from '../components/profile/PlusShowcase';
 
 const BENEFITS = [
+  { icon: 'sparkles-outline', title: 'Carta y portada exclusivas', text: 'Una carta especial animada y su portada "Miembro desde", tuyas mientras seas Plus.' },
   { icon: 'ticket-outline', title: '1 EasyPass cada mes', text: 'Recíbelo automáticamente con cada renovación.' },
   { icon: 'pricetag-outline', title: '10% de descuento', text: 'Aplicado automáticamente al comprar packs de EasyPass.' },
   { icon: 'flash-outline', title: 'Prioridad en listas de espera', text: 'Tu solicitud Plus tendrá prioridad cuando se libere una plaza.' },
@@ -156,6 +158,8 @@ export default function PlusScreen({ navigation }) {
           <Text style={styles.title}>EasyFutbol <Text style={styles.goldText}>Plus</Text></Text>
           <Text style={styles.price}>9,99 €<Text style={styles.period}> / mes</Text></Text>
           <Text style={styles.subtitle}>Más ventajas para jugar más, ahorrar y vivir EasyFutbol antes que nadie.</Text>
+
+          {!loading ? <PlusShowcase isMember={Boolean(currentPlan || status?.is_plus)} /> : null}
 
           {loading ? (
             <ActivityIndicator color="#F4C95D" style={styles.loader} />
