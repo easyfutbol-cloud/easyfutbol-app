@@ -494,7 +494,7 @@ export async function syncPlusCards({ db = pool, apply = false, notify = true, u
         entityType: 'user',
         entityId: id,
         title: '➕ Tu carta Plus',
-        body: 'Por ser Plus tienes una carta de edición especial holográfica, con su portada. Ya está en tu álbum: póntela en el perfil.',
+        body: 'Por ser Plus tienes una carta de edición especial de mármol y oro, con su portada. Ya está en tu álbum: póntela en el perfil.',
         data: { screen: 'WeeklyCardsAlbum', card_key: PLUS_KEY },
         // Una al mes como mucho, aunque entre y salga del Plus varias veces
         dedupeKey: `plus-card:${id}:${month}`,
