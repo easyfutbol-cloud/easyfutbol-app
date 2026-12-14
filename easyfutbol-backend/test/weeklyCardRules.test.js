@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hasEventCover,
+import { hasEventCover, plusCardChanges,
   cardForWeek, challengeMet, evaluateWeek, isKnownCardKey, positionForWeek, sedeForWeek, weekNumber,
 } from '../src/services/weeklyCardRules.js';
 
@@ -126,4 +126,12 @@ test('clubCardsDue gives every reached tier with a design, minus the owned ones'
   assert.ok(!keys(later, 1).includes('2026-club-matches-25'));
   assert.ok(!keys(later, 2).includes('2026-club-saves-25'));
   assert.equal(later.length, due.length - 2);
+});
+
+test('carta Plus: se da a los Plus que no la tienen y se quita a quien ya no es Plus', () => {
+  assert.equal(isKnownCardKey('2026-plus'), true);
+  assert.equal(hasEventCover('2026-plus'), true);
+  assert.deepEqual(plusCardChanges([3, 1, 2], [2, 5]), { grant: [1, 3], revoke: [5] });
+  assert.deepEqual(plusCardChanges(['7'], [7]), { grant: [], revoke: [] });
+  assert.deepEqual(plusCardChanges([], [4]), { grant: [], revoke: [4] });
 });

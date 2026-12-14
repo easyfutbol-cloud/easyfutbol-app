@@ -21,6 +21,7 @@
     "founders:grant": "node src/scripts/grantFounders.js",
     "hof:grant": "node src/scripts/grantHallOfFame.js",
     "hof:clubs": "node src/scripts/grantClubCards.js",
+    "plus:cards": "node src/scripts/syncPlusCards.js",
     "wrapped:announce": "node src/scripts/announceWrapped.js",
     "investor:pack": "node src/scripts/investorPack.js",
     "defense:preview": "node src/scripts/previewDefenseRating.js"

@@ -7,10 +7,11 @@ import { computePlayerCard } from './playerCardService.js';
 import { getSeasonStatsForUsers } from './profileShareService.js';
 import { concededInMatch, getDefenseIndex } from './defenseService.js';
 import { getHallOfFameCardStats, getHallOfFameTotals } from './hallOfFameService.js';
+import { activePlusSql } from './subscriptionService.js';
 import { weekKey, shiftWeek } from './engagementRules.js';
 import { madridWallTimeToUtc, partsInMadrid, toMysqlUtc } from '../utils/madridDateTime.js';
 import {
-  ASTURIAS_FOUNDING_MATCHES, CARD_TITLES, CLUB_CARD_KEYS, clubCardsDue, CHALLENGES, FOUNDERS_FROM, FOUNDERS_KEY, FOUNDERS_SLOT, FOUNDERS_TO, HOF_KEY, HOF_SLOT, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, weeksToGrant, cardForWeek, evaluateWeek, hasEventCover,
+  ASTURIAS_FOUNDING_MATCHES, CARD_TITLES, CLUB_CARD_KEYS, clubCardsDue, CHALLENGES, FOUNDERS_FROM, FOUNDERS_KEY, FOUNDERS_SLOT, FOUNDERS_TO, HOF_KEY, HOF_SLOT, PLUS_KEY, PLUS_SLOT, plusCardChanges, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, weeksToGrant, cardForWeek, evaluateWeek, hasEventCover,
   isKnownCardKey, positionForWeek, sedeForWeek, sedeOf,
 } from './weeklyCardRules.js';
 
@@ -436,6 +437,81 @@ export async function revokeLapsedHallOfFameCards(memberIds, { db = pool, apply 
   return out;
 }
 
+/**
+ * Carta Plus: la tiene quien es Plus mientras lo sea (también el Plus regalado
+ * y quien ha cancelado, hasta el último día pagado). A quien se hace Plus se le
+ * da (con aviso); a quien deja de serlo se le quita del álbum y, si la llevaba
+ * puesta como carta o como portada, vuelve a la de por defecto. Si renueva,
+ * vuelve a tenerla. Quien aún no ha jugado ningún partido la recibe cuando juegue.
+ * La carta guarda plus.since: desde cuándo es Plus (su primera suscripción).
+ * userId: solo ese jugador (al abrir su álbum). Sin apply no cambia nada.
+ */
+/** La carta Plus va sola (scheduler y álbum) solo con PLUS_CARDS_AUTO=1: antes tiene que estar la app que la pinta. */
+export const plusCardsAuto = () => process.env.PLUS_CARDS_AUTO === '1';
+
+export async function syncPlusCards({ db = pool, apply = false, notify = true, userId = null } = {}) {
+  const only = userId == null ? '' : ' AND u.id = ?';
+  const args = userId == null ? [] : [Number(userId)];
+  const [activeRows] = await db.query(
+    `SELECT u.id FROM users u
+      WHERE u.id IN (SELECT user_id FROM user_plus_subscriptions UNION SELECT user_id FROM user_subscriptions)
+        AND ${activePlusSql('u.id')}${only}`,
+    args
+  );
+  const [ownedRows] = await db.query(
+    `SELECT user_id FROM user_weekly_cards WHERE week_start = ? AND card_key = ?${userId == null ? '' : ' AND user_id = ?'}`,
+    [PLUS_SLOT, PLUS_KEY, ...args]
+  );
+  const { grant, revoke } = plusCardChanges(activeRows.map((r) => r.id), ownedRows.map((r) => r.user_id));
+  const results = [];
+  for (const id of grant) {
+    const [[user]] = await db.query('SELECT id, name, primary_position FROM users WHERE id = ?', [id]);
+    if (!user) continue;
+    const [[since]] = await db.query(
+      `SELECT DATE_FORMAT(MIN(d), '%Y-%m-%d') AS since FROM (
+         SELECT created_at AS d FROM user_plus_subscriptions WHERE user_id = ?
+         UNION ALL
+         SELECT COALESCE(us.started_at, us.created_at) FROM user_subscriptions us JOIN subscription_plans sp ON sp.id = us.plan_id
+          WHERE us.user_id = ? AND sp.code IN ('plus','pro')
+       ) t`,
+      [id, id]
+    );
+    const plus = { since: since?.since || null };
+    if (!apply) { results.push({ status: 'preview_grant', user_id: id, name: user.name, plus }); continue; }
+    const base = await editionCardBase(db, user);
+    if (!base) { results.push({ status: 'no_stats', user_id: id, name: user.name }); continue; }
+    const [insert] = await db.query(
+      `INSERT IGNORE INTO user_weekly_cards (user_id, week_start, card_key, sede, via, card_json)
+       VALUES (?, ?, ?, ?, 'plus', CAST(? AS JSON))`,
+      [id, PLUS_SLOT, PLUS_KEY, base.sede, JSON.stringify({ ...base.card, plus })]
+    );
+    if (!insert.affectedRows) { results.push({ status: 'already', user_id: id, name: user.name }); continue; }
+    if (notify) {
+      const month = new Date().toISOString().slice(0, 7);
+      await createSocialNotification(db, {
+        userId: id,
+        type: 'weekly_card',
+        entityType: 'user',
+        entityId: id,
+        title: '➕ Tu carta Plus',
+        body: 'Por ser Plus tienes una carta de edición especial, negra y oro, con su portada. Ya está en tu álbum: póntela en el perfil.',
+        data: { screen: 'WeeklyCardsAlbum', card_key: PLUS_KEY },
+        // Una al mes como mucho, aunque entre y salga del Plus varias veces
+        dedupeKey: `plus-card:${id}:${month}`,
+      }).catch((error) => console.error('[plus card notify]', error?.message || error));
+    }
+    results.push({ status: 'granted', user_id: id, name: user.name, plus });
+  }
+  for (const id of revoke) {
+    if (!apply) { results.push({ status: 'preview_revoke', user_id: id }); continue; }
+    await db.query('DELETE FROM user_weekly_cards WHERE user_id = ? AND week_start = ? AND card_key = ?', [id, PLUS_SLOT, PLUS_KEY]);
+    await db.query('UPDATE users SET equipped_card_key = NULL WHERE id = ? AND equipped_card_key = ?', [id, PLUS_KEY]);
+    await db.query('UPDATE users SET equipped_cover = NULL WHERE id = ? AND equipped_cover = ?', [id, `CARD:${PLUS_KEY}`]);
+    results.push({ status: 'revoked', user_id: id });
+  }
+  return results;
+}
+
 const CLUB_UNITS = { matches: 'partidos', goals: 'goles', mvps: 'MVP', saves: 'paradas' };
 const clubTitle = (c) => `Club ${c.tier} ${CLUB_UNITS[c.club]}`;
 
@@ -501,7 +577,7 @@ export async function grantClubCards({ db = pool, apply = false, notify = true, 
 // Datos propios de las cartas de edición especial (número de Founder, firma y
 // récords del Hall of Fame): el perfil pinta la carta puesta con las
 // estadísticas de hoy, y esto se le añade para que se vea igual que en el álbum.
-const EDITION_FIELDS = { [FOUNDERS_KEY]: ['founder_no', 'founders_total'], [HOF_KEY]: ['hof'] };
+const EDITION_FIELDS = { [FOUNDERS_KEY]: ['founder_no', 'founders_total'], [HOF_KEY]: ['hof'], [PLUS_KEY]: ['plus'] };
 
 export async function equippedEditionExtras(db, userId, cardKey) {
   const fields = EDITION_FIELDS[cardKey] || (CLUB_CARD_KEYS.has(cardKey) ? ['club'] : null);
@@ -557,7 +633,11 @@ export async function runWeeklyCards(now = new Date(), { db = pool } = {}) {
   if (process.env.HOF_CLUB_CARDS_AUTO === '1') {
     clubs = (await grantClubCards({ db, apply: true, fresh: false })).filter((r) => r.status === 'granted').length;
   }
-  return { granted, reminded, clubs };
+  // Carta Plus: se da y se quita sola según la suscripción
+  const plus = plusCardsAuto() ? await syncPlusCards({ db, apply: true }) : [];
+  const plusGranted = plus.filter((r) => r.status === 'granted').length;
+  const plusRevoked = plus.filter((r) => r.status === 'revoked').length;
+  return { granted, reminded, clubs, plusGranted, plusRevoked };
 }
 
 let started = false;
@@ -570,8 +650,9 @@ export function startWeeklyCardsScheduler() {
     if (running) return;
     running = true;
     try {
-      const { granted, reminded } = await runWeeklyCards();
+      const { granted, reminded, plusGranted, plusRevoked } = await runWeeklyCards();
       if (granted || reminded) console.log(`[weeklyCards] cartas ${granted}, avisos ${reminded}`);
+      if (plusGranted || plusRevoked) console.log(`[weeklyCards] carta Plus: ${plusGranted} dadas, ${plusRevoked} quitadas`);
       markSchedulerSuccess(SCHEDULER);
     } catch (error) {
       markSchedulerFailure(SCHEDULER, error);
@@ -645,6 +726,16 @@ export async function getMyAlbum(userId, { db = pool, now = new Date() } = {}) {
     [userId]
   );
   if (!user) return null;
+  // Carta Plus al momento: recién suscrito ya la ve; si ha dejado de ser Plus, ya no
+  let equipped = user.equipped_card_key || null;
+  if (plusCardsAuto()) try {
+    const plus = await syncPlusCards({ db, apply: true, userId });
+    if (plus.some((r) => r.status === 'revoked') && equipped === PLUS_KEY) equipped = null;
+  } catch (error) {
+    console.error('[plus card sync]', error?.message || error);
+  }
+  const isPlus = await db.query(`SELECT ${activePlusSql('?')} AS on_plus`, [userId, userId])
+    .then(([[row]]) => Boolean(Number(row?.on_plus))).catch(() => null);
   const cards = await listCards(db, userId);
   const sede = await usualSede(db, userId, now);
   const matches = (await loadWeekMatches(db, weekStart, [userId], now)).get(Number(userId)) || [];
@@ -655,7 +746,9 @@ export async function getMyAlbum(userId, { db = pool, now = new Date() } = {}) {
   const progress = card ? evaluateWeek({ card, matches, position }) : null;
   return {
     sede,
-    equipped_card_key: user.equipped_card_key || null,
+    equipped_card_key: equipped,
+    // Para el hueco "Carta Plus · Hazte Plus" del álbum (null si no se sabe)
+    is_plus: isPlus,
     position: user.primary_position || null,
     // Si cambió de posición esta semana, la nueva cuenta desde el lunes siguiente.
     position_counts_from: position !== (user.primary_position || null) ? shiftWeek(weekStart, 1) : null,
