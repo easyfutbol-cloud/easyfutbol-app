@@ -2717,13 +2717,12 @@ const founders = {
 };
 
 // --- Plus (edición especial: mientras seas Plus) ---------------------------------
-// Holográfica: perla y plata con lámina arcoíris y franjas de color que se
-// encienden por turnos (el holograma "se mueve"), guilloché fino, monograma de
-// "+" que recorre una ola de luz de colores, bisel de plata con marcas naranjas
-// que gira despacio, marco moleteado con filo irisado que respira y medallón de
-// esmalte naranja con "+" blanco entre dos gemas holográficas. Media y nombre/
-// firma en grafito, estadísticas en naranja (art.ink). Todo lo que se mueve va
-// en capas nativas.
+// Mármol y oro: mármol blanco con vetas grises y dos vetas de oro, brillo
+// satinado por franjas, monograma de "+" apenas visible que recorre una ola de
+// luz dorada, bisel de oro que gira despacio alrededor de la foto, marco
+// moleteado con filete de oro que respira y medallón de mármol con "+" de oro
+// entre dos gemas de oro. Media y nombre/firma en grafito, estadísticas en oro
+// viejo (art.ink). Todo lo que se mueve va en capas nativas.
 const plusAt = (x, y, a, t) => `M${x - t} ${y - a} L${x + t} ${y - a} L${x + t} ${y - t} L${x + a} ${y - t} L${x + a} ${y + t} L${x + t} ${y + t} L${x + t} ${y + a} L${x - t} ${y + a} L${x - t} ${y + t} L${x - a} ${y + t} L${x - a} ${y - t} L${x - t} ${y - t} Z`;
 const PLUS_AVATAR = { cx: 133.5, cy: 78.5 };
 // Monograma al tresbolillo: [x, y, "+"?, franja diagonal 0–5 para la ola de luz]
@@ -2745,19 +2744,24 @@ const PLUS_WAVE_D = Array.from({ length: PLUS_WAVES }, (_, b) => {
   const cells = PLUS_CELLS.filter(([, , , band]) => band === b);
   return { plus: plusCellsD(cells, true), stars: plusCellsD(cells, false) };
 });
-// Guilloché de billete: ondas finas que se cruzan, en oro
-const PLUS_GUILLOCHE = [0, 1].map((k) => Array.from({ length: 30 }, (_, i) => {
-  const y0 = i * 10 - 4; const amp = 3.2; const ph = k * Math.PI;
-  const pts = Array.from({ length: 41 }, (_, j) => {
-    const x = j * 5;
-    return `${j ? 'L' : 'M'}${x} ${(y0 + amp * Math.sin((x / 200) * Math.PI * 4 + ph + i * 0.35)).toFixed(2)}`;
-  });
-  return pts.join(' ');
-}).join(' '));
-// Holograma: franjas diagonales de color en tres grupos que se encienden por turnos
-// Colores del holograma (rosa, celeste, verde menta, amarillo)
-const PLUS_HOLO = ['#ff8ad8', '#7fd6ff', '#9dffc0', '#ffe58a', '#c79bff'];
-const PLUS_FOIL = Array.from({ length: 10 }, (_, i) => [`M${i * 26 - 110} 300 L${i * 26 + 60} 0 L${i * 26 + 74} 0 L${i * 26 - 96} 300 Z`, PLUS_HOLO[i % PLUS_HOLO.length], i % 3]);
+// Brillo satinado: franjas diagonales en tres grupos que se encienden por turnos
+const PLUS_FOIL = Array.from({ length: 10 }, (_, i) => [`M${i * 26 - 110} 300 L${i * 26 + 60} 0 L${i * 26 + 74} 0 L${i * 26 - 96} 300 Z`, null, i % 3]);
+// Vetas del mármol: [trazo, grosor, opacidad]. Grises con ramas finas y dos de oro
+const PLUS_VEINS = {
+  gray: [
+    ['M-10 34 C28 58 58 14 104 50 S168 104 214 82', 1.3, 0.45],
+    ['M-10 132 C26 112 70 168 112 138 S176 104 214 150', 1.1, 0.4],
+    ['M-10 236 C40 214 84 262 130 232 S182 206 214 248', 1.2, 0.42],
+    ['M54 26 C66 64 34 96 70 136', 0.5, 0.35],
+    ['M104 50 C116 70 108 96 126 112', 0.45, 0.3],
+    ['M150 150 C134 182 166 214 140 256', 0.55, 0.35],
+    ['M30 182 C52 196 46 214 72 226', 0.45, 0.3],
+  ],
+  gold: [
+    ['M26 0 C52 62 12 122 62 182 S84 256 52 300', 0.9, 0.85],
+    ['M174 0 C152 52 188 112 158 172 S172 242 192 300', 0.7, 0.7],
+  ],
+};
 // Bisel de reloj alrededor de la foto: anillo, 60 marcas (cada 5 más larga) y un "+" arriba
 const PLUS_BEZEL = { r: 43.6, inner: 45.2, outer: 48 };
 const PLUS_TICKS = Array.from({ length: 60 }, (_, i) => {
@@ -2787,9 +2791,9 @@ function PlusMedal({ id }) {
   return (
     <G>
       <Path d={octagon(cx, cy, r + 1.8)} fill={`url(#${id}-pgold)`} />
-      <Path d={octagon(cx, cy, r)} fill={`url(#${id}-enamel)`} stroke="#7a2a00" strokeWidth={0.3} />
-      <Path d={octagon(cx, cy, r - 2.2)} fill="none" stroke="#ffe7c2" strokeWidth={0.35} opacity={0.8} />
-      <Path d={plusAt(cx, cy, 4.6, 1.4)} fill="#ffffff" stroke="#a33200" strokeWidth={0.25} />
+      <Path d={octagon(cx, cy, r)} fill={`url(#${id}-enamel)`} stroke="#8f6a24" strokeWidth={0.3} />
+      <Path d={octagon(cx, cy, r - 2.2)} fill="none" stroke="#c9a24f" strokeWidth={0.35} opacity={0.8} />
+      <Path d={plusAt(cx, cy, 4.6, 1.4)} fill={`url(#${id}-pgold)`} stroke="#8f6a24" strokeWidth={0.25} />
     </G>
   );
 }
@@ -2799,8 +2803,8 @@ function PlusGems({ id }) {
     const g = gem(x, y, 6);
     return (
       <G key={x}>
-        <Path d={g.outline} fill={`url(#${id}-holo)`} stroke={`url(#${id}-pgold)`} strokeWidth={0.7} />
-        <Path d={g.facets} fill="#ffffff" fillOpacity={0.35} stroke="#8a93a6" strokeWidth={0.3} />
+        <Path d={g.outline} fill={`url(#${id}-pgold)`} stroke="#8f6a24" strokeWidth={0.5} />
+        <Path d={g.facets} fill="#ffffff" fillOpacity={0.35} stroke="#8f6a24" strokeWidth={0.3} />
       </G>
     );
   });
@@ -2811,9 +2815,9 @@ function PlusBezelTicks({ id }) {
   const { cx, cy } = PLUS_AVATAR;
   return (
     <G>
-      <Path d={PLUS_TICKS_MINOR} stroke="#8a93a6" strokeWidth={0.4} opacity={0.9} />
-      <Path d={PLUS_TICKS_MAJOR} stroke={`url(#${id}-porange)`} strokeWidth={1.1} strokeLinecap="round" />
-      <Path d={plusAt(cx, cy - PLUS_BEZEL.inner - 1.4, 2.6, 0.85)} fill={`url(#${id}-porange)`} />
+      <Path d={PLUS_TICKS_MINOR} stroke="#9d968a" strokeWidth={0.4} opacity={0.9} />
+      <Path d={PLUS_TICKS_MAJOR} stroke={`url(#${id}-pgold)`} strokeWidth={1.1} strokeLinecap="round" />
+      <Path d={plusAt(cx, cy - PLUS_BEZEL.inner - 1.4, 2.6, 0.85)} fill={`url(#${id}-pgold)`} />
     </G>
   );
 }
@@ -2823,64 +2827,54 @@ const plus = {
   yearInArt: true,
   footerTop: 229,
   footerRibbon: true,
-  // Holográfica: media y nombre en grafito, estadísticas en el naranja de sus etiquetas
-  ink: { number: '#1d2129', name: '#1d2129', value: '#e2560a', sub: '#5b6170', glow: 'rgba(255,255,255,0.9)' },
+  // Mármol: media y nombre en grafito, estadísticas en el oro viejo de sus etiquetas
+  ink: { number: '#2b2620', name: '#2b2620', value: '#9a7326', sub: '#7a6a4e', glow: 'rgba(255,255,255,0.95)' },
   hideDivider: true,
   // El bisel llega hasta y≈127: nombre y firma un poco más abajo
   nameShift: 5,
   defs: (id) => [
     <LinearGradient key="pgold" id={`${id}-pgold`} x1="0" y1="0" x2="1" y2="1">
-      <Stop offset="0" stopColor="#ffffff" />
-      <Stop offset="0.35" stopColor="#aeb6c4" />
-      <Stop offset="0.6" stopColor="#f2f4f8" />
-      <Stop offset="1" stopColor="#6f7889" />
-    </LinearGradient>,
-    <LinearGradient key="porange" id={`${id}-porange`} x1="0" y1="0" x2="1" y2="1">
-      <Stop offset="0" stopColor="#ffb07a" />
-      <Stop offset="0.5" stopColor="#ff5a00" />
-      <Stop offset="1" stopColor="#b33a00" />
-    </LinearGradient>,
-    <LinearGradient key="holo" id={`${id}-holo`} x1="0" y1="0" x2="1" y2="1">
-      {PLUS_HOLO.map((c, i) => <Stop key={i} offset={i / (PLUS_HOLO.length - 1)} stopColor={c} />)}
+      <Stop offset="0" stopColor="#fbe7a6" />
+      <Stop offset="0.35" stopColor="#c9a24f" />
+      <Stop offset="0.6" stopColor="#f3d98e" />
+      <Stop offset="1" stopColor="#8f6a24" />
     </LinearGradient>,
     <RadialGradient key="enamel" id={`${id}-enamel`} cx="40%" cy="35%" r="70%">
-      <Stop offset="0" stopColor="#ffb36b" />
-      <Stop offset="0.55" stopColor="#ff5a00" />
-      <Stop offset="1" stopColor="#a33200" />
+      <Stop offset="0" stopColor="#ffffff" />
+      <Stop offset="0.6" stopColor="#efece5" />
+      <Stop offset="1" stopColor="#cfc9bc" />
     </RadialGradient>,
     <RadialGradient key="phalo" id={`${id}-phalo`} cx="50%" cy="50%" r="50%">
-      <Stop offset="0" stopColor="#8fd3ff" stopOpacity="0.4" />
-      <Stop offset="0.6" stopColor="#ff9ee0" stopOpacity="0.12" />
-      <Stop offset="1" stopColor="#ff9ee0" stopOpacity="0" />
+      <Stop offset="0" stopColor="#e9c46a" stopOpacity="0.3" />
+      <Stop offset="0.6" stopColor="#e9c46a" stopOpacity="0.08" />
+      <Stop offset="1" stopColor="#d9b66c" stopOpacity="0" />
     </RadialGradient>,
     <RadialGradient key="medalglow" id={`${id}-medalglow`} cx="50%" cy="50%" r="50%">
-      <Stop offset="0" stopColor="#ffb07a" stopOpacity="0.5" />
-      <Stop offset="1" stopColor="#ffb07a" stopOpacity="0" />
+      <Stop offset="0" stopColor="#f3d98e" stopOpacity="0.5" />
+      <Stop offset="1" stopColor="#f3d98e" stopOpacity="0" />
     </RadialGradient>,
   ],
   back: (id, clock, card, live) => (
     <G>
-      {/* Lámina holográfica: arcoíris suave sobre la perla y franjas de color (se mueven en plus.live) */}
-      <Path d={INNER} fill={`url(#${id}-holo)`} opacity={0.32} />
-      {live ? null : PLUS_FOIL.map(([d, c], i) => <Path key={i} d={d} fill={c} opacity={0.16} />)}
-      <G fill="none" strokeWidth={0.3}>
-        <Path d={PLUS_GUILLOCHE[0]} stroke="#8a93a6" opacity={0.28} />
-        <Path d={PLUS_GUILLOCHE[1]} stroke="#b07ad9" opacity={0.18} />
+      {/* Mármol: vetas grises con sus ramas finas y dos vetas de oro */}
+      <G fill="none" strokeLinecap="round">
+        {PLUS_VEINS.gray.map(([d, w, o], i) => <Path key={`g${i}`} d={d} stroke="#9d968a" strokeWidth={w} opacity={o} />)}
+        {PLUS_VEINS.gold.map(([d, w, o], i) => <Path key={`o${i}`} d={d} stroke={`url(#${id}-pgold)`} strokeWidth={w} opacity={o} />)}
       </G>
-      {/* Monograma de socio (la ola de luz lo recorre) */}
-      <Path d={PLUS_GRID.plus} fill="#9aa3b5" opacity={0.2} />
-      <Path d={PLUS_GRID.stars} fill="#ffffff" opacity={0.7} />
+      {/* Monograma de socio, apenas visible (el brillo lo recorre) */}
+      <Path d={PLUS_GRID.plus} fill="#b9a27a" opacity={0.1} />
+      {live ? null : PLUS_FOIL.map(([d], i) => <Path key={i} d={d} fill="#ffffff" opacity={0.18} />)}
       {live ? null : <Circle cx={PLUS_AVATAR.cx} cy={PLUS_AVATAR.cy} r={60} fill={`url(#${id}-phalo)`} />}
-      {/* Bisel de plata alrededor de la foto */}
+      {/* Bisel de oro alrededor de la foto */}
       <Circle cx={PLUS_AVATAR.cx} cy={PLUS_AVATAR.cy} r={PLUS_BEZEL.outer + 1.6} fill="none" stroke={`url(#${id}-pgold)`} strokeWidth={0.4} opacity={0.7} />
       <Circle cx={PLUS_AVATAR.cx} cy={PLUS_AVATAR.cy} r={PLUS_BEZEL.r} fill="none" stroke={`url(#${id}-pgold)`} strokeWidth={1.4} />
       {live ? null : <PlusBezelTicks id={id} />}
-      {/* Cresta: MIEMBRO entre filetes y un "+" blanco sobre esmalte naranja */}
-      <Path d="M62 24 L86 24 M114 24 L138 24" stroke="#8a93a6" strokeWidth={0.45} opacity={0.8} />
-      <SvgText x={100} y={26} textAnchor="middle" fontSize={6} fontWeight="800" letterSpacing={2.2} fill="#e2560a">MIEMBRO</SvgText>
+      {/* Cresta: MIEMBRO entre filetes y un "+" de oro sobre mármol */}
+      <Path d="M62 24 L86 24 M114 24 L138 24" stroke="#c9a24f" strokeWidth={0.45} opacity={0.9} />
+      <SvgText x={100} y={26} textAnchor="middle" fontSize={6} fontWeight="800" letterSpacing={2.2} fill="#9a7326">MIEMBRO</SvgText>
       <Path d={octagon(100, 15.4, 3.8)} fill={`url(#${id}-pgold)`} />
       <Path d={octagon(100, 15.4, 3)} fill={`url(#${id}-enamel)`} />
-      <Path d={plusAt(100, 15.4, 1.9, 0.55)} fill="#ffffff" />
+      <Path d={plusAt(100, 15.4, 1.9, 0.55)} fill={`url(#${id}-pgold)`} />
     </G>
   ),
   over: (id, clock, card, live) => (
@@ -2890,11 +2884,11 @@ const plus = {
       <PlusGems id={id} />
     </G>
   ),
-  // Marco: moleteado fino, filete de plata y otro más fino por dentro
+  // Marco: moleteado fino, filete de oro y otro más fino por dentro
   rim: (id) => (
     <G>
       <G transform="translate(100 145) scale(0.985) translate(-100 -145)">
-        <Path d={SHIELD} fill="none" stroke="#6f7889" strokeWidth={2.2} strokeDasharray="0.5 1.3" strokeOpacity={0.3} />
+        <Path d={SHIELD} fill="none" stroke="#8f6a24" strokeWidth={2.2} strokeDasharray="0.5 1.3" strokeOpacity={0.3} />
       </G>
       <Path d={INNER} fill="none" stroke={`url(#${id}-pgold)`} strokeWidth={1.3} />
       <G transform="translate(100 145) scale(0.955) translate(-100 -145)">
@@ -2908,13 +2902,13 @@ const plus = {
     const bezelBox = [cx - PLUS_BEZEL.outer - 6, cy - PLUS_BEZEL.outer - 6, (PLUS_BEZEL.outer + 6) * 2, (PLUS_BEZEL.outer + 6) * 2];
     return (
       <LiveRoot>
-        {/* Holograma: franjas de color que se encienden por turnos, el arcoíris "se mueve" */}
+        {/* Brillo satinado del mármol: franjas blancas que se encienden por turnos */}
         {[0, 1, 2].map((g) => (
           <Animated.View key={`foil${g}`} style={[StyleSheet.absoluteFill, { opacity: twinkle(clock, 0.05 + g * 0.3, 0.1, 1, 0.34) }]}>
             <Layer u={u}>
               <Defs><ClipPath id={`${lid}-fclip${g}`}><Path d={INNER} /></ClipPath></Defs>
               <G clipPath={`url(#${lid}-fclip${g})`}>
-                {PLUS_FOIL.filter(([, , grp]) => grp === g).map(([d, c], i) => <Path key={i} d={d} fill={c} opacity={0.34} />)}
+                {PLUS_FOIL.filter(([, , grp]) => grp === g).map(([d], i) => <Path key={i} d={d} fill="#ffffff" opacity={0.4} />)}
               </G>
             </Layer>
           </Animated.View>
@@ -2925,8 +2919,8 @@ const plus = {
             <Layer u={u}>
               <Defs><ClipPath id={`${lid}-wclip${b}`}><Path d={INNER} /></ClipPath></Defs>
               <G clipPath={`url(#${lid}-wclip${b})`}>
-                <Path d={wave.plus} fill={PLUS_HOLO[b % PLUS_HOLO.length]} opacity={0.75} />
-                <Path d={wave.stars} fill="#ffffff" opacity={0.9} />
+                <Path d={wave.plus} fill="#c9a24f" opacity={0.55} />
+                <Path d={wave.stars} fill="#e9c46a" opacity={0.4} />
               </G>
             </Layer>
           </Animated.View>
@@ -2938,35 +2932,35 @@ const plus = {
           style={{ transform: [{ rotate: clock.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-30deg'] }) }] }}>
           <PlusBezelTicks id={`${lid}b`} />
         </Piece>
-        {/* Filo irisado que respira */}
+        {/* Filo de oro que respira */}
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: pulse(clock, 0, 0.6, 2) }]}>
-          <Layer u={u}><Path d={INNER} fill="none" stroke="#8fd3ff" strokeWidth={2.8} strokeOpacity={0.45} /></Layer>
+          <Layer u={u}><Path d={INNER} fill="none" stroke="#e9c46a" strokeWidth={2.8} strokeOpacity={0.45} /></Layer>
         </Animated.View>
         <LiveHalo u={u} clock={clock} cx={PLUS_MEDAL.cx} cy={PLUS_MEDAL.cy} rMin={14} rMax={20} cycles={3}
           defs={plus.defs(`${lid}m`)} fill={`url(#${lid}m-medalglow)`} />
         {PLUS_GEMS.map(([x, y], i) => (
-          <LiveSpark key={x} u={u} clock={clock} x={x} y={y - 4} r={4} k={0.16} fill="#ffffff" phase={0.2 + i * 0.45} min={0} max={0.8} length={0.16} />
+          <LiveSpark key={x} u={u} clock={clock} x={x} y={y - 4} r={4} k={0.16} fill="#fff6d8" phase={0.2 + i * 0.45} min={0} max={0.8} length={0.16} />
         ))}
       </LiveRoot>
     );
   },
-  // Brillo blanco que cruza el monograma y otro por el marco
+  // Brillo de oro que cruza el monograma y otro por el marco
   shine: ({ u, clock }) => (
     <>
       <NativeSweep
-        u={u} angle={20} origin={[100, 145]} width={50} height={420} peak={0.6}
+        u={u} angle={20} origin={[100, 145]} width={50} height={420} peak={0.45}
         center={cycled(clock, 0.5, [[0, -170], [0.5, 170], [1, 170]])}
         content={(
           <G>
             <Defs><ClipPath id="plus-sweep-clip"><Path d={INNER} /></ClipPath></Defs>
-            <G clipPath="url(#plus-sweep-clip)"><Path d={PLUS_GRID.plus} fill="#ffffff" /><Path d={PLUS_GRID.stars} fill="#ffffff" /></G>
+            <G clipPath="url(#plus-sweep-clip)"><Path d={PLUS_GRID.plus} fill="#e9c46a" /><Path d={PLUS_GRID.stars} fill="#fff6d8" /></G>
           </G>
         )}
       />
       <NativeSweep
         u={u} angle={-30} origin={[100, 145]} width={60} height={450} peak={0.8}
         center={cycled(clock, 0.1, [[0, -190], [0.45, 190], [1, 190]])}
-        content={<Path d={`${SHIELD} ${INNER}`} fillRule="evenodd" fill="#ffffff" />}
+        content={<Path d={`${SHIELD} ${INNER}`} fillRule="evenodd" fill="#fff6d8" />}
       />
     </>
   ),
@@ -2977,8 +2971,8 @@ const plus = {
   },
   // Firma aprobada (la suben desde la app y la aprobamos en Panel → Firmas Plus): en el sitio del nombre, como en el Hall of Fame.
   signature: (card) => card?.plus?.signature_url || null,
-  // Firma en grafito sobre la perla
-  signatureColor: '#1d2129',
+  // Firma en grafito sobre el mármol
+  signatureColor: '#2b2620',
   // Siempre firmada: hasta que suban la suya (y la aprobemos), su nombre en manuscrita, como en el Hall of Fame
   scriptName: true,
 };
