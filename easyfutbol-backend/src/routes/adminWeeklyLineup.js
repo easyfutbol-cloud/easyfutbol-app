@@ -11,6 +11,7 @@ import {
   resolveLocationLabel,
   INFERRED_LOCATION_JOIN_SQL,
   openPoll,
+  notifyNominees,
 } from '../services/weeklyLineupService.js';
 
 const router = express.Router();
@@ -136,10 +137,30 @@ router.post('/polls/:id/open', requireAuth, requireAdmin, async (req, res) => {
     if (!result.ok) return res.status(409).json(result);
 
     const [rows] = await pool.query('SELECT * FROM weekly_lineup_polls ORDER BY week_start DESC LIMIT 12');
-    res.json({ ok: true, msg: 'Votación abierta', data: rows });
+    const avisos = result.notified ? ` · ${result.notified} nominados avisados` : '';
+    res.json({ ok: true, msg: `Votación abierta${avisos}`, data: rows, notified: result.notified || 0 });
   } catch (e) {
     console.error('[POST /admin/weekly-lineup/polls/:id/open]', e);
     res.status(500).json({ ok: false, msg: 'No se pudo abrir la votación' });
+  }
+});
+
+/**
+ * POST /api/admin/weekly-lineup/polls/:id/notify-nominees
+ * Avisa a los nominados de una votación abierta (p. ej. una abierta antes de
+ * existir el aviso). Quien ya lo recibió no lo vuelve a recibir.
+ */
+router.post('/polls/:id/notify-nominees', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const pollId = Number(req.params.id);
+    const [[poll]] = await pool.query('SELECT id, status FROM weekly_lineup_polls WHERE id=?', [pollId]);
+    if (!poll) return res.status(404).json({ ok: false, msg: 'Votación no encontrada' });
+    if (poll.status !== 'open') return res.status(409).json({ ok: false, msg: 'Solo se avisa con la votación abierta' });
+    const notified = await notifyNominees(pollId);
+    res.json({ ok: true, notified, msg: notified ? `${notified} nominados avisados` : 'Todos los nominados ya estaban avisados' });
+  } catch (e) {
+    console.error('[POST /admin/weekly-lineup/polls/:id/notify-nominees]', e);
+    res.status(500).json({ ok: false, msg: 'No se pudo avisar a los nominados' });
   }
 });
 

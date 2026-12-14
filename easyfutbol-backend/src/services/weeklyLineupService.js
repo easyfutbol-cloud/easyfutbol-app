@@ -7,6 +7,7 @@ import { computeLineupCard } from './playerCardService.js';
 import { getSeasonStats } from './profileShareService.js';
 import { madridWallTimeToUtc, toMysqlUtc } from '../utils/madridDateTime.js';
 import { activePlusSql } from './subscriptionService.js';
+import { createSocialNotification } from './socialService.js';
 
 export const POSITIONS = ['portero', 'defensa', 'centrocampista', 'delantero'];
 // Cuántos gana cada posición (y, a la vez, cuántos tiene que elegir cada
@@ -159,7 +160,69 @@ export async function openPoll(pollId) {
     "UPDATE weekly_lineup_polls SET status='open', opened_at=NOW(), scheduled_open_at=?, scheduled_close_at=? WHERE id=?",
     [...windowParams(poll.week_start), pollId]
   );
-  return { ok: true };
+  // La votación ya está abierta: que falle un aviso no la deshace.
+  const notified = await notifyNominees(pollId).catch((error) => {
+    console.error('[weekly lineup nominees]', error?.message || error);
+    return 0;
+  });
+  return { ok: true, notified };
+}
+
+/**
+ * Avisa a cada nominado de que está en El 8 y de que puede pedir el voto en
+ * Instagram. Un aviso por jugador y votación (dedupe), aunque se reabra.
+ */
+export async function notifyNominees(pollId, { db = pool, notify = createSocialNotification } = {}) {
+  const [rows] = await db.query(
+    'SELECT user_id, MIN(position) AS position FROM weekly_lineup_candidates WHERE poll_id=? GROUP BY user_id',
+    [pollId]
+  );
+  let sent = 0;
+  for (const row of rows) {
+    const label = (POSITION_LABELS[row.position] || row.position).toLowerCase();
+    try {
+      const created = await notify(db, {
+        userId: row.user_id,
+        type: 'weekly_lineup_nominee',
+        entityType: 'user',
+        entityId: row.user_id,
+        title: '⭐ ¡Estás nominado al 8 de la semana!',
+        body: `Eres candidato a ${label}. Graba un vídeo corto y pide el voto en Instagram: la votación cierra el miércoles a las 19:00.`,
+        data: { screen: 'WeeklyLineupNominee' },
+        dedupeKey: `weekly-lineup-nominee:${pollId}:${row.user_id}`,
+      });
+      if (created) sent += 1;
+    } catch (error) {
+      console.error('[weekly lineup nominee notify]', row.user_id, error?.message || error);
+    }
+  }
+  return sent;
+}
+
+/** Si el usuario es candidato en esa votación: su posición y su carta para pedir el voto. */
+export async function getMyNomination(pollId, userId, { db = pool } = {}) {
+  const [[row]] = await db.query(
+    `SELECT c.id, c.position, u.name, u.nickname, u.avatar_url, u.primary_position
+       FROM weekly_lineup_candidates c JOIN users u ON u.id = c.user_id
+      WHERE c.poll_id=? AND c.user_id=? ORDER BY c.id LIMIT 1`,
+    [pollId, userId]
+  );
+  if (!row) return null;
+  let card = null;
+  try {
+    card = computeLineupCard(await getSeasonStats(db, userId), row.primary_position, row.position);
+  } catch {
+    card = null;
+  }
+  return {
+    candidate_id: row.id,
+    position: row.position,
+    position_label: POSITION_LABELS[row.position] || row.position,
+    name: row.name,
+    nickname: row.nickname || null,
+    avatar_url: row.avatar_url,
+    card,
+  };
 }
 
 /** Cierra las votaciones abiertas cuya hora de cierre ya ha pasado. */

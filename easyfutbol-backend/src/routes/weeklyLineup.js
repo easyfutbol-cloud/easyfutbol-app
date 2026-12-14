@@ -1,8 +1,13 @@
 // "El 8 de la semana": votación pública y resultado. Montado en /api/weekly-lineup
 import express from 'express';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import multer from 'multer';
 import { pool } from '../config/db.js';
 import { requireAuth } from '../middlewares/auth.js';
-import { POSITIONS, POSITION_SLOTS, getPollWithCandidates, getPollWinners } from '../services/weeklyLineupService.js';
+import { POSITIONS, POSITION_SLOTS, getMyNomination, getPollWithCandidates, getPollWinners } from '../services/weeklyLineupService.js';
+import { LAYERS, renderVoteMeVideo } from '../services/voteMeVideoService.js';
 
 const router = express.Router();
 
@@ -10,7 +15,7 @@ const router = express.Router();
 router.get('/current', requireAuth, async (req, res) => {
   try {
     const [[poll]] = await pool.query("SELECT id FROM weekly_lineup_polls WHERE status='open' ORDER BY week_start DESC LIMIT 1");
-    if (!poll) return res.json({ ok: true, poll: null, candidates: null, my_votes: {} });
+    if (!poll) return res.json({ ok: true, poll: null, candidates: null, my_votes: {}, my_nomination: null });
 
     const data = await getPollWithCandidates(poll.id);
     const [myVotes] = await pool.query(
@@ -28,11 +33,72 @@ router.get('/current', requireAuth, async (req, res) => {
       candidates: data.candidates,
       position_limits: POSITION_SLOTS,
       my_votes: myVotesByPosition,
+      my_nomination: await getMyNomination(poll.id, req.user.id),
     });
   } catch (e) {
     console.error('[GET /weekly-lineup/current]', e);
     res.status(500).json({ ok: false, msg: 'No se pudo cargar la votación' });
   }
+});
+
+// --- vídeo automático "¡VÓTAME!" para nominados ---
+const videoDir = path.join(process.cwd(), 'uploads/vote-me-videos');
+if (!fs.existsSync(videoDir)) fs.mkdirSync(videoDir, { recursive: true });
+const LAYER_NAMES = Object.keys(LAYERS);
+const uploadLayers = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, os.tmpdir()),
+    filename: (req, file, cb) => cb(null, `voteme-${req.user.id}-${Date.now()}-${Math.round(Math.random() * 1e6)}-${file.fieldname}.png`),
+  }),
+  limits: { fileSize: 6 * 1024 * 1024, files: LAYER_NAMES.length },
+  fileFilter: (_req, file, cb) => (file.mimetype === 'image/png' ? cb(null, true) : cb(new Error('Las capas deben ser PNG'))),
+}).fields(LAYER_NAMES.map((name) => ({ name, maxCount: 1 })));
+
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const isPng = (file) => {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const head = Buffer.alloc(8);
+    fs.readSync(fd, head, 0, 8, 0);
+    return head.equals(PNG_SIGNATURE);
+  } finally {
+    fs.closeSync(fd);
+  }
+};
+
+/**
+ * POST /api/weekly-lineup/vote-me-video (multipart: bg, headline, card, footer en PNG)
+ * Solo para quien está nominado en la votación abierta. Devuelve la URL del MP4.
+ */
+router.post('/vote-me-video', requireAuth, (req, res) => {
+  uploadLayers(req, res, async (uploadError) => {
+    const files = LAYER_NAMES.map((name) => req.files?.[name]?.[0]?.path).filter(Boolean);
+    const cleanup = () => files.forEach((file) => fs.promises.unlink(file).catch(() => {}));
+    try {
+      if (uploadError) return res.status(400).json({ ok: false, msg: uploadError.message || 'No se pudieron subir las capas' });
+      if (files.length !== LAYER_NAMES.length || !files.every(isPng)) {
+        return res.status(400).json({ ok: false, msg: 'Faltan capas del vídeo' });
+      }
+      const [[poll]] = await pool.query("SELECT id FROM weekly_lineup_polls WHERE status='open' ORDER BY week_start DESC LIMIT 1");
+      const nomination = poll ? await getMyNomination(poll.id, req.user.id) : null;
+      if (!nomination) return res.status(403).json({ ok: false, msg: 'Solo los nominados de esta semana pueden crear el vídeo' });
+
+      const prefix = `user-${req.user.id}-poll-${poll.id}-`;
+      const filename = `${prefix}${Date.now()}.mp4`;
+      const layers = Object.fromEntries(LAYER_NAMES.map((name) => [name, req.files[name][0].path]));
+      await renderVoteMeVideo(layers, path.join(videoDir, filename));
+      // Solo se guarda el último vídeo de cada jugador y votación.
+      for (const old of await fs.promises.readdir(videoDir)) {
+        if (old.startsWith(prefix) && old !== filename) fs.promises.unlink(path.join(videoDir, old)).catch(() => {});
+      }
+      res.json({ ok: true, url: `/uploads/vote-me-videos/${filename}` });
+    } catch (e) {
+      console.error('[POST /weekly-lineup/vote-me-video]', e?.message || e);
+      res.status(500).json({ ok: false, msg: 'No se pudo crear el vídeo' });
+    } finally {
+      cleanup();
+    }
+  });
 });
 
 /**
