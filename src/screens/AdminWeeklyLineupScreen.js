@@ -39,6 +39,24 @@ function formatWeek(weekStart, weekEnd) {
   return `${start} - ${end}`;
 }
 
+/** La semana ya se ha jugado (hoy es su lunes siguiente o después): es la que toca votar. */
+function isWeekPlayed(poll, now = new Date()) {
+  const end = parseDateOnly(poll.week_end);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return new Date(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate()) < today;
+}
+
+/**
+ * Qué votación enseñar al entrar: la abierta si la hay; si no, el borrador de
+ * la última semana ya jugada (nunca uno de semanas que aún no se han jugado).
+ */
+function defaultPoll(list) {
+  return list.find((p) => p.status === 'open')
+    || list.find((p) => p.status === 'draft' && isWeekPlayed(p))
+    || list.find((p) => p.status === 'draft')
+    || list[0];
+}
+
 function formatDateTime(value) {
   if (!value) return null;
   return new Date(value).toLocaleString('es-ES', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -61,8 +79,8 @@ export default function AdminWeeklyLineupScreen() {
       const data = Array.isArray(res.data?.data) ? res.data.data : [];
       setPolls(data);
       if (!selectedPollId) {
-        const firstDraft = data.find((p) => p.status === 'draft') || data[0];
-        if (firstDraft) setSelectedPollId(firstDraft.id);
+        const initial = defaultPoll(data);
+        if (initial) setSelectedPollId(initial.id);
       }
     } catch (e) {
       Alert.alert('Error', e?.response?.data?.msg || e.message || 'No se pudieron cargar las votaciones');
@@ -213,7 +231,7 @@ export default function AdminWeeklyLineupScreen() {
               const data = Array.isArray(res.data?.data) ? res.data.data : [];
               setPolls(data);
               setPollDetail(null);
-              setSelectedPollId(data[0]?.id || null);
+              setSelectedPollId(defaultPoll(data)?.id || null);
             } catch (e) {
               Alert.alert('Error', e?.response?.data?.msg || e.message || 'No se pudo eliminar');
             }
@@ -252,7 +270,7 @@ export default function AdminWeeklyLineupScreen() {
                 {formatWeek(poll.week_start, poll.week_end)}
               </Text>
               <Text style={[styles.weekTabStatus, selectedPollId === poll.id && styles.weekTabStatusActive]}>
-                {STATUS_LABELS[poll.status]}
+                {poll.status === 'draft' && !isWeekPlayed(poll) ? 'Aún no jugada' : STATUS_LABELS[poll.status]}
               </Text>
             </TouchableOpacity>
           ))}

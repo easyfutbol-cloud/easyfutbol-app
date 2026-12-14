@@ -98,6 +98,16 @@ export function computeVotingWindow(weekStart) {
   return { opensAt, closesAt };
 }
 
+/** La semana (lunes `weekStart`) ya ha terminado: hoy, en Madrid, es su lunes siguiente o después. */
+export function isWeekPlayed(weekStart, now = new Date()) {
+  return getWeekBounds(now).weekStart >= addDays(weekStart, 7);
+}
+
+function formatShortDate(dateStr) {
+  const [, m, d] = dateStr.split('-');
+  return `${d}/${m}`;
+}
+
 const windowParams = (weekStart) => {
   const { opensAt, closesAt } = computeVotingWindow(weekStart);
   return [opensAt ? toMysqlUtc(opensAt) : null, closesAt ? toMysqlUtc(closesAt) : null];
@@ -149,6 +159,12 @@ export async function openPoll(pollId) {
   const missing = POSITIONS.filter((position) => Number(counts[position] || 0) < 1);
   if (missing.length) {
     return { ok: false, msg: `Falta al menos un candidato en: ${missing.map((p) => POSITION_LABELS[p]).join(', ')}` };
+  }
+
+  // Se vota la semana ya jugada: no se puede abrir una que aún no ha terminado
+  // (así no se abre por error la de la semana que viene).
+  if (!isWeekPlayed(poll.week_start)) {
+    return { ok: false, msg: `Esa semana aún no se ha jugado: se vota a partir del lunes ${formatShortDate(addDays(poll.week_start, 7))}` };
   }
 
   // Abrirla fuera de plazo haría que el cierre automático la cerrase enseguida.

@@ -44,3 +44,14 @@ test('notifyVotingOpen avisa una vez a cada usuario con notificaciones y abre la
   assert.equal(calls[0].data.screen, 'WeeklyLineupVote');
   assert.equal(calls[0].dedupeKey, `weekly-lineup-open:42:${calls[0].userId}`);
 });
+
+test('isWeekPlayed: solo se puede votar una semana ya terminada', async () => {
+  const { isWeekPlayed } = await import('../src/services/weeklyLineupService.js');
+  const monday14 = new Date('2026-12-14T17:00:00Z'); // lunes 14/12, 18:00 en Madrid
+  assert.equal(isWeekPlayed('2026-12-07', monday14), true);
+  assert.equal(isWeekPlayed('2026-12-14', monday14), false);
+  assert.equal(isWeekPlayed('2026-12-21', monday14), false);
+  assert.equal(isWeekPlayed('2026-11-30', monday14), true);
+  // domingo 13/12 a las 23:30 en Madrid: la semana 7–13 aún no ha terminado
+  assert.equal(isWeekPlayed('2026-12-07', new Date('2026-12-13T22:30:00Z')), false);
+});
