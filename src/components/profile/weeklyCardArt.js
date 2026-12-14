@@ -2716,6 +2716,188 @@ const founders = {
   },
 };
 
+// --- Plus (edición especial: la tienes mientras seas Plus) ---
+// Tarjeta negra de socio: trama de fibra de carbono, monograma de "+" y
+// destellos en oro por toda la carta (un brillo lo cruza), rayos art déco que salen de un
+// medallón de esmalte negro en la punta, doble filete de oro por dentro del
+// marco, gemas talladas a los lados del pie y polvo de oro. Arriba, "MIEMBRO".
+const plusAt = (x, y, a, t) => `M${x - t} ${y - a} L${x + t} ${y - a} L${x + t} ${y - t} L${x + a} ${y - t} L${x + a} ${y + t} L${x + t} ${y + t} L${x + t} ${y + a} L${x - t} ${y + a} L${x - t} ${y + t} L${x - a} ${y + t} L${x - a} ${y - t} L${x - t} ${y - t} Z`;
+// Monograma de socio: "+" y destellos alternos en rejilla al tresbolillo
+const PLUS_GRID = (() => {
+  const plusD = []; const starD = [];
+  for (let row = 0; row < 17; row += 1) {
+    for (let col = 0; col < 12; col += 1) {
+      const x = col * 18 + (row % 2 ? 9 : 0) - 4; const y = row * 18 + 4;
+      if ((row + col) % 2) plusD.push(plusAt(x, y, 3, 0.9));
+      else starD.push(star4(x, y, 2.4, 0.2));
+    }
+  }
+  return { plus: plusD.join(' '), stars: starD.join(' ') };
+})();
+// Fibra de carbono: dos tramas de líneas finas en diagonal
+const PLUS_WEAVE = [1, -1].map((dir) => Array.from({ length: 120 }, (_, i) => {
+  const x = i * 4 - 150;
+  return dir > 0 ? `M${x} 300 L${x + 300} 0` : `M${x} 0 L${x + 300} 300`;
+}).join(' '));
+const PLUS_MEDAL = { cx: 100, cy: 263, r: 11.5 };
+// Rayos art déco desde el medallón, en abanico hacia arriba
+const PLUS_RAYS = Array.from({ length: 19 }, (_, i) => {
+  const a = (-168 + i * (156 / 18)) * (Math.PI / 180); const b = a + 0.035;
+  const { cx, cy } = PLUS_MEDAL;
+  return `M${cx} ${cy} L${cx + 300 * Math.cos(a)} ${cy + 300 * Math.sin(a)} L${cx + 300 * Math.cos(b)} ${cy + 300 * Math.sin(b)} Z`;
+});
+const octagon = (cx, cy, r) => `M${Array.from({ length: 8 }, (_, i) => {
+  const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+  return `${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`;
+}).join(' L')} Z`;
+// Gemas talladas a los lados del pie
+const PLUS_GEMS = [[33, 239], [167, 239]];
+const gem = (x, y, s) => ({
+  outline: `M${x} ${y - s} L${x + s * 0.62} ${y} L${x} ${y + s} L${x - s * 0.62} ${y} Z`,
+  facets: `M${x - s * 0.62} ${y} L${x + s * 0.62} ${y} M${x} ${y - s} L${x - s * 0.22} ${y} L${x} ${y + s} L${x + s * 0.22} ${y} Z`,
+});
+// Polvo de oro: [x, y, radio, grupo]. Nunca sobre el nombre (y 118–160).
+const PLUS_DUST = Array.from({ length: 20 }, (_, i) => {
+  const r = (k) => ((Math.sin((i + 11) * 91.731 * k) * 43758.5453) % 1 + 1) % 1;
+  return [16 + r(1) * 168, 16 + r(2) * 214, 1.2 + r(3) * 2.2, i % 3];
+}).filter(([, y, rad]) => y + rad * 1.4 + 3 < 118 || y - rad * 1.4 - 3 > 160);
+const PLUS_AVATAR = { cx: 133.5, cy: 78.5 };
+
+function PlusMedal({ id }) {
+  const { cx, cy, r } = PLUS_MEDAL;
+  const s = 4.4; const t = 1.35;
+  return (
+    <G>
+      <Path d={octagon(cx, cy, r + 1.6)} fill={`url(#${id}-pgold)`} />
+      <Path d={octagon(cx, cy, r)} fill={`url(#${id}-enamel)`} stroke="#000" strokeWidth={0.3} />
+      <Path d={octagon(cx, cy, r - 2.2)} fill="none" stroke={`url(#${id}-pgold)`} strokeWidth={0.35} opacity={0.8} />
+      <Path d={`M${cx - t} ${cy - s} L${cx + t} ${cy - s} L${cx + t} ${cy - t} L${cx + s} ${cy - t} L${cx + s} ${cy + t} L${cx + t} ${cy + t} L${cx + t} ${cy + s} L${cx - t} ${cy + s} L${cx - t} ${cy + t} L${cx - s} ${cy + t} L${cx - s} ${cy - t} L${cx - t} ${cy - t} Z`}
+        fill={`url(#${id}-pgold)`} stroke="#5c430c" strokeWidth={0.25} />
+    </G>
+  );
+}
+
+function PlusGems({ id }) {
+  return PLUS_GEMS.map(([x, y]) => {
+    const g = gem(x, y, 6.2);
+    return (
+      <G key={x}>
+        <Path d={g.outline} fill={`url(#${id}-pgold)`} stroke="#5c430c" strokeWidth={0.35} />
+        <Path d={g.facets} fill="#fff6d8" fillOpacity={0.25} stroke="#7a5a12" strokeWidth={0.3} />
+      </G>
+    );
+  });
+}
+
+const MONTHS_SHORT = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+
+const plus = {
+  hideEmblem: true,
+  yearInArt: true,
+  footerTop: 229,
+  footerRibbon: true,
+  defs: (id) => [
+    <LinearGradient key="pgold" id={`${id}-pgold`} x1="0" y1="0" x2="1" y2="1">
+      <Stop offset="0" stopColor="#fff6d8" />
+      <Stop offset="0.35" stopColor="#e9c25a" />
+      <Stop offset="0.6" stopColor="#fff0b8" />
+      <Stop offset="1" stopColor="#8c6614" />
+    </LinearGradient>,
+    <RadialGradient key="enamel" id={`${id}-enamel`} cx="40%" cy="35%" r="70%">
+      <Stop offset="0" stopColor="#3a3328" />
+      <Stop offset="0.6" stopColor="#0d0b08" />
+      <Stop offset="1" stopColor="#000000" />
+    </RadialGradient>,
+    <RadialGradient key="phalo" id={`${id}-phalo`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ffd56b" stopOpacity="0.32" />
+      <Stop offset="0.6" stopColor="#c9992e" stopOpacity="0.08" />
+      <Stop offset="1" stopColor="#c9992e" stopOpacity="0" />
+    </RadialGradient>,
+    <RadialGradient key="medalglow" id={`${id}-medalglow`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ffd56b" stopOpacity="0.5" />
+      <Stop offset="1" stopColor="#ffd56b" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  back: (id, clock, card, live) => (
+    <G>
+      {/* Fibra de carbono */}
+      <G fill="none" strokeWidth={1.1}>
+        <Path d={PLUS_WEAVE[0]} stroke="#ffffff" opacity={0.035} />
+        <Path d={PLUS_WEAVE[1]} stroke="#000000" opacity={0.45} />
+      </G>
+      {/* Rayos art déco desde el medallón */}
+      <G opacity={0.075}>{PLUS_RAYS.map((d, i) => <Path key={i} d={d} fill="#ffe08a" />)}</G>
+      {live ? null : <Circle cx={PLUS_AVATAR.cx} cy={PLUS_AVATAR.cy} r={60} fill={`url(#${id}-phalo)`} />}
+      {/* Monograma de socio */}
+      <Path d={PLUS_GRID.plus} fill="#e9c25a" opacity={0.15} />
+      <Path d={PLUS_GRID.stars} fill="#e9c25a" opacity={0.08} />
+      {/* MIEMBRO arriba en el centro */}
+      <Path d="M74 24 L86 24 M114 24 L126 24" stroke="#e9c25a" strokeWidth={0.5} opacity={0.8} />
+      <SvgText x={100} y={26} textAnchor="middle" fontSize={6.2} fontWeight="900" letterSpacing={1.6} fill="#f2cf75">MIEMBRO</SvgText>
+      <Path d={star4(100, 15.5, 2.6, 0.2)} fill="#fff0b8" />
+    </G>
+  ),
+  over: (id, clock, card, live) => (
+    <G>
+      {live ? null : <Circle cx={PLUS_MEDAL.cx} cy={PLUS_MEDAL.cy} r={20} fill={`url(#${id}-medalglow)`} />}
+      <PlusMedal id={id} />
+      <PlusGems id={id} />
+      {live ? null : PLUS_DUST.map(([x, y, r], i) => <Path key={i} d={star4(x, y, r, 0.22)} fill="#ffe08a" opacity={i % 3 ? 0.35 : 0.8} />)}
+    </G>
+  ),
+  // Doble filete de oro: el del marco y otro más fino por dentro
+  rim: (id) => (
+    <G>
+      <Path d={INNER} fill="none" stroke={`url(#${id}-pgold)`} strokeWidth={1.3} />
+      <G transform="translate(100 145) scale(0.955) translate(-100 -145)">
+        <Path d={INNER} fill="none" stroke={`url(#${id}-pgold)`} strokeWidth={0.45} strokeOpacity={0.7} />
+      </G>
+    </G>
+  ),
+  // En movimiento: halo que respira tras la foto, brillo del medallón, gemas
+  // que destellan y polvo de oro que flota (todo por el driver nativo).
+  live: ({ id, u, clock }) => {
+    const lid = `${id}-live`;
+    return (
+      <LiveRoot>
+        <LiveHalo u={u} clock={clock} cx={PLUS_AVATAR.cx} cy={PLUS_AVATAR.cy} rMin={52} rMax={62} cycles={2}
+          defs={plus.defs(lid)} fill={`url(#${lid}-phalo)`} />
+        <LiveHalo u={u} clock={clock} cx={PLUS_MEDAL.cx} cy={PLUS_MEDAL.cy} rMin={16} rMax={22} cycles={3}
+          defs={plus.defs(`${lid}m`)} fill={`url(#${lid}m-medalglow)`} />
+        {PLUS_GEMS.map(([x, y], i) => (
+          <LiveSpark key={x} u={u} clock={clock} x={x} y={y - 4} r={4.2} k={0.16} fill="#ffffff" phase={0.2 + i * 0.45} min={0} max={0.95} length={0.16} />
+        ))}
+        <LiveGlints u={u} clock={clock} items={PLUS_DUST} fill="#ffe08a" />
+      </LiveRoot>
+    );
+  },
+  // Brillos de oro que cruzan el "+" grabado y el marco
+  shine: ({ u, clock }) => (
+    <>
+      <NativeSweep
+        u={u} angle={20} origin={[100, 145]} width={50} height={420} peak={0.7}
+        center={cycled(clock, 0.5, [[0, -170], [0.5, 170], [1, 170]])}
+        content={(
+          <G>
+            <Defs><ClipPath id="plus-sweep-clip"><Path d={INNER} /></ClipPath></Defs>
+            <G clipPath="url(#plus-sweep-clip)"><Path d={PLUS_GRID.plus} fill="#fff3c4" /><Path d={PLUS_GRID.stars} fill="#fff3c4" /></G>
+          </G>
+        )}
+      />
+      <NativeSweep
+        u={u} angle={-30} origin={[100, 145]} width={60} height={450} peak={0.95}
+        center={cycled(clock, 0.1, [[0, -190], [0.45, 190], [1, 190]])}
+        content={<Path d={`${SHIELD} ${INNER}`} fillRule="evenodd" fill="#fff3c4" />}
+      />
+    </>
+  ),
+  subText: (card) => {
+    const [y, m] = String(card?.plus?.since || '').split('-').map(Number);
+    const since = y && m ? `DESDE ${MONTHS_SHORT[m - 1]} ${y}` : 'MIEMBRO PLUS';
+    return `${since} · ${card.matches_played} PJ`;
+  },
+};
+
 // --- Hall of Fame (edición especial, firmada) ---
 // Negro y oro: corona y "HALL OF FAME" arriba, laurel alrededor de la foto,
 // rayos art déco y vetas doradas. En lugar de atributos lleva sus totales
@@ -3402,4 +3584,4 @@ const clubSaves100 = clubSavesArt({
   studs: true, rays: true,
 });
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, mundialFemenino, piscina, chiringuito, finDeAno, founders, hallOfFame, clubMatches25, clubMatches50, clubMatches100, clubGoals25, clubGoals50, clubGoals100, clubGoals200, clubMvp10, clubMvp25, clubMvp50, clubSaves25, clubSaves50, clubSaves100 };
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, mundialFemenino, piscina, chiringuito, finDeAno, founders, hallOfFame, plus, clubMatches25, clubMatches50, clubMatches100, clubGoals25, clubGoals50, clubGoals100, clubGoals200, clubMvp10, clubMvp25, clubMvp50, clubSaves25, clubSaves50, clubSaves100 };

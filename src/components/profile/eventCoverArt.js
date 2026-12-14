@@ -1690,4 +1690,139 @@ const hallOfFameCover = {
   },
 };
 
-export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, diaDeporte, villalar, diaLibro, diaMadre, sanPedroRegalado, founders, hallOfFame: hallOfFameCover };
+// --- Plus (edición especial: mientras seas Plus) ---------------------------------
+// Como la carta: negro con fibra de carbono, monograma de "+" y destellos en
+// oro (en movimiento se encienden por turnos), doble filete de oro y, a la
+// derecha, el medallón de esmalte negro con su "+" de oro entre dos gemas,
+// del que salen rayos art déco. A la izquierda "Plus" en letra de gala y
+// desde cuándo es Plus (extras.plus.since).
+const PC_MEDAL = { cx: 268, cy: 98, r: 27 };
+const PC_GEMS = [[222, 104], [314, 104]];
+const PC_MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const pcPlus = (x, y, a, t) => `M${x - t} ${y - a} L${x + t} ${y - a} L${x + t} ${y - t} L${x + a} ${y - t} L${x + a} ${y + t} L${x + t} ${y + t} L${x + t} ${y + a} L${x - t} ${y + a} L${x - t} ${y + t} L${x - a} ${y + t} L${x - a} ${y - t} L${x - t} ${y - t} Z`;
+const pcOctagon = (cx, cy, r) => `M${Array.from({ length: 8 }, (_, i) => {
+  const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+  return `${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`;
+}).join(' L')} Z`;
+// Monograma: [x, y, grupo, "+" o destello]; 3 grupos que se encienden por turnos
+const PC_GRID = (() => {
+  const out = [];
+  for (let row = 0; row < 11; row += 1) {
+    for (let col = 0; col < 19; col += 1) {
+      const x = col * 18 + (row % 2 ? 9 : 0) - 4; const y = row * 18 + 2;
+      out.push([x, y, (row * 7 + col * 3) % 3, (row + col) % 2 === 1]);
+    }
+  }
+  return out;
+})();
+const pcGridD = (items, plus) => items.filter(([, , , p]) => p === plus).map(([x, y]) => (plus ? pcPlus(x, y, 3, 0.9) : star4(x, y, 2.4, 0.2))).join(' ');
+const PC_WEAVE = [1, -1].map((dir) => Array.from({ length: 130 }, (_, i) => {
+  const x = i * 4 - 200;
+  return dir > 0 ? `M${x} 190 L${x + 190} 0` : `M${x} 0 L${x + 190} 190`;
+}).join(' '));
+const PC_RAYS = Array.from({ length: 17 }, (_, i) => {
+  const a = (-186 + i * (172 / 16)) * (Math.PI / 180); const b = a + 0.03;
+  const { cx, cy } = PC_MEDAL;
+  return `M${cx} ${cy} L${cx + 400 * Math.cos(a)} ${cy + 400 * Math.sin(a)} L${cx + 400 * Math.cos(b)} ${cy + 400 * Math.sin(b)} Z`;
+});
+// Polvo de oro: fuera del título (x < 150, y < 104) y del medallón
+const PC_DUST = [[168, 34, 2.6], [196, 62, 2], [232, 40, 1.8], [300, 70, 2.2], [150, 112, 2], [208, 132, 1.8], [306, 140, 2.4], [178, 88, 1.6]];
+const pcGem = (x, y, s) => ({
+  outline: `M${x} ${y - s} L${x + s * 0.62} ${y} L${x} ${y + s} L${x - s * 0.62} ${y} Z`,
+  facets: `M${x - s * 0.62} ${y} L${x + s * 0.62} ${y} M${x} ${y - s} L${x - s * 0.22} ${y} L${x} ${y + s} L${x + s * 0.22} ${y} Z`,
+});
+
+function PcMedal({ id }) {
+  const { cx, cy, r } = PC_MEDAL;
+  return (
+    <G>
+      <Path d={pcOctagon(cx, cy, r + 3.4)} fill={`url(#${id}-pcgold)`} />
+      <Path d={pcOctagon(cx, cy, r)} fill={`url(#${id}-pcenamel)`} stroke="#000" strokeWidth={0.5} />
+      <Path d={pcOctagon(cx, cy, r - 4.5)} fill="none" stroke={`url(#${id}-pcgold)`} strokeWidth={0.7} opacity={0.8} />
+      <Path d={pcPlus(cx, cy, 11, 3.4)} fill={`url(#${id}-pcgold)`} stroke="#5c430c" strokeWidth={0.5} />
+    </G>
+  );
+}
+
+const plusCover = {
+  defs: (id) => [
+    <RadialGradient key="bg" id={`${id}-pcbg`} cx="80%" cy="55%" r="90%">
+      <Stop offset="0" stopColor="#2a2418" />
+      <Stop offset="0.45" stopColor="#0d0b08" />
+      <Stop offset="1" stopColor="#020202" />
+    </RadialGradient>,
+    <LinearGradient key="gold" id={`${id}-pcgold`} x1="0" y1="0" x2="1" y2="1">
+      <Stop offset="0" stopColor="#fff6d8" />
+      <Stop offset="0.35" stopColor="#e9c25a" />
+      <Stop offset="0.6" stopColor="#fff0b8" />
+      <Stop offset="1" stopColor="#8c6614" />
+    </LinearGradient>,
+    <LinearGradient key="title" id={`${id}-pctitle`} x1="0" y1="0" x2="0" y2="1">
+      <Stop offset="0" stopColor="#fff6d8" />
+      <Stop offset="0.5" stopColor="#f0cd6e" />
+      <Stop offset="1" stopColor="#b8862a" />
+    </LinearGradient>,
+    <RadialGradient key="enamel" id={`${id}-pcenamel`} cx="40%" cy="35%" r="70%">
+      <Stop offset="0" stopColor="#3a3328" />
+      <Stop offset="0.6" stopColor="#0d0b08" />
+      <Stop offset="1" stopColor="#000000" />
+    </RadialGradient>,
+    <RadialGradient key="halo" id={`${id}-pchalo`} cx="50%" cy="50%" r="50%">
+      <Stop offset="0" stopColor="#ffd56b" stopOpacity="0.45" />
+      <Stop offset="0.6" stopColor="#c9992e" stopOpacity="0.12" />
+      <Stop offset="1" stopColor="#c9992e" stopOpacity="0" />
+    </RadialGradient>,
+  ],
+  draw: (id, clock, live, extras) => {
+    const [y, m] = String(extras?.plus?.since || '').split('-').map(Number);
+    const tag = y && m ? `MIEMBRO DESDE ${PC_MONTHS[m - 1].toUpperCase()} ${y}` : 'EDICIÓN ESPECIAL · SOCIOS';
+    return (
+      <G>
+        <Rect width={320} height={180} fill={`url(#${id}-pcbg)`} />
+        <G fill="none" strokeWidth={1.1}>
+          <Path d={PC_WEAVE[0]} stroke="#ffffff" opacity={0.035} />
+          <Path d={PC_WEAVE[1]} stroke="#000000" opacity={0.45} />
+        </G>
+        <G opacity={0.07}>{PC_RAYS.map((d, i) => <Path key={i} d={d} fill="#ffe08a" />)}</G>
+        {/* Monograma: quieto aquí; en movimiento se enciende por grupos (live) */}
+        {live ? null : <Path d={pcGridD(PC_GRID, true)} fill="#e9c25a" opacity={0.14} />}
+        {live ? null : <Path d={pcGridD(PC_GRID, false)} fill="#e9c25a" opacity={0.08} />}
+        {/* Doble filete de oro */}
+        <Rect x={9} y={27} width={302} height={128} rx={5} fill="none" stroke={`url(#${id}-pcgold)`} strokeWidth={0.9} opacity={0.75} />
+        <Rect x={13} y={31} width={294} height={120} rx={3.5} fill="none" stroke={`url(#${id}-pcgold)`} strokeWidth={0.4} opacity={0.55} />
+        {live ? null : <Circle cx={PC_MEDAL.cx} cy={PC_MEDAL.cy} r={48} fill={`url(#${id}-pchalo)`} />}
+        <PcMedal id={id} />
+        {PC_GEMS.map(([x, gy]) => {
+          const g = pcGem(x, gy, 9);
+          return (
+            <G key={x}>
+              <Path d={g.outline} fill={`url(#${id}-pcgold)`} stroke="#5c430c" strokeWidth={0.4} />
+              <Path d={g.facets} fill="#fff6d8" fillOpacity={0.25} stroke="#7a5a12" strokeWidth={0.35} />
+            </G>
+          );
+        })}
+        {live ? null : PC_DUST.map(([x, dy, r], i) => <Path key={i} d={star4(x, dy, r, 0.22)} fill="#ffe08a" opacity={i % 3 ? 0.4 : 0.85} />)}
+        {/* Nombre */}
+        <SvgText x={22} y={44} fontSize={8.5} fontWeight="800" fill="#f2cf75" letterSpacing={3.5}>EASYFUTBOL</SvgText>
+        <SvgText x={19} y={84} fontFamily={GALA_FONT} fontWeight="700" fontSize={44} letterSpacing={1} fill={`url(#${id}-pctitle)`}>Plus</SvgText>
+        <Path d={pcPlus(112, 62, 7, 2.1)} fill={`url(#${id}-pcgold)`} />
+        <SvgText x={22} y={99} fontSize={7} fontWeight="800" fill="#e9c25a" letterSpacing={2.4}>{tag}</SvgText>
+      </G>
+    );
+  },
+  live: ({ id, u, clock }) => {
+    const pid = `${id}-lv`;
+    return (
+      <>
+        <LiveTwinkleGroups u={u} clock={clock} box={[0, 0, 320, 180]} items={PC_GRID} phaseOf={([, , g]) => g * 0.3} min={0.25} max={1} length={0.35}
+          render={([x, gy, , p], i) => <Path key={i} d={p ? pcPlus(x, gy, 3, 0.9) : star4(x, gy, 2.4, 0.2)} fill="#e9c25a" opacity={p ? 0.2 : 0.12} />} />
+        <LiveHalo u={u} defs={plusCover.defs(pid)} clock={clock} cx={PC_MEDAL.cx} cy={PC_MEDAL.cy} rMin={38} rMax={50} cycles={2} fill={`url(#${pid}-pchalo)`} />
+        {PC_GEMS.map(([x, gy], i) => <LiveSpark key={x} u={u} clock={clock} x={x} y={gy - 6} r={6} k={0.16} fill="#ffffff" phase={0.2 + i * 0.45} min={0} max={0.95} length={0.16} />)}
+        <LiveSpark u={u} clock={clock} x={PC_MEDAL.cx + 21} y={PC_MEDAL.cy - 21} r={7} k={0.14} fill="#fff6d8" phase={0.65} min={0} max={1} length={0.18} />
+        <LiveGlints u={u} clock={clock} items={PC_DUST} fill="#ffe08a" />
+      </>
+    );
+  },
+};
+
+export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, diaDeporte, villalar, diaLibro, diaMadre, sanPedroRegalado, founders, hallOfFame: hallOfFameCover, plus: plusCover };

@@ -12,7 +12,7 @@ import { FinDeAnoAlbumSlot } from '../components/profile/FinDeAnoTeaser';
 import { HofSignatureButton, HofSignatureHelp, hofNeedsSignature } from '../components/profile/HofSignatureHelp';
 import { teaserPhase } from '../components/profile/finDeAnoTeaserDates';
 import {
-  CARD_BY_KEY, POSITION_NAMES, VIA_LABELS, albumMonths, currentWeekStart, isSpecialCard, keyFor, shortDate, slotState,
+  CARD_BY_KEY, MONTH_NAMES, PLUS_CARD_KEY, POSITION_NAMES, VIA_LABELS, albumMonths, currentWeekStart, isSpecialCard, keyFor, shortDate, slotState,
 } from '../utils/weeklyCards';
 
 // Álbum de cartas semanales: un hueco por semana. Las ganadas se ven con la
@@ -33,6 +33,27 @@ function Shield({ width, fill, stroke, dashed, children }) {
     </View>
   );
 }
+
+/** Hueco de la carta Plus para quien no es Plus: lleva a la pantalla del Plus. */
+function PlusLockedSlot({ width, onPress }) {
+  return (
+    <TouchableOpacity style={[styles.slot, { width }]} onPress={onPress} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Carta Plus: hazte Plus para tenerla">
+      <Shield width={width} fill="#0e0c08" stroke="#c9992e">
+        <Ionicons name="lock-closed" size={18} color="#f2cf75" />
+        <Text style={styles.plusSlotTitle}>Carta Plus</Text>
+        <Text style={styles.plusSlotCta}>Hazte Plus</Text>
+      </Shield>
+      <Text style={styles.slotLabel} numberOfLines={1}>Plus</Text>
+      <Text style={styles.slotSpecial}>Edición especial</Text>
+    </TouchableOpacity>
+  );
+}
+
+/** "oct 2026" a partir de "2026-10-14". */
+const monthYear = (day) => {
+  const [y, m] = String(day || '').split('-').map(Number);
+  return y && m ? `${MONTH_NAMES[m - 1].toLowerCase()} ${y}` : null;
+};
 
 function Slot({ slot, state, owned, theme, width, mine, equipped, player, onOpen, label: customLabel }) {
   const label = customLabel || (slot.week ? `Sem ${slot.week} · ${shortDate(slot.week_start)}` : 'Fin de año');
@@ -153,6 +174,8 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
 
   const weekly = useMemo(() => (album?.cards || []).filter((c) => !isSpecialCard(c.key)), [album]);
   const specials = useMemo(() => (album?.cards || []).filter((c) => isSpecialCard(c.key)), [album]);
+  // Quien no es Plus ve el hueco de la carta Plus (is_plus llega del servidor; sin él no se enseña)
+  const showPlusSlot = mine && album?.is_plus === false && !specials.some((c) => c.key === PLUS_CARD_KEY);
   const byWeek = useMemo(() => Object.fromEntries(weekly.map((c) => [c.week_start, c])), [weekly]);
   const currentWeek = album?.current?.week_start || currentWeekStart();
   const tile = Math.floor((screenWidth - 32 - 2 * 12) / 3);
@@ -214,7 +237,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
           {mine ? (
             <CurrentWeek current={album.current} position={album.position} positionFrom={album.position_counts_from} challenges={album.challenges} onChoosePosition={() => navigation.navigate('SportProfile')} />
           ) : null}
-          {specials.length ? (
+          {specials.length || showPlusSlot ? (
             <View style={styles.month}>
               <View style={styles.rowBetween}>
                 <Text style={styles.monthTitle}>Edición especial</Text>
@@ -226,6 +249,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
                     equipped={owned.key === album.equipped_card_key} player={player} onOpen={setOpen}
                     label={owned.card?.founder_no ? `${CARD_BY_KEY[owned.key].title} · Nº ${owned.card.founder_no}` : owned.card?.hof?.no ? `${CARD_BY_KEY[owned.key].title} · Nº ${owned.card.hof.no}` : CARD_BY_KEY[owned.key].title} />
                 ))}
+                {showPlusSlot ? <PlusLockedSlot width={tile} onPress={() => navigation.navigate('Plus')} /> : null}
               </View>
             </View>
           ) : null}
@@ -266,7 +290,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
               {openTheme.level === 'special' ? <Text style={styles.specialTag}>Edición especial</Text> : null}
               <WeeklyCard theme={openTheme} card={open.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} width={Math.min(screenWidth - 80, 300, (screenHeight - (mine && hofNeedsSignature(open.card) ? 470 : 400)) / 1.45)} animated />
               <Text style={styles.modalTitle}>{openTheme.title}</Text>
-              <Text style={styles.modalSub}>{openTheme.week ? `Semana ${openTheme.week} · ${openTheme.dates}` : open.card?.founder_no ? `Founder Nº ${open.card.founder_no} · ${openTheme.dates}` : open.card?.hof?.no ? `Hall of Fame Nº ${open.card.hof.no} · ${openTheme.dates}` : open.card?.club ? openTheme.dates : 'Carta especial · 2026'}</Text>
+              <Text style={styles.modalSub}>{openTheme.week ? `Semana ${openTheme.week} · ${openTheme.dates}` : open.key === PLUS_CARD_KEY ? (monthYear(open.card?.plus?.since) ? `Plus desde ${monthYear(open.card.plus.since)} · ${openTheme.dates}` : openTheme.dates) : open.card?.founder_no ? `Founder Nº ${open.card.founder_no} · ${openTheme.dates}` : open.card?.hof?.no ? `Hall of Fame Nº ${open.card.hof.no} · ${openTheme.dates}` : open.card?.club ? openTheme.dates : 'Carta especial · 2026'}</Text>
               <Text style={styles.modalSub}>{VIA_LABELS[open.via] || ''} · media de entonces</Text>
               {mine ? (
                 album.equipped_card_key === open.key ? (
@@ -327,6 +351,8 @@ const styles = StyleSheet.create({
   slotLegend: { color: GOLD, fontSize: 10, fontWeight: '800', marginTop: 1 },
   slotStrong: { color: '#fdba74', fontSize: 12, fontWeight: '800', marginTop: 6 },
   slotSmall: { color: '#d4d4d8', fontSize: 11, marginTop: 3, textAlign: 'center', paddingHorizontal: 10 },
+  plusSlotTitle: { color: '#f2cf75', fontSize: 12, fontWeight: '800', marginTop: 6 },
+  plusSlotCta: { color: '#d4d4d8', fontSize: 11, marginTop: 3, textDecorationLine: 'underline' },
   slotQuestion: { color: '#3a3a40', fontSize: 34, fontWeight: '900' },
   equippedBadge: { position: 'absolute', top: 6, left: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: GOLD, alignItems: 'center', justifyContent: 'center' },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', alignItems: 'center', justifyContent: 'center', padding: 20 },

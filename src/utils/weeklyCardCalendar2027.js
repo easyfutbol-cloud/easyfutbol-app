@@ -135,6 +135,12 @@ export const SPECIAL_CARDS = [
     ...t('Hall of Fame', 'HALL OF FAME', 'special', ['#2b2210', '#0e0b05', '#030201'], GOLD, '#f5d27a', 'none', [], 'trophy', { art: 'hallOfFame' }),
   },
   {
+    // Edición especial Plus: la tiene quien es Plus mientras lo sea (se da y se
+    // quita sola). Tarjeta negra de socio con oro; lleva desde cuándo es Plus.
+    key: '2026-plus', year: 2026, week: null, dates: 'Mientras seas Plus', sede: null,
+    ...t('Plus', 'EASYFUTBOL PLUS', 'special', ['#1d1a14', '#0b0a08', '#020202'], ['#fff2c6', '#c9992e', '#15110a', '#e8c25a', '#6b4e10'], '#f2cf75', 'none', [], 'plus-circle', { art: 'plus' }),
+  },
+  {
     // Clubes del Hall of Fame: una carta por club al llegar a la cifra.
     // Partidos y goles: 25 bronce, 50 plata, 100 oro; goles también 200 (platino).
     key: '2026-club-matches-25', year: 2026, week: null, dates: 'Club del Hall of Fame', sede: null,
