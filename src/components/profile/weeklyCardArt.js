@@ -2849,7 +2849,10 @@ const plus = {
   footerTop: 229,
   footerRibbon: true,
   // Carta clara: media en oro oscuro, nombre y números en marrón, brillo blanco detrás
-  ink: { number: '#8a5a0c', name: '#3d2606', value: '#3d2606', sub: '#8a4a12', glow: 'rgba(255,255,255,0.95)' },
+  // Números de las estadísticas en el mismo naranja que su etiqueta (GOL, ASI…)
+  ink: { number: '#8a5a0c', name: '#3d2606', value: '#c24400', sub: '#8a4a12', glow: 'rgba(255,255,255,0.95)' },
+  // Sin la línea naranja bajo el nombre
+  hideDivider: true,
   defs: (id) => [
     <LinearGradient key="pgold" id={`${id}-pgold`} x1="0" y1="0" x2="1" y2="1">
       <Stop offset="0" stopColor="#fff6d8" />
