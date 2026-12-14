@@ -249,13 +249,13 @@ export default function PlusScreen({ navigation }) {
           </View>
           <View style={styles.billingNoticeCopy}>
             <Text style={styles.billingNoticeEyebrow}>IMPORTANTE · FACTURACIÓN</Text>
-            <Text style={styles.billingNoticeTitle}>Se cobra el mes completo</Text>
+            <Text style={styles.billingNoticeTitle}>Un mes desde tu alta</Text>
             <Text style={styles.billingNoticeText}>
-              Al suscribirte se cobra inmediatamente el precio mensual completo, independientemente del día del mes. No se prorratea.
+              Al suscribirte se cobra el primer mes. Cada renovación llega un mes después: si te apuntas el día 15, el siguiente cobro es el 15 del mes siguiente.
             </Text>
             <View style={styles.billingRenewalRow}>
               <Ionicons name="repeat" size={17} color={colors.orange} />
-              <Text style={styles.billingRenewalText}>El siguiente cobro y todos los posteriores se realizarán el día 1 de cada mes.</Text>
+              <Text style={styles.billingRenewalText}>Te cobramos cada mes el mismo día en que te diste de alta.</Text>
             </View>
           </View>
         </View>
@@ -284,7 +284,7 @@ export default function PlusScreen({ navigation }) {
                 {!isCurrent ? (
                   <View style={styles.planBillingNote}>
                     <Ionicons name="information-circle" size={17} color="#F4C95D" />
-                    <Text style={styles.planBillingNoteText}>Cobro completo al contratar · renovaciones el día 1</Text>
+                    <Text style={styles.planBillingNoteText}>Cobro al contratar · renueva cada mes desde tu alta</Text>
                   </View>
                 ) : null}
                 {!isCurrent ? (
@@ -317,7 +317,7 @@ export default function PlusScreen({ navigation }) {
         </View>
 
         <Text style={styles.terms}>Suscripción mensual con renovación automática. Puedes cancelarla en cualquier momento desde esta pantalla; las ventajas permanecen activas hasta el final del periodo pagado.</Text>
-        <Text style={styles.terms}>El acceso comienza al contratar y el primer cobro completo se realiza en ese momento, sin prorrateo. El siguiente cobro y los sucesivos se realizan el día 1 de cada mes.</Text>
+        <Text style={styles.terms}>El acceso comienza al contratar y el primer cobro se realiza en ese momento. Cada renovación se cobra un mes después de la anterior, el mismo día del mes en que te diste de alta.</Text>
         <Text style={styles.terms}>Política de juego limpio: cancelar con 4 horas o menos o no asistir genera un aviso. Con 3 avisos, las ventajas Plus quedan suspendidas hasta el mes siguiente y las reservas deberán realizarse con EasyPass normales.</Text>
       </ScrollView>
     </View>

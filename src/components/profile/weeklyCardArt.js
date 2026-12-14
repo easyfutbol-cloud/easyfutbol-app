@@ -3023,6 +3023,8 @@ const plus = {
   },
   // Firma aprobada (la suben desde la app y la aprobamos en Panel → Firmas Plus): en el sitio del nombre, como en el Hall of Fame.
   signature: (card) => card?.plus?.signature_url || null,
+  // Bronce oscuro: sobre el champán se lee mejor que el naranja de acento.
+  signatureColor: '#4a2a06',
 };
 
 // --- Hall of Fame (edición especial, firmada) ---

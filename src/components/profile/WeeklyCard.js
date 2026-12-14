@@ -323,7 +323,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
 
       {/* Hall of Fame: con firma, la firma va en el sitio del nombre; sin ella, el nombre en manuscrita */}
       {signatureSource ? (
-        <Image source={signatureSource} resizeMode="contain" tintColor={theme.accent}
+        <Image source={signatureSource} resizeMode="contain" tintColor={art?.signatureColor || theme.accent}
           style={[styles.signature, { left: 8 * u, top: 120 * u, width: 184 * u, height: 37 * u }]} />
       ) : (
         <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.name, glowStyle, scriptName
