@@ -8,6 +8,8 @@ import { api } from '../api/client';
 import { resolveSocialAvatarUrl } from '../components/social/SocialComponents';
 import { avatarSource } from '../utils/defaultAvatar';
 import PlayerCard, { CARD_RATIO } from '../components/profile/PlayerCard';
+import WeeklyCard from '../components/profile/WeeklyCard';
+import { CARD_BY_KEY } from '../utils/weeklyCards';
 
 const TEMPLATE_IMAGE = require('../../assets/weekly-lineup-template.png');
 const TEMPLATE_ASPECT_RATIO = 1080 / 1350;
@@ -58,16 +60,29 @@ function PlayerPin({ player, spot, containerWidth, onOpen }) {
         accessibilityRole="button"
         accessibilityLabel={`Ver perfil de ${player.name}`}
       >
-        <PlayerCard
-          compact
-          card={player.card}
-          name={player.name}
-          nickname={player.nickname}
-          avatarUrl={player.avatar_url}
-          subtitle={player.location}
-          nameColor={player.is_plus ? '#F4C95D' : undefined}
-          width={cardWidth}
-        />
+        {/* Su carta especial si lleva una puesta (quieta: son 8 a la vez y se captura para compartir). */}
+        {player.equipped_card_key && CARD_BY_KEY[player.equipped_card_key] && !player.card.provisional ? (
+          <WeeklyCard
+            theme={CARD_BY_KEY[player.equipped_card_key]}
+            card={player.card}
+            name={player.name}
+            nickname={player.nickname}
+            avatarUrl={player.avatar_url}
+            width={cardWidth}
+            animated={false}
+          />
+        ) : (
+          <PlayerCard
+            compact
+            card={player.card}
+            name={player.name}
+            nickname={player.nickname}
+            avatarUrl={player.avatar_url}
+            subtitle={player.location}
+            nameColor={player.is_plus ? '#F4C95D' : undefined}
+            width={cardWidth}
+          />
+        )}
       </TouchableOpacity>
     );
   }

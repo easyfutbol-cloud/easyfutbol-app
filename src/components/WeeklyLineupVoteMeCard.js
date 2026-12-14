@@ -5,7 +5,7 @@
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import PlayerCard from './profile/PlayerCard';
+import EquippedPlayerCard from './profile/EquippedPlayerCard';
 
 export const VIDEO_WIDTH = 1080;
 export const VIDEO_HEIGHT = 1920;
@@ -57,7 +57,8 @@ export function CardLayer({ k, nomination }) {
   return (
     <View style={{ width: width * k, height: height * k, alignItems: 'center', justifyContent: 'center' }}>
       {nomination.card ? (
-        <PlayerCard card={nomination.card} name={nomination.name} nickname={nomination.nickname} avatarUrl={nomination.avatar_url} width={600 * k} />
+        // Su carta especial si lleva una puesta; quieta (animated=false) para capturarla bien.
+        <EquippedPlayerCard equippedKey={nomination.equipped_card_key} card={nomination.card} name={nomination.name} nickname={nomination.nickname} avatarUrl={nomination.avatar_url} width={600 * k} animated={false} />
       ) : (
         <Text style={[styles.name, { fontSize: 90 * k }]} numberOfLines={2}>{nomination.nickname || nomination.name}</Text>
       )}

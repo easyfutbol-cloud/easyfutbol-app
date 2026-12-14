@@ -311,7 +311,7 @@ export async function getPollWinners(pollId) {
   if (!winnerList.length) return winners;
 
   const [profiles] = await pool.query(
-    'SELECT id, nickname, primary_position FROM users WHERE id IN (?)',
+    'SELECT id, nickname, primary_position, equipped_card_key FROM users WHERE id IN (?)',
     [winnerList.map(({ winner }) => winner.user_id)]
   );
   const profileById = new Map(profiles.map((profile) => [profile.id, profile]));
@@ -319,6 +319,11 @@ export async function getPollWinners(pollId) {
     const profile = profileById.get(winner.user_id);
     winner.nickname = profile?.nickname || null;
     winner.card = computeLineupCard(await getSeasonStats(pool, winner.user_id), profile?.primary_position, position);
+    // La carta especial que lleva puesta (con su firma, número, club…), como en su perfil.
+    winner.equipped_card_key = profile?.equipped_card_key || null;
+    if (winner.equipped_card_key) {
+      Object.assign(winner.card, await equippedEditionExtras(pool, winner.user_id, winner.equipped_card_key).catch(() => ({})));
+    }
   }));
   return winners;
 }
