@@ -1789,9 +1789,9 @@ function PcSun({ id }) {
 const plusCover = {
   defs: (id) => [
     <RadialGradient key="bg" id={`${id}-pcbg`} cx="80%" cy="50%" r="95%">
-      <Stop offset="0" stopColor="#ffffff" />
-      <Stop offset="0.55" stopColor="#fbf6ea" />
-      <Stop offset="1" stopColor="#ead9b4" />
+      <Stop offset="0" stopColor="#f6e8c6" />
+      <Stop offset="0.55" stopColor="#dcc18a" />
+      <Stop offset="1" stopColor="#a98140" />
     </RadialGradient>,
     <LinearGradient key="gold" id={`${id}-pcgold`} x1="0" y1="0" x2="1" y2="1">
       <Stop offset="0" stopColor="#fff2c6" />
@@ -1805,9 +1805,9 @@ const plusCover = {
       <Stop offset="1" stopColor="#b33a00" />
     </LinearGradient>,
     <LinearGradient key="title" id={`${id}-pctitle`} x1="0" y1="0" x2="0" y2="1">
-      <Stop offset="0" stopColor="#e9b44c" />
-      <Stop offset="0.55" stopColor="#b8862a" />
-      <Stop offset="1" stopColor="#7a4a08" />
+      <Stop offset="0" stopColor="#a8721a" />
+      <Stop offset="0.55" stopColor="#7a4a08" />
+      <Stop offset="1" stopColor="#4a2c04" />
     </LinearGradient>,
     <RadialGradient key="enamel" id={`${id}-pcenamel`} cx="40%" cy="35%" r="70%">
       <Stop offset="0" stopColor="#ffb36b" />
