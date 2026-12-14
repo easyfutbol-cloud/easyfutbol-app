@@ -1,3 +1,8 @@
+// Antes las renovaciones de Plus se movían al día 1 de cada mes. Desde el
+// 14/12/2026 cada suscripción renueva un mes después del día de alta (lo
+// normal de Stripe) y los checkouts nuevos ya no llevan renewalAnchor.
+// getRenewalAlignmentUpdate se queda para los checkouts hechos antes del
+// cambio, que se pagaron con la promesa del día 1.
 const madridParts = (date = new Date()) => Object.fromEntries(
   new Intl.DateTimeFormat('en-CA', {
     timeZone:'Europe/Madrid', year:'numeric', month:'2-digit', day:'2-digit',

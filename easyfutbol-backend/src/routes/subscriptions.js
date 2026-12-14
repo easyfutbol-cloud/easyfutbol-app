@@ -3,7 +3,6 @@ import Stripe from 'stripe';
 import { pool } from '../config/db.js';
 import { requireAuth } from '../middlewares/auth.js';
 import { getUserEntitlements, getUserSubscription, listSubscriptionPlans } from '../services/subscriptionService.js';
-import { getFirstDayBillingConfig } from '../services/subscriptionBillingService.js';
 import { applySitePromo, getSitePromo, getSitePromoStripeCouponId, serializeSitePromo } from '../services/sitePromoService.js';
 
 const router = express.Router();
@@ -68,12 +67,11 @@ router.post('/:planCode/checkout', requireAuth, async (req, res) => {
     const [[user]] = await pool.query('SELECT id,email FROM users WHERE id=? LIMIT 1', [req.user.id]);
     const [[previous]] = await pool.query('SELECT stripe_customer_id FROM user_subscriptions WHERE user_id=? AND stripe_customer_id IS NOT NULL ORDER BY id DESC LIMIT 1',[req.user.id]);
     const reusableCustomerId = await getReusableStripeCustomerId(previous?.stripe_customer_id);
-    const billingConfig=getFirstDayBillingConfig();
     // Durante la promo general, la primera cuota lleva el descuento (cupón de un solo uso).
     const promoCouponId = await getSitePromoStripeCouponId(stripe, getSitePromo());
     const metadata = {
       kind:'easyfutbol_subscription', subscriptionPlan:planCode, userId:String(req.user.id), locationId:location ? String(location.id) : '',
-      renewalAnchor:billingConfig.renewalAnchor ? String(billingConfig.renewalAnchor) : '',
+      // Renueva cada mes desde el día de alta (sin renewalAnchor ya no se mueve al día 1).
     };
     const lineItem=priceId ? { price:priceId,quantity:1 } : { price_data:{ currency:String(plan.currency || 'EUR').toLowerCase(),unit_amount:Number(plan.price_cents),recurring:{ interval:plan.billing_interval || 'month' },product_data:{ name:plan.name,description:`Suscripción mensual ${plan.name}${location ? ` · ${location.name}` : ''}` } },quantity:1 };
     const session = await stripe.checkout.sessions.create({

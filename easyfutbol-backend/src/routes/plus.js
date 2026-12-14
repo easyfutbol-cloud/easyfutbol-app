@@ -3,7 +3,6 @@ import Stripe from 'stripe';
 import { pool } from '../config/db.js';
 import { requireAdmin, requireAuth } from '../middlewares/auth.js';
 import { getPlusFairPlayStatus } from '../services/plusFairPlayService.js';
-import { getFirstDayBillingConfig } from '../services/subscriptionBillingService.js';
 import { getSitePromo, getSitePromoStripeCouponId } from '../services/sitePromoService.js';
 
 const router = express.Router();
@@ -128,13 +127,12 @@ router.post('/checkout', requireAuth, async (req, res) => {
           quantity: 1,
         };
 
-    const billingConfig = getFirstDayBillingConfig();
     // Durante la promo general, la primera cuota lleva el descuento (cupón de un solo uso).
     const promoCouponId = await getSitePromoStripeCouponId(stripe, getSitePromo());
     const metadata = {
       kind: 'easyfutbol_plus',
       userId: String(userId),
-      renewalAnchor: billingConfig.renewalAnchor ? String(billingConfig.renewalAnchor) : '',
+      // Renueva cada mes desde el día de alta (sin renewalAnchor ya no se mueve al día 1).
     };
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
