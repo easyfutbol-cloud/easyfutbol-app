@@ -13,7 +13,7 @@ const BUSY_ROUTES = new Set([
   'Access', 'VerifyEmail', 'ClaimTicket',
   'EasyPass', 'Plus', 'Match',
   'AdminMatchLive', 'AdminMatchStats', 'AdminMatchStatsImport', 'AdminMatchRoster',
-  'AdminCreateMatch', 'AdminNotify', 'AdminEasyPass', 'WeeklyLineupVote',
+  'AdminCreateMatch', 'AdminNotify', 'AdminEasyPass', 'WeeklyLineupVote', 'WeeklyLineupNominee',
   'MyPublicProfile', 'LeagueCallUp', 'LeaguePostponeRequest',
 ]);
 export const isBusyRoute = (name) => !!name && (BUSY_ROUTES.has(name) || name.endsWith('Edit'));

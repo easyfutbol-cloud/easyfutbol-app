@@ -140,8 +140,19 @@ export default function AdminWeeklyLineupScreen() {
       const res = await api.post(`/admin/weekly-lineup/polls/${selectedPollId}/open`);
       setPolls(Array.isArray(res.data?.data) ? res.data.data : []);
       await fetchDetail(selectedPollId);
+      if (res.data?.msg) Alert.alert('Listo', res.data.msg);
     } catch (e) {
       Alert.alert('No se pudo abrir', e?.response?.data?.msg || e.message || 'Revisa que haya candidatos en todas las posiciones');
+    }
+  };
+
+  // Para una votación abierta antes de existir el aviso: quien ya lo tiene no lo recibe otra vez.
+  const notifyNominees = async () => {
+    try {
+      const res = await api.post(`/admin/weekly-lineup/polls/${selectedPollId}/notify-nominees`);
+      Alert.alert('Listo', res.data?.msg || 'Nominados avisados');
+    } catch (e) {
+      Alert.alert('Error', e?.response?.data?.msg || e.message || 'No se pudo avisar');
     }
   };
 
@@ -241,6 +252,13 @@ export default function AdminWeeklyLineupScreen() {
               <TouchableOpacity style={styles.openButton} onPress={openPoll}>
                 <Ionicons name="play-outline" size={14} color="#fff" />
                 <Text style={styles.openButtonText}>Abrir votación ahora</Text>
+              </TouchableOpacity>
+            ) : null}
+
+            {pollDetail.poll.status === 'open' ? (
+              <TouchableOpacity style={styles.closeNowButton} onPress={notifyNominees}>
+                <Ionicons name="notifications-outline" size={14} color="#ff8c4d" />
+                <Text style={styles.closeNowButtonText}>Avisar a los nominados</Text>
               </TouchableOpacity>
             ) : null}
 

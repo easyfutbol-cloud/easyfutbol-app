@@ -13,6 +13,7 @@ const FEATURE_BY_ROUTE = {
   PlayerSocialProfile: 'player_profiles',
   MyPublicProfile: 'my_profile',
   WeeklyLineupVote: 'weekly_lineup',
+  WeeklyLineupNominee: 'weekly_lineup',
   WeeklyLineupResult: 'weekly_lineup',
   Challenges: 'challenges',
   EasyPointsShop: 'easypoints_shop',

@@ -17,6 +17,7 @@ export default function WeeklyLineupVoteScreen({ navigation }) {
   const [myVotes, setMyVotes] = useState({});
   const [limits, setLimits] = useState(DEFAULT_LIMITS);
   const [votingKey, setVotingKey] = useState(null);
+  const [nomination, setNomination] = useState(null);
 
   const fetchCurrent = useCallback(async () => {
     try {
@@ -26,6 +27,7 @@ export default function WeeklyLineupVoteScreen({ navigation }) {
       setCandidates(res.data?.candidates || null);
       setMyVotes(res.data?.my_votes || {});
       setLimits(res.data?.position_limits || DEFAULT_LIMITS);
+      setNomination(res.data?.my_nomination || null);
     } catch (e) {
       Alert.alert('Error', e?.response?.data?.msg || e.message || 'No se pudo cargar la votación');
     } finally {
@@ -100,6 +102,17 @@ export default function WeeklyLineupVoteScreen({ navigation }) {
       <Text style={styles.screenTitle}>Vota el 8 de la semana</Text>
       <Text style={styles.screenSubtitle}>Elige a tus favoritos en cada posición. Puedes cambiar de opinión mientras la votación siga abierta.</Text>
 
+      {nomination ? (
+        <TouchableOpacity style={styles.nomineeBanner} onPress={() => navigation.navigate('WeeklyLineupNominee')} activeOpacity={0.85} accessibilityRole="button">
+          <Ionicons name="star" size={22} color="#ff5a00" />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.nomineeTitle}>¡Estás nominado a {nomination.position_label.toLowerCase()}!</Text>
+            <Text style={styles.nomineeText}>Graba un vídeo y pide el voto en Instagram</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#ff8c4d" />
+        </TouchableOpacity>
+      ) : null}
+
       {POSITIONS.map((position) => {
         const options = candidates?.[position] || [];
         const selectedIds = myVotes[position] || [];
@@ -167,6 +180,9 @@ const styles = StyleSheet.create({
   screenTitle: { color: '#fff', fontSize: 24, fontWeight: '800' },
   screenSubtitle: { color: '#999', fontSize: 13, marginTop: 6, marginBottom: 18, lineHeight: 19 },
   positionBlock: { marginBottom: 18 },
+  nomineeBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,90,0,0.1)', borderWidth: 1, borderColor: '#ff5a00', borderRadius: 14, padding: 13, marginBottom: 18 },
+  nomineeTitle: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  nomineeText: { color: '#ffb488', fontSize: 12, fontWeight: '600', marginTop: 2 },
   positionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   positionTitle: { color: '#fff', fontSize: 15, fontWeight: '800' },
   positionCount: { color: '#ff8c4d', fontSize: 13, fontWeight: '800' },

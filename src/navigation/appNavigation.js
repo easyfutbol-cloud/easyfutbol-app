@@ -38,6 +38,7 @@ const ROUTE_TAB = {
   Faq: 'profile',
   WeeklyLineupVote: 'home',
   WeeklyLineupResult: 'home',
+  WeeklyLineupNominee: 'home',
 };
 
 const ROUTES_WITHOUT_PRIMARY_NAV = new Set([

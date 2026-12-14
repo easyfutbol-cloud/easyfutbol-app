@@ -66,6 +66,7 @@ import AdminPopupsScreen from '../screens/AdminPopupsScreen';
 import AdminPopupEditScreen from '../screens/AdminPopupEditScreen';
 import WeeklyLineupVoteScreen from '../screens/WeeklyLineupVoteScreen';
 import WeeklyLineupResultScreen from '../screens/WeeklyLineupResultScreen';
+import WeeklyLineupNomineeScreen from '../screens/WeeklyLineupNomineeScreen';
 import AdminUsersScreen from '../screens/AdminUsersScreen';
 import AdminReportsScreen from '../screens/AdminReportsScreen';
 import EasyPassScreen from '../screens/EasyPassScreen';
@@ -226,6 +227,7 @@ export default function AppShell({ currentRouteName }) {
         <Stack.Screen name="AdminPopupEdit" component={AdminPopupEditScreen} />
         <Stack.Screen name="WeeklyLineupVote" component={WeeklyLineupVoteScreen} />
         <Stack.Screen name="WeeklyLineupResult" component={WeeklyLineupResultScreen} />
+        <Stack.Screen name="WeeklyLineupNominee" component={WeeklyLineupNomineeScreen} />
         <Stack.Screen name="AdminUsers" component={AdminUsersScreen} />
         <Stack.Screen name="AdminReports" component={AdminReportsScreen} />
         <Stack.Screen name="AdminNotify" component={AdminNotifyScreen} />
