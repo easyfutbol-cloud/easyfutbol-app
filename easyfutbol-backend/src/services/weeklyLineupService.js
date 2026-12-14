@@ -4,7 +4,7 @@
 import { pool } from '../config/db.js';
 import { markSchedulerFailure, markSchedulerSuccess, registerScheduler } from './operationalHealthService.js';
 import { computeLineupCard } from './playerCardService.js';
-import { getSeasonStats } from './profileShareService.js';
+import { getSeasonStats, getSeasonStatsForUsers } from './profileShareService.js';
 import { madridWallTimeToUtc, toMysqlUtc } from '../utils/madridDateTime.js';
 import { activePlusSql } from './subscriptionService.js';
 import { createSocialNotification } from './socialService.js';
@@ -188,7 +188,7 @@ export async function notifyNominees(pollId, { db = pool, notify = createSocialN
         entityType: 'user',
         entityId: row.user_id,
         title: '⭐ ¡Estás nominado al 8 de la semana!',
-        body: `Eres candidato a ${label}. Graba un vídeo corto y pide el voto en Instagram: la votación cierra el miércoles a las 19:00.`,
+        body: `Eres candidato a ${label}. Tienes listo un vídeo para pedir el voto en Instagram: la votación cierra el miércoles a las 19:00.`,
         data: { screen: 'WeeklyLineupNominee' },
         dedupeKey: `weekly-lineup-nominee:${pollId}:${row.user_id}`,
       });
@@ -296,6 +296,36 @@ export async function getPollWithCandidates(pollId) {
   return { poll, candidates };
 }
 
+/**
+ * Añade a cada candidato (agrupados por posición) su carta del 8: la media de
+ * su perfil en la posición en la que compite, sin atributos, y la carta
+ * especial que lleve puesta con sus detalles (firma, número, club…).
+ */
+export async function attachLineupCards(byPosition, db = pool) {
+  const list = Object.entries(byPosition || {}).flatMap(([position, items]) => (items || []).map((item) => ({ position, item })));
+  if (!list.length) return byPosition;
+  const userIds = [...new Set(list.map(({ item }) => item.user_id))];
+  const [profiles] = await db.query('SELECT id, nickname, primary_position, equipped_card_key FROM users WHERE id IN (?)', [userIds]);
+  const profileById = new Map(profiles.map((profile) => [Number(profile.id), profile]));
+  const statsById = await getSeasonStatsForUsers(db, userIds);
+  await Promise.all(list.map(async ({ position, item }) => {
+    const profile = profileById.get(Number(item.user_id));
+    item.nickname = profile?.nickname || null;
+    try {
+      const stats = statsById.get(item.user_id) || statsById.get(Number(item.user_id)) || await getSeasonStats(db, item.user_id);
+      item.card = computeLineupCard(stats, profile?.primary_position, position);
+    } catch {
+      item.card = null;
+      return;
+    }
+    item.equipped_card_key = profile?.equipped_card_key || null;
+    if (item.equipped_card_key) {
+      Object.assign(item.card, await equippedEditionExtras(db, item.user_id, item.equipped_card_key).catch(() => ({})));
+    }
+  }));
+  return byPosition;
+}
+
 /** Alineación ganadora de un poll cerrado (top-N candidatos por posición según sus huecos). */
 export async function getPollWinners(pollId) {
   const { candidates } = (await getPollWithCandidates(pollId)) || { candidates: {} };
@@ -307,24 +337,7 @@ export async function getPollWinners(pollId) {
       .slice(0, POSITION_SLOTS[position]);
   }
 
-  const winnerList = Object.entries(winners).flatMap(([position, list]) => list.map((winner) => ({ position, winner })));
-  if (!winnerList.length) return winners;
-
-  const [profiles] = await pool.query(
-    'SELECT id, nickname, primary_position, equipped_card_key FROM users WHERE id IN (?)',
-    [winnerList.map(({ winner }) => winner.user_id)]
-  );
-  const profileById = new Map(profiles.map((profile) => [profile.id, profile]));
-  await Promise.all(winnerList.map(async ({ position, winner }) => {
-    const profile = profileById.get(winner.user_id);
-    winner.nickname = profile?.nickname || null;
-    winner.card = computeLineupCard(await getSeasonStats(pool, winner.user_id), profile?.primary_position, position);
-    // La carta especial que lleva puesta (con su firma, número, club…), como en su perfil.
-    winner.equipped_card_key = profile?.equipped_card_key || null;
-    if (winner.equipped_card_key) {
-      Object.assign(winner.card, await equippedEditionExtras(pool, winner.user_id, winner.equipped_card_key).catch(() => ({})));
-    }
-  }));
+  await attachLineupCards(winners);
   return winners;
 }
 

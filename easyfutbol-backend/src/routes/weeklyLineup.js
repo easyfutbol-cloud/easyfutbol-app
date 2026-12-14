@@ -6,7 +6,7 @@ import path from 'node:path';
 import multer from 'multer';
 import { pool } from '../config/db.js';
 import { requireAuth } from '../middlewares/auth.js';
-import { POSITIONS, POSITION_SLOTS, getMyNomination, getPollWithCandidates, getPollWinners } from '../services/weeklyLineupService.js';
+import { POSITIONS, POSITION_SLOTS, attachLineupCards, getMyNomination, getPollWithCandidates, getPollWinners } from '../services/weeklyLineupService.js';
 import { LAYERS, renderVoteMeVideo } from '../services/voteMeVideoService.js';
 
 const router = express.Router();
@@ -18,6 +18,8 @@ router.get('/current', requireAuth, async (req, res) => {
     if (!poll) return res.json({ ok: true, poll: null, candidates: null, my_votes: {}, my_nomination: null });
 
     const data = await getPollWithCandidates(poll.id);
+    // Las cartas para votar de forma visual; si fallan, se vota igual con la foto.
+    await attachLineupCards(data.candidates).catch((error) => console.error('[weekly-lineup cards]', error?.message || error));
     const [myVotes] = await pool.query(
       'SELECT position, candidate_id FROM weekly_lineup_votes WHERE poll_id=? AND user_id=?',
       [poll.id, req.user.id]
