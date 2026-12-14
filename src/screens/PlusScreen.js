@@ -140,6 +140,8 @@ export default function PlusScreen({ navigation }) {
   const subscriptionLocationName = locations.find((item) => Number(item.id) === Number(currentSubscription?.location_id))?.name;
   const selectedLocationName = locations.find((item) => Number(item.id) === Number(selectedLocationId))?.name;
   const giftStartDate = formatRenewalDate(currentSubscription?.current_period_start || status?.current_period_start);
+  // Plus regalado sin caducidad (admins: plus:gift --permanent, hasta 2099)
+  const isPermanentGift = isGift && new Date(currentSubscription?.current_period_end || status?.current_period_end || 0).getFullYear() >= 2099;
   const displayedPlans = plans.length
     ? plans.filter((plan) => plan.code === 'plus')
     : [{ code:'plus', name:'EasyFutbol Plus', price_cents:999, checkout_available:true, benefits:{ monthly_easypass:1, easypass_discount_percent:10 } }];
@@ -169,6 +171,8 @@ export default function PlusScreen({ navigation }) {
               <Text style={styles.activeText}>
                 {status?.plus_benefits_suspended
                   ? 'Has alcanzado 3 avisos este mes. Hasta el próximo mes podrás jugar comprando EasyPass normales, sin ventajas Plus.'
+                  : isPermanentGift
+                  ? 'Tienes EasyFutbol Plus permanente. No caduca, no se renueva y no se te cobrará nada.'
                   : isGift
                   ? `Te hemos regalado un mes de EasyFutbol Plus. Empieza el ${giftStartDate || 'día del regalo'} y termina el ${renewalDate || 'mismo día del mes siguiente'} a las 23:59. No se renueva ni se te cobrará nada.`
                   : currentSubscription?.cancel_at_period_end || status?.cancel_at_period_end
