@@ -1691,10 +1691,11 @@ const hallOfFameCover = {
 };
 
 // --- Plus (edición especial: mientras seas Plus) ---------------------------------
-// Como la carta: negro y oro mate. Guilloché de billete, monograma de "+" con
-// una ola de luz en diagonal, doble filete de oro y, a la derecha, el medallón
-// de esmalte negro con su "+" de oro dentro de un bisel de reloj que gira, entre dos gemas de ónice con filo de oro, todo sobre negro
-// con guilloché de oro mate. A la izquierda "Plus" en letra de gala
+// Como la carta: holográfica, perla y plata con lámina arcoíris y franjas de
+// color que se encienden por turnos, guilloché fino, monograma de "+" con una
+// ola de luz de colores, doble filete de plata y, a la derecha, el medallón de
+// esmalte naranja con su "+" blanco dentro de un bisel que gira, entre dos gemas
+// holográficas. A la izquierda "Plus" en letra de gala
 // y desde cuándo es Plus (extras.plus.since). Lo que se mueve, en capas nativas.
 const PC_MEDAL = { cx: 266, cy: 98, r: 22 };
 const PC_BEZEL = { inner: 27.5, outer: 31.5 };
@@ -1730,6 +1731,9 @@ const PC_GUILLOCHE = [0, 1].map((k) => Array.from({ length: 20 }, (_, i) => {
     return `${j ? 'L' : 'M'}${x} ${(y0 + 3.2 * Math.sin((x / 200) * Math.PI * 4 + ph + i * 0.35)).toFixed(2)}`;
   }).join(' ');
 }).join(' '));
+// Holograma: colores y franjas diagonales en tres grupos que se encienden por turnos
+const PC_HOLO = ['#ff8ad8', '#7fd6ff', '#9dffc0', '#ffe58a', '#c79bff'];
+const PC_FOIL = Array.from({ length: 14 }, (_, i) => [`M${i * 30 - 150} 180 L${i * 30 - 40} 0 L${i * 30 - 24} 0 L${i * 30 - 134} 180 Z`, PC_HOLO[i % PC_HOLO.length], i % 3]);
 const PC_TICKS = Array.from({ length: 60 }, (_, i) => {
   const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
   const major = i % 5 === 0;
@@ -1749,9 +1753,9 @@ function PcMedal({ id }) {
   return (
     <G>
       <Path d={pcOctagon(cx, cy, r + 3)} fill={`url(#${id}-pcgold)`} />
-      <Path d={pcOctagon(cx, cy, r)} fill={`url(#${id}-pcenamel)`} stroke="#86672b" strokeWidth={0.5} />
-      <Path d={pcOctagon(cx, cy, r - 3.8)} fill="none" stroke="#c9a75e" strokeWidth={0.6} opacity={0.7} />
-      <Path d={pcPlus(cx, cy, 9.5, 2.9)} fill={`url(#${id}-pcgold)`} />
+      <Path d={pcOctagon(cx, cy, r)} fill={`url(#${id}-pcenamel)`} stroke="#7a2a00" strokeWidth={0.5} />
+      <Path d={pcOctagon(cx, cy, r - 3.8)} fill="none" stroke="#ffe7c2" strokeWidth={0.7} opacity={0.8} />
+      <Path d={pcPlus(cx, cy, 9.5, 2.9)} fill="#ffffff" stroke="#a33200" strokeWidth={0.5} />
     </G>
   );
 }
@@ -1759,45 +1763,48 @@ function PcBezelTicks({ id }) {
   const { cx, cy } = PC_MEDAL;
   return (
     <G>
-      <Path d={PC_TICKS_MINOR} stroke="#a98a4e" strokeWidth={0.5} />
-      <Path d={PC_TICKS_MAJOR} stroke={`url(#${id}-pcgold)`} strokeWidth={1.3} strokeLinecap="round" />
-      <Path d={pcPlus(cx, cy - PC_BEZEL.inner - 1.6, 2.8, 0.9)} fill={`url(#${id}-pcgold)`} />
+      <Path d={PC_TICKS_MINOR} stroke="#8a93a6" strokeWidth={0.5} />
+      <Path d={PC_TICKS_MAJOR} stroke={`url(#${id}-pcorange)`} strokeWidth={1.3} strokeLinecap="round" />
+      <Path d={pcPlus(cx, cy - PC_BEZEL.inner - 1.6, 2.8, 0.9)} fill={`url(#${id}-pcorange)`} />
     </G>
   );
 }
 const plusCover = {
   defs: (id) => [
     <RadialGradient key="bg" id={`${id}-pcbg`} cx="80%" cy="50%" r="95%">
-      <Stop offset="0" stopColor="#2a2621" />
-      <Stop offset="0.55" stopColor="#100f0d" />
-      <Stop offset="1" stopColor="#030303" />
+      <Stop offset="0" stopColor="#ffffff" />
+      <Stop offset="0.55" stopColor="#e6e9f0" />
+      <Stop offset="1" stopColor="#b9c0cc" />
     </RadialGradient>,
     <LinearGradient key="gold" id={`${id}-pcgold`} x1="0" y1="0" x2="1" y2="1">
-      <Stop offset="0" stopColor="#f3e1ad" />
-      <Stop offset="0.4" stopColor="#c9a75e" />
-      <Stop offset="0.65" stopColor="#ead29a" />
-      <Stop offset="1" stopColor="#86672b" />
+      <Stop offset="0" stopColor="#ffffff" />
+      <Stop offset="0.4" stopColor="#aeb6c4" />
+      <Stop offset="0.65" stopColor="#f2f4f8" />
+      <Stop offset="1" stopColor="#6f7889" />
     </LinearGradient>,
     <LinearGradient key="orange" id={`${id}-pcorange`} x1="0" y1="0" x2="1" y2="1">
-      <Stop offset="0" stopColor="#f3e1ad" />
-      <Stop offset="0.5" stopColor="#c9a75e" />
-      <Stop offset="1" stopColor="#86672b" />
+      <Stop offset="0" stopColor="#ffb07a" />
+      <Stop offset="0.5" stopColor="#ff5a00" />
+      <Stop offset="1" stopColor="#b33a00" />
     </LinearGradient>,
     <LinearGradient key="title" id={`${id}-pctitle`} x1="0" y1="0" x2="0" y2="1">
-      <Stop offset="0" stopColor="#f6e7bd" />
-      <Stop offset="0.55" stopColor="#d2b06a" />
-      <Stop offset="1" stopColor="#9a7a3a" />
+      <Stop offset="0" stopColor="#4a5160" />
+      <Stop offset="0.55" stopColor="#2a2f3a" />
+      <Stop offset="1" stopColor="#14171d" />
     </LinearGradient>,
     <RadialGradient key="enamel" id={`${id}-pcenamel`} cx="40%" cy="35%" r="70%">
-      <Stop offset="0" stopColor="#3a342c" />
-      <Stop offset="0.6" stopColor="#15130f" />
-      <Stop offset="1" stopColor="#050505" />
+      <Stop offset="0" stopColor="#ffb36b" />
+      <Stop offset="0.55" stopColor="#ff5a00" />
+      <Stop offset="1" stopColor="#a33200" />
     </RadialGradient>,
     <RadialGradient key="halo" id={`${id}-pchalo`} cx="50%" cy="50%" r="50%">
-      <Stop offset="0" stopColor="#d9b66c" stopOpacity="0.28" />
-      <Stop offset="0.6" stopColor="#d9b66c" stopOpacity="0.07" />
-      <Stop offset="1" stopColor="#d9b66c" stopOpacity="0" />
+      <Stop offset="0" stopColor="#8fd3ff" stopOpacity="0.45" />
+      <Stop offset="0.6" stopColor="#ff9ee0" stopOpacity="0.14" />
+      <Stop offset="1" stopColor="#ff9ee0" stopOpacity="0" />
     </RadialGradient>,
+    <LinearGradient key="holo" id={`${id}-pcholo`} x1="0" y1="0" x2="1" y2="1">
+      {PC_HOLO.map((c, i) => <Stop key={i} offset={i / (PC_HOLO.length - 1)} stopColor={c} />)}
+    </LinearGradient>,
   ],
   draw: (id, clock, live, extras) => {
     const [y, m] = String(extras?.plus?.since || '').split('-').map(Number);
@@ -1805,12 +1812,14 @@ const plusCover = {
     return (
       <G>
         <Rect width={320} height={180} fill={`url(#${id}-pcbg)`} />
+        <Rect width={320} height={180} fill={`url(#${id}-pcholo)`} opacity={0.32} />
+        {live ? null : PC_FOIL.map(([d, col], i) => <Path key={i} d={d} fill={col} opacity={0.16} />)}
         <G fill="none" strokeWidth={0.35}>
-          <Path d={PC_GUILLOCHE[0]} stroke="#c9a75e" opacity={0.16} />
-          <Path d={PC_GUILLOCHE[1]} stroke="#c9a75e" opacity={0.1} />
+          <Path d={PC_GUILLOCHE[0]} stroke="#8a93a6" opacity={0.28} />
+          <Path d={PC_GUILLOCHE[1]} stroke="#b07ad9" opacity={0.18} />
         </G>
-        <Path d={PC_GRID.plus} fill="#c9a75e" opacity={0.07} />
-        <Path d={PC_GRID.stars} fill="#c9a75e" opacity={0.05} />
+        <Path d={PC_GRID.plus} fill="#9aa3b5" opacity={0.2} />
+        <Path d={PC_GRID.stars} fill="#ffffff" opacity={0.7} />
         {/* Doble filete de oro */}
         <Rect x={9} y={27} width={302} height={128} rx={5} fill="none" stroke={`url(#${id}-pcgold)`} strokeWidth={1.1} />
         <Rect x={13} y={31} width={294} height={120} rx={3.5} fill="none" stroke={`url(#${id}-pcgold)`} strokeWidth={0.45} opacity={0.8} />
@@ -1823,16 +1832,16 @@ const plusCover = {
           const g = pcGem(x, gy, 9);
           return (
             <G key={x}>
-              <Path d={g.outline} fill={`url(#${id}-pcenamel)`} stroke={`url(#${id}-pcgold)`} strokeWidth={0.9} />
-              <Path d={g.facets} fill="#e6cd8e" fillOpacity={0.12} stroke="#c9a75e" strokeWidth={0.35} />
+              <Path d={g.outline} fill={`url(#${id}-pcholo)`} stroke={`url(#${id}-pcgold)`} strokeWidth={0.9} />
+              <Path d={g.facets} fill="#ffffff" fillOpacity={0.35} stroke="#8a93a6" strokeWidth={0.35} />
             </G>
           );
         })}
         {/* Nombre */}
-        <SvgText x={22} y={44} fontSize={8.5} fontWeight="900" fill="#d2b06a" letterSpacing={3.5}>EASYFUTBOL</SvgText>
+        <SvgText x={22} y={44} fontSize={8.5} fontWeight="900" fill="#e2560a" letterSpacing={3.5}>EASYFUTBOL</SvgText>
         <SvgText x={19} y={84} fontFamily={GALA_FONT} fontWeight="700" fontSize={44} letterSpacing={1} fill={`url(#${id}-pctitle)`}>Plus</SvgText>
         <Path d={pcPlus(112, 62, 7, 2.1)} fill={`url(#${id}-pcorange)`} />
-        <SvgText x={22} y={99} fontSize={7} fontWeight="900" fill="#a98a4e" letterSpacing={2.4}>{tag}</SvgText>
+        <SvgText x={22} y={99} fontSize={7} fontWeight="900" fill="#5b6170" letterSpacing={2.4}>{tag}</SvgText>
       </G>
     );
   },
@@ -1842,10 +1851,15 @@ const plusCover = {
     const bez = PC_BEZEL.outer + 5;
     return (
       <>
+        {[0, 1, 2].map((g) => (
+          <Piece key={`f${g}`} u={u} box={[0, 0, 320, 180]} style={{ opacity: twinkle(clock, 0.05 + g * 0.3, 0.1, 1, 0.34) }}>
+            {PC_FOIL.filter(([, , grp]) => grp === g).map(([d, col], i) => <Path key={i} d={d} fill={col} opacity={0.34} />)}
+          </Piece>
+        ))}
         {PC_WAVE_D.map((wave, b) => (
           <Piece key={`w${b}`} u={u} box={[0, 0, 320, 180]} style={{ opacity: cycled(clock, 0, [[0, 0], [(b / PC_WAVES) * 0.55, 0], [(b / PC_WAVES) * 0.55 + 0.08, 1], [(b / PC_WAVES) * 0.55 + 0.2, 0], [1, 0]]) }}>
-            <Path d={wave.plus} fill="#e6cd8e" opacity={0.3} />
-            <Path d={wave.stars} fill="#e6cd8e" opacity={0.22} />
+            <Path d={wave.plus} fill={PC_HOLO[b % PC_HOLO.length]} opacity={0.75} />
+            <Path d={wave.stars} fill="#ffffff" opacity={0.9} />
           </Piece>
         ))}
         <LiveHalo u={u} defs={plusCover.defs(pid)} clock={clock} cx={cx} cy={cy} rMin={36} rMax={48} cycles={2} fill={`url(#${pid}-pchalo)`} />
@@ -1857,8 +1871,8 @@ const plusCover = {
         <Piece u={u} box={[cx - 26, cy - 26, 52, 52]} defs={plusCover.defs(`${pid}m`)}>
           <PcMedal id={`${pid}m`} />
         </Piece>
-        {PC_GEMS.map(([x, gy], i) => <LiveSpark key={x} u={u} clock={clock} x={x} y={gy - 6} r={6} k={0.16} fill="#f3e1ad" phase={0.2 + i * 0.45} min={0} max={0.8} length={0.16} />)}
-        <LiveSpark u={u} clock={clock} x={cx + 16} y={cy - 16} r={7} k={0.14} fill="#f6e7bd" phase={0.65} min={0} max={1} length={0.18} />
+        {PC_GEMS.map(([x, gy], i) => <LiveSpark key={x} u={u} clock={clock} x={x} y={gy - 6} r={6} k={0.16} fill="#ffffff" phase={0.2 + i * 0.45} min={0} max={0.9} length={0.16} />)}
+        <LiveSpark u={u} clock={clock} x={cx + 16} y={cy - 16} r={7} k={0.14} fill="#ffffff" phase={0.65} min={0} max={1} length={0.18} />
       </>
     );
   },
