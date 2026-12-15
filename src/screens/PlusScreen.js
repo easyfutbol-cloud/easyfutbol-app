@@ -22,7 +22,7 @@ const BENEFITS = [
 // Bases del sorteo (el servidor lo hace solo: plusRaffleService.js).
 const RAFFLE_RULES = [
   'Cada día 25 a las 16:00 (hora española) la app sortea 5 EasyPass, de forma totalmente aleatoria, entre los miembros Plus.',
-  'Participan quienes son Plus al menos 5 días antes del sorteo (antes del día 20 a las 16:00) y lo siguen siendo ese día.',
+  'Participan quienes son Plus sin interrupción desde al menos 5 días antes del sorteo (el día 20 a las 16:00) hasta el momento del sorteo. Si dejas de ser Plus en ese tiempo, aunque vuelvas, no entras ese mes.',
   'Hay 5 ganadores distintos y cada uno gana 1 EasyPass, que se suma solo a su cuenta.',
   'Los ganadores reciben una notificación en la app a las 16:00 del día 25.',
 ];
@@ -360,7 +360,7 @@ export default function PlusScreen({ navigation }) {
 
         <Text style={styles.terms}>Suscripción mensual con renovación automática. Puedes cancelarla en cualquier momento desde esta pantalla; las ventajas permanecen activas hasta el final del periodo pagado.</Text>
         <Text style={styles.terms}>El acceso comienza al contratar y el primer cobro se realiza en ese momento. Cada renovación se cobra un mes después de la anterior, el mismo día del mes en que te diste de alta.</Text>
-        <Text style={styles.terms}>Sorteo mensual: cada día 25 a las 16:00 (hora española) la app sortea de forma aleatoria 5 EasyPass, 1 por ganador, entre quienes son Plus desde al menos 5 días antes y lo siguen siendo ese día. Los ganadores reciben una notificación a las 16:00 del día 25.</Text>
+        <Text style={styles.terms}>Sorteo mensual: cada día 25 a las 16:00 (hora española) la app sortea de forma aleatoria 5 EasyPass, 1 por ganador, entre quienes son Plus sin interrupción desde al menos 5 días antes (el día 20 a las 16:00) hasta el momento del sorteo. Los ganadores reciben una notificación a las 16:00 del día 25.</Text>
         <Text style={styles.terms}>Política de juego limpio: cancelar con 4 horas o menos o no asistir genera un aviso. Con 3 avisos, las ventajas Plus quedan suspendidas hasta el mes siguiente y las reservas deberán realizarse con EasyPass normales.</Text>
       </ScrollView>
     </View>
