@@ -51,3 +51,29 @@ test('pending and rejected signatures are only for the owner', () => {
   const plain = { overall: 80, plus: { since: '2026-10-14' } };
   assert.equal(stripPlusPrivate(plain), plain);
 });
+
+test('a shadow over part of the paper and the table at the edge are not ink', () => {
+  // Foto de móvil: la mitad de abajo del folio en sombra (más oscura) y una franja
+  // de mesa marrón oscura pegada al borde inferior. La firma es un trazo arriba.
+  const width = 600; const height = 800;
+  const data = Buffer.alloc(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const i = (y * width + x) * 4;
+      const shade = y > 400 ? 225 - ((y - 400) / 400) * 110 : 225; // hasta 115 abajo
+      const wave = 250 + Math.sin(x / 18) * 40;
+      const inStroke = x > 150 && x < 450 && Math.abs(y - wave) < 3;
+      const table = y >= height - 12;
+      const v = table ? 60 : inStroke ? 30 : shade + ((x * 7 + y * 3) % 9);
+      data[i] = v; data[i + 1] = v; data[i + 2] = v; data[i + 3] = 255;
+    }
+  }
+  const { png, width: w, height: h } = processSignaturePhoto(asPng({ width, height, data }), 'image/png');
+  const out = PNG.sync.read(png);
+  // Recortada a la firma (unos 300 x 90), sin bajar hasta la sombra ni la mesa.
+  assert.ok(w > 280 && w < 360, `width ${w}`);
+  assert.ok(h < 130, `height ${h}`);
+  let opaque = 0;
+  for (let i = 3; i < out.data.length; i += 4) if (out.data[i] > 128) opaque += 1;
+  assert.ok(opaque / (w * h) < 0.25, 'only the stroke is opaque');
+});
