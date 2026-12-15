@@ -1,47 +1,50 @@
 // Sorteo mensual Plus: cada día 25 a las 16:00 (Madrid) la app elige al azar 5
-// ganadores entre los Plus que ya lo eran 5 días antes, les suma 1 EasyPass y les
+// ganadores entre quienes han sido Plus sin interrupción desde 5 días antes, les suma 1 EasyPass y les
 // avisa. Las bases están en plusRaffleRules.js. Los admins no participan.
 import { pool } from '../config/db.js';
 import { createSocialNotification } from './socialService.js';
 import { markSchedulerFailure, markSchedulerSuccess, registerScheduler } from './operationalHealthService.js';
 import { activePlusSql } from './subscriptionService.js';
-import { RAFFLE_EASYPASS, RAFFLE_WINNERS, isRaffleDue, pickWinners, raffleForDate } from './plusRaffleRules.js';
+import { RAFFLE_EASYPASS, RAFFLE_WINNERS, coversContinuously, isRaffleDue, pickWinners, raffleForDate } from './plusRaffleRules.js';
 import { toMysqlUtc } from '../utils/madridDateTime.js';
 
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const monthLabel = (month) => MONTHS[Number(month.slice(5, 7)) - 1] || month;
 
 /**
- * Plus que entran en el sorteo: Plus activo ahora (también regalado), Plus desde
- * antes del corte (5 días antes del sorteo) y no admin. Con su sede para el EasyPass:
- * la de su suscripción, si no la ciudad de su perfil, si no Valladolid (1).
+ * Plus que entran en el sorteo: han sido Plus sin interrupción desde el corte
+ * (5 días antes del sorteo) hasta el sorteo (también con Plus regalado) y no son
+ * admin. Cada suscripción (de Stripe o regalada) es una fila de user_subscriptions
+ * con su inicio y su fin; se comprueba que juntas cubren todo el tramo.
+ * Con su sede para el EasyPass: la de su suscripción, si no la ciudad de su perfil,
+ * si no Valladolid (1).
  */
-export async function listRaffleEligible({ db = pool, cutoff }) {
+export async function listRaffleEligible({ db = pool, cutoff, now = new Date() }) {
   const [rows] = await db.query(
     `SELECT u.id AS user_id, u.name,
-            COALESCE(
-              (SELECT us.location_id FROM user_subscriptions us JOIN subscription_plans sp ON sp.id = us.plan_id
-                WHERE us.user_id = u.id AND sp.code IN ('plus','pro') AND us.status IN ('active','trialing')
-                  AND us.location_id IS NOT NULL ORDER BY us.id DESC LIMIT 1),
-              (SELECT l.id FROM locations l WHERE LOWER(l.name) = LOWER(u.preferred_location) LIMIT 1),
-              1
-            ) AS location_id
+            COALESCE(us.started_at, us.created_at) AS period_start,
+            CASE WHEN us.status IN ('active','trialing') THEN us.current_period_end
+                 ELSE COALESCE(LEAST(us.ended_at, us.current_period_end), us.ended_at, us.current_period_end, us.updated_at) END AS period_end,
+            us.location_id AS sub_location_id,
+            (SELECT l.id FROM locations l WHERE LOWER(l.name) = LOWER(u.preferred_location) LIMIT 1) AS profile_location_id
      FROM users u
+     JOIN user_subscriptions us ON us.user_id = u.id
+     JOIN subscription_plans sp ON sp.id = us.plan_id AND sp.code IN ('plus','pro')
      WHERE COALESCE(u.role, '') <> 'admin'
        AND ${activePlusSql('u.id')}
-       AND (
-         EXISTS (SELECT 1 FROM user_plus_subscriptions ups
-                  WHERE ups.user_id = u.id AND ups.status IN ('active','trialing')
-                    AND (ups.current_period_end IS NULL OR ups.current_period_end > NOW())
-                    AND ups.created_at <= ?)
-         OR EXISTS (SELECT 1 FROM user_subscriptions us JOIN subscription_plans sp ON sp.id = us.plan_id
-                     WHERE us.user_id = u.id AND sp.code IN ('plus','pro') AND us.status IN ('active','trialing')
-                       AND (us.current_period_end IS NULL OR us.current_period_end > NOW())
-                       AND COALESCE(us.started_at, us.created_at) <= ?)
-       )`,
-    [toMysqlUtc(cutoff), toMysqlUtc(cutoff)]
+     ORDER BY u.id, us.id`
   );
-  return rows.map((r) => ({ user_id: Number(r.user_id), name: r.name, location_id: Number(r.location_id) || 1 }));
+  const byUser = new Map();
+  for (const r of rows) {
+    const id = Number(r.user_id);
+    const entry = byUser.get(id) || { user_id: id, name: r.name, periods: [], sub_location_id: null, profile_location_id: r.profile_location_id };
+    entry.periods.push({ start: r.period_start, end: r.period_end });
+    if (r.sub_location_id) entry.sub_location_id = r.sub_location_id; // la última suscripción con sede
+    byUser.set(id, entry);
+  }
+  return [...byUser.values()]
+    .filter((e) => coversContinuously(e.periods, cutoff, now))
+    .map((e) => ({ user_id: e.user_id, name: e.name, location_id: Number(e.sub_location_id || e.profile_location_id) || 1 }));
 }
 
 /**
@@ -53,7 +56,7 @@ export async function runPlusRaffle({ db = pool, now = new Date(), apply = true,
   if (!force && !isRaffleDue(now)) return { status: 'not_due', month, draw_at: drawAt.toISOString() };
   const [[done]] = await db.query('SELECT raffle_month FROM plus_raffles WHERE raffle_month = ?', [month]);
   if (done) return { status: 'already_drawn', month };
-  const eligible = await listRaffleEligible({ db, cutoff });
+  const eligible = await listRaffleEligible({ db, cutoff, now });
   if (!apply) return { status: 'preview', month, cutoff: cutoff.toISOString(), eligible };
 
   const chosen = pickWinners(eligible.map((e) => e.user_id), RAFFLE_WINNERS);

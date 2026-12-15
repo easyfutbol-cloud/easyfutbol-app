@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isRaffleDue, pickWinners, raffleForDate } from '../src/services/plusRaffleRules.js';
+import { coversContinuously, isRaffleDue, pickWinners, raffleForDate } from '../src/services/plusRaffleRules.js';
 
 test('el sorteo es el 25 a las 16:00 de Madrid y entra quien era Plus 5 días antes', () => {
   const { month, drawAt, cutoff } = raffleForDate(new Date('2026-12-15T10:00:00Z'));
@@ -33,4 +33,23 @@ test('reparto uniforme: cada uno gana más o menos las mismas veces', () => {
   for (let i = 0; i < 20000; i += 1) pickWinners(ids).forEach((id) => { wins[id] += 1; });
   // esperado 10000 cada uno (5 de 10 en 20000 sorteos)
   for (const id of ids) assert.ok(Math.abs(wins[id] - 10000) < 500, `${id}: ${wins[id]}`);
+});
+
+test('solo entra quien ha sido Plus sin interrupción desde el corte hasta el sorteo', () => {
+  const from = new Date('2026-12-20T15:00:00Z');
+  const to = new Date('2026-12-25T15:00:00Z');
+  const p = (start, end) => ({ start: new Date(start), end: end ? new Date(end) : null });
+  assert.equal(coversContinuously([p('2026-11-01T10:00Z', '2027-01-01T10:00Z')], from, to), true);
+  assert.equal(coversContinuously([p('2026-11-01T10:00Z', null)], from, to), true);
+  // se hizo Plus el 22: tarde
+  assert.equal(coversContinuously([p('2026-12-22T10:00Z', '2027-01-22T10:00Z')], from, to), false);
+  // era Plus, lo dejó el 21 y volvió el 23: corte
+  assert.equal(coversContinuously([p('2026-11-01T10:00Z', '2026-12-21T10:00Z'), p('2026-12-23T10:00Z', '2027-01-23T10:00Z')], from, to), false);
+  // se le acaba antes del sorteo
+  assert.equal(coversContinuously([p('2026-11-01T10:00Z', '2026-12-25T14:00Z')], from, to), false);
+  // regalo que acaba a las 23:59:59 y otro que empieza a las 00:00:00: sin corte
+  assert.equal(coversContinuously([p('2026-11-30T23:00:00Z', '2026-12-22T22:59:59Z'), p('2026-12-22T23:00:00Z', '2027-01-22T23:00:00Z')], from, to), true);
+  // dos suscripciones que se solapan
+  assert.equal(coversContinuously([p('2026-12-01T10:00Z', '2026-12-24T10:00Z'), p('2026-12-10T10:00Z', '2027-01-10T10:00Z')], from, to), true);
+  assert.equal(coversContinuously([], from, to), false);
 });

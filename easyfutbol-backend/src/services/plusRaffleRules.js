@@ -1,7 +1,8 @@
 // Bases del sorteo mensual Plus (sin base de datos, para poder probarlas).
 // - Cada día 25 a las 16:00 hora de Madrid.
 // - 5 ganadores distintos, 1 EasyPass cada uno, elegidos totalmente al azar.
-// - Entran los Plus activos en ese momento que ya eran Plus al menos 5 días antes.
+// - Entran quienes han sido Plus sin interrupción desde 5 días antes hasta el
+//   momento del sorteo.
 import { randomInt } from 'node:crypto';
 import { madridWallTimeToUtc, partsInMadrid } from '../utils/madridDateTime.js';
 
@@ -30,4 +31,29 @@ export function pickWinners(ids, count = RAFFLE_WINNERS, rand = randomInt) {
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
   return pool.slice(0, Math.min(count, pool.length));
+}
+
+/**
+ * ¿Los periodos de Plus cubren todo [from, to] sin cortes? Periodos { start, end }
+ * (Date; end null = sin fin). Se toleran huecos de hasta 1 minuto entre uno y el
+ * siguiente (un regalo que acaba a las 23:59:59 y otro que empieza a las 00:00).
+ */
+export function coversContinuously(periods, from, to, toleranceMs = 60 * 1000) {
+  const list = periods
+    .map((p) => ({ start: p.start ? new Date(p.start).getTime() : NaN, end: p.end ? new Date(p.end).getTime() : Infinity }))
+    .filter((p) => Number.isFinite(p.start) && p.end > p.start)
+    .sort((a, b) => a.start - b.start);
+  let reached = from.getTime();
+  let started = false;
+  for (const p of list) {
+    if (!started) {
+      if (p.start > reached) return false; // empezó a ser Plus después del corte
+      started = p.end >= reached;
+      if (started) reached = p.end;
+      continue;
+    }
+    if (p.start > reached + toleranceMs) break; // hay un corte
+    reached = Math.max(reached, p.end);
+  }
+  return started && reached >= to.getTime();
 }
