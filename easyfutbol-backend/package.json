@@ -11,6 +11,7 @@
     "ops:backup": "node scripts/backup-database.mjs",
     "ops:monitor": "node scripts/check-production.mjs",
     "migrate": "node src/scripts/runMigrations.js",
+    "plus:raffle": "node src/scripts/plusRaffle.js",
     "migrate:status": "node src/scripts/runMigrations.js --status",
     "migrate:dry-run": "node src/scripts/runMigrations.js --dry-run",
     "migrate:verify": "node src/scripts/runMigrations.js --verify-files",
