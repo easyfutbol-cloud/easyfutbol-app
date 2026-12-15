@@ -17,20 +17,22 @@ test('no se sortea antes de las 16:00 del 25', () => {
   assert.equal(isRaffleDue(new Date('2027-01-01T00:30:00Z')), false); // ya es enero en Madrid
 });
 
-test('5 ganadores distintos, o todos si hay menos', () => {
+test('un solo ganador del sorteo; pickWinners también sabe sacar varios distintos', () => {
   const ids = Array.from({ length: 40 }, (_, i) => i + 1);
-  const w = pickWinners(ids);
+  assert.equal(pickWinners(ids).length, 1);
+  assert.ok(ids.includes(pickWinners(ids)[0]));
+  const w = pickWinners(ids, 5);
   assert.equal(w.length, 5);
   assert.equal(new Set(w).size, 5);
   assert.ok(w.every((id) => ids.includes(id)));
-  assert.deepEqual(pickWinners([3, 3, 7]).sort(), [3, 7]);
+  assert.deepEqual(pickWinners([3, 3, 7], 5).sort(), [3, 7]);
   assert.deepEqual(pickWinners([]), []);
 });
 
 test('reparto uniforme: cada uno gana más o menos las mismas veces', () => {
   const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const wins = Object.fromEntries(ids.map((id) => [id, 0]));
-  for (let i = 0; i < 20000; i += 1) pickWinners(ids).forEach((id) => { wins[id] += 1; });
+  for (let i = 0; i < 20000; i += 1) pickWinners(ids, 5).forEach((id) => { wins[id] += 1; });
   // esperado 10000 cada uno (5 de 10 en 20000 sorteos)
   for (const id of ids) assert.ok(Math.abs(wins[id] - 10000) < 500, `${id}: ${wins[id]}`);
 });

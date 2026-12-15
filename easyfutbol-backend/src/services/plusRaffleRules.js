@@ -1,6 +1,6 @@
 // Bases del sorteo mensual Plus (sin base de datos, para poder probarlas).
 // - Cada día 25 a las 16:00 hora de Madrid.
-// - 5 ganadores distintos, 1 EasyPass cada uno, elegidos totalmente al azar.
+// - 1 ganador elegido totalmente al azar, que se lleva 5 EasyPass.
 // - Entran quienes han sido Plus sin interrupción desde 5 días antes hasta el
 //   momento del sorteo.
 import { randomInt } from 'node:crypto';
@@ -8,8 +8,8 @@ import { madridWallTimeToUtc, partsInMadrid } from '../utils/madridDateTime.js';
 
 export const RAFFLE_DAY = 25;
 export const RAFFLE_TIME = '16:00:00';
-export const RAFFLE_WINNERS = 5;
-export const RAFFLE_EASYPASS = 1;
+export const RAFFLE_WINNERS = 1;
+export const RAFFLE_EASYPASS = 5;
 export const RAFFLE_MIN_DAYS = 5;
 
 /** Mes del sorteo ('2026-12') y su hora exacta (UTC) para la fecha dada. */

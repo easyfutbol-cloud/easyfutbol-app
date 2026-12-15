@@ -1,6 +1,6 @@
-// Sorteo mensual Plus: cada día 25 a las 16:00 (Madrid) la app elige al azar 5
-// ganadores entre quienes han sido Plus sin interrupción desde 5 días antes, les suma 1 EasyPass y les
-// avisa. Las bases están en plusRaffleRules.js. Los admins no participan.
+// Sorteo mensual Plus: cada día 25 a las 16:00 (Madrid) la app elige al azar 1
+// ganador entre quienes han sido Plus sin interrupción desde 5 días antes, le suma
+// 5 EasyPass y le avisa. Las bases están en plusRaffleRules.js. Los admins no participan.
 import { pool } from '../config/db.js';
 import { createSocialNotification } from './socialService.js';
 import { markSchedulerFailure, markSchedulerSuccess, registerScheduler } from './operationalHealthService.js';
@@ -100,7 +100,7 @@ export async function runPlusRaffle({ db = pool, now = new Date(), apply = true,
         entityType: 'user',
         entityId: w.user_id,
         title: '🎁 ¡Has ganado el sorteo Plus!',
-        body: `Te ha tocado ${RAFFLE_EASYPASS} EasyPass en el sorteo Plus de ${monthLabel(month)}. Ya lo tienes en tu cuenta.`,
+        body: `Te ha tocado ${RAFFLE_EASYPASS} EasyPass en el sorteo Plus de ${monthLabel(month)}. Ya los tienes en tu cuenta.`,
         data: { screen: 'Plus' },
         dedupeKey: `plus-raffle:${month}:${w.user_id}`,
       }).catch((error) => console.error('[plus raffle notify]', error?.message || error)); // el EasyPass ya está dado
@@ -127,7 +127,7 @@ export function startPlusRaffleScheduler() {
       const { month } = raffleForDate(now);
       if (isRaffleDue(now) && lastMonthDone !== month) {
         const result = await runPlusRaffle({ now });
-        if (result.status === 'drawn') console.log(`[plusRaffle] ${month}: ${result.winners.length} ganadores de ${result.eligible} Plus`);
+        if (result.status === 'drawn') console.log(`[plusRaffle] ${month}: ${result.winners.length} ganador(es) de ${result.eligible} Plus`);
         if (result.status === 'drawn' || result.status === 'already_drawn') lastMonthDone = month;
       }
       markSchedulerSuccess(SCHEDULER);
