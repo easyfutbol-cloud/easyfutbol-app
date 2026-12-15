@@ -11,7 +11,7 @@ try {
   const result = await runPlusRaffle({ apply: draw, force: true });
   if (result.status === 'already_drawn') console.log(`El sorteo de ${result.month} ya está hecho.`);
   else if (result.status === 'preview') {
-    console.log(`Sorteo ${result.month} — entran ${result.eligible.length} Plus (Plus desde antes de ${result.cutoff}, sin admins):`);
+    console.log(`Sorteo ${result.month} — si fuera ahora entrarían ${result.eligible.length} Plus (Plus sin cortes desde el 20 a las 16:00, sin admins):`);
     result.eligible.forEach((e) => console.log(`  ${e.user_id}\t${e.name}\tsede ${e.location_id}`));
     console.log('\nNo se ha sorteado nada. Para sortear ya: npm run plus:raffle -- --draw');
   } else {

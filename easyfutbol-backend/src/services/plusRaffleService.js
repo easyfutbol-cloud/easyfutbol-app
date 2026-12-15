@@ -25,8 +25,7 @@ export async function listRaffleEligible({ db = pool, cutoff, now = new Date() }
             COALESCE(us.started_at, us.created_at) AS period_start,
             CASE WHEN us.status IN ('active','trialing') THEN us.current_period_end
                  ELSE COALESCE(LEAST(us.ended_at, us.current_period_end), us.ended_at, us.current_period_end, us.updated_at) END AS period_end,
-            us.location_id AS sub_location_id,
-            (SELECT l.id FROM locations l WHERE LOWER(l.name) = LOWER(u.preferred_location) LIMIT 1) AS profile_location_id
+            us.location_id AS sub_location_id, u.preferred_location
      FROM users u
      JOIN user_subscriptions us ON us.user_id = u.id
      JOIN subscription_plans sp ON sp.id = us.plan_id AND sp.code IN ('plus','pro')
@@ -34,10 +33,14 @@ export async function listRaffleEligible({ db = pool, cutoff, now = new Date() }
        AND ${activePlusSql('u.id')}
      ORDER BY u.id, us.id`
   );
+  // La ciudad del perfil se cruza aquí y no en SQL: users y locations tienen
+  // colaciones distintas en producción y comparar sus textos da error.
+  const [locations] = await db.query('SELECT id, name FROM locations');
+  const locationByName = new Map(locations.map((l) => [String(l.name || '').trim().toLowerCase(), Number(l.id)]));
   const byUser = new Map();
   for (const r of rows) {
     const id = Number(r.user_id);
-    const entry = byUser.get(id) || { user_id: id, name: r.name, periods: [], sub_location_id: null, profile_location_id: r.profile_location_id };
+    const entry = byUser.get(id) || { user_id: id, name: r.name, periods: [], sub_location_id: null, profile_location_id: locationByName.get(String(r.preferred_location || '').trim().toLowerCase()) || null };
     entry.periods.push({ start: r.period_start, end: r.period_end });
     if (r.sub_location_id) entry.sub_location_id = r.sub_location_id; // la última suscripción con sede
     byUser.set(id, entry);
