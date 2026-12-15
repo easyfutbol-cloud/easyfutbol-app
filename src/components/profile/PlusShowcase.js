@@ -87,7 +87,7 @@ export default function PlusShowcase({ isMember }) {
       {width ? (
         <View style={{ height: coverH - overlap + cardW * 1.45 }}>
           <View style={[styles.cover, { width, height: coverH }]}>
-            <CoverArt code={COVER_CODE} animated extras={since ? { plus: { since } } : null} />
+            <CoverArt code={COVER_CODE} animated extras={since ? { plus: { since, signature_url: owned?.card?.plus?.signature_url || null } } : null} />
           </View>
           <View style={[styles.cardSlot, { top: coverH - overlap }]} pointerEvents="none">
             <WeeklyCard theme={theme} card={base || SAMPLE_CARD} name={player?.name || 'Tu nombre'} nickname={player?.nickname} avatarUrl={player?.avatarUrl} width={cardW} animated />

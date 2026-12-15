@@ -1698,6 +1698,8 @@ const hallOfFameCover = {
 // A la izquierda "Plus" en letra de gala
 // y desde cuándo es Plus (extras.plus.since). Lo que se mueve, en capas nativas.
 const PC_MEDAL = { cx: 266, cy: 98, r: 22 };
+// Hueco de la firma: a la derecha de "Plus", antes del medallón (zona segura del perfil)
+const PC_SIGN = { x: 126, y: 50, w: 92, h: 40 };
 const PC_BEZEL = { inner: 27.5, outer: 31.5 };
 const PC_GEMS = [[222, 104], [310, 104]];
 const PC_MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -1849,6 +1851,18 @@ const plusCover = {
         <Path d={pcPlus(112, 62, 7, 2.1)} fill={`url(#${id}-pcorange)`} />
         <SvgText x={22} y={99} fontSize={7} fontWeight="900" fill="#8f97a3" letterSpacing={2.4}>{tag}</SvgText>
       </G>
+    );
+  },
+  // Firma real del jugador (extras.plus.signature_url, la pone un admin desde
+  // Panel → Firmas Plus): en platino, entre "Plus" y el medallón, un poco inclinada.
+  overlay: ({ u, extras }) => {
+    const signature = extras?.plus?.signature_url || null;
+    if (!signature) return null;
+    const source = typeof signature === 'number' ? signature : { uri: resolveSocialAvatarUrl(signature) };
+    const S = PC_SIGN;
+    return (
+      <Image source={source} resizeMode="contain" tintColor="#e8ecf2"
+        style={{ position: 'absolute', left: S.x * u, top: S.y * u, width: S.w * u, height: S.h * u, transform: [{ rotate: '-4deg' }], shadowColor: '#000', shadowOpacity: 0.9, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } }} />
     );
   },
   live: ({ id, u, clock }) => {
