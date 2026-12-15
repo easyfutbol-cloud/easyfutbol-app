@@ -10,7 +10,7 @@ import PlusShowcase from '../components/profile/PlusShowcase';
 
 const BENEFITS = [
   { icon: 'sparkles-outline', title: 'Carta y portada exclusivas', text: 'Una carta especial animada y su portada "Miembro desde", tuyas mientras seas Plus.' },
-  { icon: 'gift-outline', title: 'Sorteo de 5 EasyPass cada mes', text: 'Cada mes sorteamos 5 EasyPass entre todos los Plus. Entras automáticamente, sin hacer nada.' },
+  { icon: 'gift-outline', title: 'Sorteo de 5 EasyPass cada mes', text: 'Cada día 25 a las 16:00 la app sortea 5 EasyPass entre los Plus. Entras automáticamente, sin hacer nada.' },
   { icon: 'ticket-outline', title: '1 EasyPass cada mes', text: 'Recíbelo automáticamente con cada renovación.' },
   { icon: 'pricetag-outline', title: '10% de descuento', text: 'Aplicado automáticamente al comprar packs de EasyPass.' },
   { icon: 'flash-outline', title: 'Prioridad en listas de espera', text: 'Tu solicitud Plus tendrá prioridad cuando se libere una plaza.' },
@@ -18,6 +18,23 @@ const BENEFITS = [
   { icon: 'time-outline', title: 'Cancelación más flexible', text: 'Recupera tu EasyPass cancelando con más de 4 horas de antelación.' },
   { icon: 'star-outline', title: 'Identidad Plus', text: 'Tu nombre aparecerá en platino dentro de EasyFutbol.' },
 ];
+
+// Bases del sorteo (el servidor lo hace solo: plusRaffleService.js).
+const RAFFLE_RULES = [
+  'Cada día 25 a las 16:00 (hora española) la app sortea 5 EasyPass, de forma totalmente aleatoria, entre los miembros Plus.',
+  'Participan quienes son Plus al menos 5 días antes del sorteo (antes del día 20 a las 16:00) y lo siguen siendo ese día.',
+  'Hay 5 ganadores distintos y cada uno gana 1 EasyPass, que se suma solo a su cuenta.',
+  'Los ganadores reciben una notificación en la app a las 16:00 del día 25.',
+];
+
+// Próximo sorteo: este mes si aún no ha pasado el 25 a las 16:00 (hora de Madrid), si no el mes que viene.
+function nextRaffleLabel(now = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23' }).formatToParts(now).map((x) => [x.type, Number(x.value)]));
+  const past = p.day > 25 || (p.day === 25 && p.hour >= 16);
+  const month = past ? p.month % 12 : p.month - 1;
+  const names = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  return `25 de ${names[month]} a las 16:00`;
+}
 
 const formatRenewalDate = (value) => {
   if (!value) return null;
@@ -313,7 +330,17 @@ export default function PlusScreen({ navigation }) {
             <Text style={styles.raffleEyebrow}>SORTEO MENSUAL</Text>
             <Text style={styles.raffleTitle}>5 EasyPass cada mes</Text>
             <Text style={styles.raffleText}>{currentPlan || status?.is_plus ? 'Ya participas: entras en cada sorteo mientras seas Plus.' : 'Hazte Plus y entra automáticamente en el sorteo de cada mes.'}</Text>
+            <Text style={styles.raffleNext}>Próximo sorteo: {nextRaffleLabel()}</Text>
           </View>
+        </View>
+        <View style={styles.raffleRules}>
+          <Text style={styles.raffleRulesTitle}>Bases del sorteo</Text>
+          {RAFFLE_RULES.map((rule) => (
+            <View key={rule} style={styles.raffleRule}>
+              <Text style={styles.raffleBullet}>•</Text>
+              <Text style={styles.raffleRuleText}>{rule}</Text>
+            </View>
+          ))}
         </View>
 
         <Text style={styles.sectionEyebrow}>VENTAJAS PLUS</Text>
@@ -333,7 +360,7 @@ export default function PlusScreen({ navigation }) {
 
         <Text style={styles.terms}>Suscripción mensual con renovación automática. Puedes cancelarla en cualquier momento desde esta pantalla; las ventajas permanecen activas hasta el final del periodo pagado.</Text>
         <Text style={styles.terms}>El acceso comienza al contratar y el primer cobro se realiza en ese momento. Cada renovación se cobra un mes después de la anterior, el mismo día del mes en que te diste de alta.</Text>
-        <Text style={styles.terms}>Sorteo mensual: cada mes se sortean 5 EasyPass entre los miembros Plus activos en el momento del sorteo. Te avisamos en la app si te toca.</Text>
+        <Text style={styles.terms}>Sorteo mensual: cada día 25 a las 16:00 (hora española) la app sortea de forma aleatoria 5 EasyPass, 1 por ganador, entre quienes son Plus desde al menos 5 días antes y lo siguen siendo ese día. Los ganadores reciben una notificación a las 16:00 del día 25.</Text>
         <Text style={styles.terms}>Política de juego limpio: cancelar con 4 horas o menos o no asistir genera un aviso. Con 3 avisos, las ventajas Plus quedan suspendidas hasta el mes siguiente y las reservas deberán realizarse con EasyPass normales.</Text>
       </ScrollView>
     </View>
@@ -390,7 +417,13 @@ const styles = StyleSheet.create({
   billingRenewalText: { flex:1,color:colors.white,...typography.caption },
   sectionEyebrow: { color: '#F4C95D', ...typography.overline },
   sectionTitle: { color: colors.white, ...typography.heading, marginTop: 3, marginBottom: spacing(1.5) },
-  raffleCard: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(217,223,232,0.45)', backgroundColor: 'rgba(217,223,232,0.08)', padding: 16, marginBottom: 22 },
+  raffleCard: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(217,223,232,0.45)', backgroundColor: 'rgba(217,223,232,0.08)', padding: 16, marginBottom: 10 },
+  raffleNext: { color: '#D9DFE8', fontSize: 13, fontWeight: '800', marginTop: 6 },
+  raffleRules: { borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.03)', padding: 14, marginBottom: 22 },
+  raffleRulesTitle: { color: '#fff', fontSize: 14, fontWeight: '900', marginBottom: 8 },
+  raffleRule: { flexDirection: 'row', gap: 8, marginBottom: 6 },
+  raffleBullet: { color: '#c7cfdb', fontSize: 13, lineHeight: 18 },
+  raffleRuleText: { flex: 1, color: '#b8b8be', fontSize: 13, lineHeight: 18 },
   raffleIcon: { width: 50, height: 50, borderRadius: 14, backgroundColor: '#D9DFE8', alignItems: 'center', justifyContent: 'center' },
   raffleEyebrow: { color: '#c7cfdb', fontSize: 11, fontWeight: '900', letterSpacing: 1.2 },
   raffleTitle: { color: '#fff', fontSize: 18, fontWeight: '900', marginTop: 2 },
