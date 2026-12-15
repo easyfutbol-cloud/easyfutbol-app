@@ -113,8 +113,8 @@ export default function PlusShowcase({ isMember }) {
           <Pressable onPress={() => {}}>
             <PlusSignatureSheet
               card={owned?.card}
+              name={player?.name}
               onBack={() => setSignHelp(false)}
-              onUpdated={(card) => { setOwned((o) => (o ? { ...o, card } : o)); setSignHelp(false); }}
             />
           </Pressable>
         </Pressable>

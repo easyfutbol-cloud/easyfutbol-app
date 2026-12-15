@@ -1,18 +1,14 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Image, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React from 'react';
+import { Alert, Image, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as ImagePicker from 'expo-image-picker';
-import { api } from '../../api/client';
-import { uploadForm } from '../../api/upload';
 import { resolveSocialAvatarUrl } from '../social/SocialComponents';
 
-// Firma de la carta Plus: el jugador sube una foto de su firma, el servidor
-// la deja en dorado sobre fondo transparente y queda pendiente hasta que un
-// admin la aprueba (Panel → Firmas Plus). Aquí se ve en qué punto está.
+// Firma de la carta Plus: el jugador nos manda la foto de su firma por WhatsApp
+// (así podemos pedirle otra si no se ve bien) y un admin la pone desde Panel →
+// Firmas Plus → "Poner firma recibida por WhatsApp". Aquí se ve en qué punto está.
 
 const GOLD = '#F4C95D';
-const BASE = String(api?.defaults?.baseURL || '').replace(/\/+$/, '');
+const WHATSAPP_NUMBER = '34659152445';
 
 /** Estado de la firma de una carta Plus: none | pending | rejected | signed (+ pending encima de una ya puesta). */
 export function plusSignatureState(card) {
@@ -26,7 +22,7 @@ export function PlusSignatureButton({ card, onPress }) {
   const state = plusSignatureState(card);
   const label = state === 'pending' ? 'Tu firma está en revisión'
     : state === 'signed' ? 'Cambiar mi firma'
-    : state === 'rejected' ? 'Vuelve a subir tu firma'
+    : state === 'rejected' ? 'Enviar otra firma'
     : 'Enviar mi firma para la carta Plus';
   return (
     <TouchableOpacity onPress={onPress} style={styles.button} accessibilityRole="button" activeOpacity={0.85}>
@@ -38,85 +34,30 @@ export function PlusSignatureButton({ card, onPress }) {
 
 const TIPS = [
   ['pencil-outline', 'Firma en un folio blanco con boli o rotulador negro, grande y sin tachones.'],
-  ['camera-outline', 'Haz la foto de cerca, recta y con buena luz. Recórtala para que solo salga la firma.'],
-  ['shield-checkmark-outline', 'La revisamos y, cuando esté aprobada, aparece en tu carta y te avisamos.'],
+  ['camera-outline', 'Haz la foto de cerca, recta y con buena luz, que se vea solo la firma.'],
+  ['logo-whatsapp', 'Mándanosla por WhatsApp: la ponemos en tu carta y te avisamos cuando esté.'],
 ];
 
-// Si la foto da problemas, nos la pueden mandar por WhatsApp y la ponemos desde
-// Panel → Firmas Plus (botón "Poner firma recibida por WhatsApp").
-const WHATSAPP_URL = `https://wa.me/34659152445?text=${encodeURIComponent('Hola, os mando la foto de mi firma para mi carta Plus de EasyFutbol. Mi nombre en la app es: ')}`;
+const whatsappUrl = (name) => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hola, os mando la foto de mi firma para mi carta Plus de EasyFutbol. Mi nombre en la app es: ${name || ''}`)}`;
 
-export default function PlusSignatureSheet({ card, onUpdated, onBack }) {
-  const [uploading, setUploading] = useState(false);
-  const [failed, setFailed] = useState(null);
+export default function PlusSignatureSheet({ card, name, onBack }) {
   const plus = card?.plus || {};
   const state = plusSignatureState(card);
-
-  const send = async (uri) => {
-    try {
-      setUploading(true);
-      setFailed(null);
-      const raw = await AsyncStorage.getItem('token');
-      let token = raw;
-      try { const parsed = JSON.parse(raw || 'null'); token = parsed?.access_token || parsed?.token || raw; } catch { /* token en texto */ }
-      const form = new FormData();
-      form.append('photo', { uri, type: 'image/jpeg', name: 'firma.jpg' });
-      const res = await uploadForm(`${BASE}/weekly-cards/me/plus-signature`, { headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.msg || 'No se pudo subir tu firma');
-      const { signature_rejected: _rejected, ...rest } = plus;
-      onUpdated?.({ ...card, plus: { ...rest, signature_pending: json.pending } });
-      Alert.alert('Firma enviada', 'La revisamos y te avisamos cuando esté en tu carta.');
-    } catch (e) {
-      setFailed(e.message || 'No se pudo subir tu firma');
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const pick = async (camera) => {
-    try {
-      const options = { mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: true, aspect: [3, 1], quality: 0.9 };
-      if (camera) {
-        const permission = await ImagePicker.requestCameraPermissionsAsync();
-        if (!permission.granted) return Alert.alert('Cámara', 'Activa el permiso de cámara en Ajustes para hacer la foto.');
-      }
-      const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
-      if (result.canceled || !result.assets?.[0]?.uri) return;
-      await send(result.assets[0].uri);
-    } catch (e) {
-      setFailed(e.message || 'No se pudo abrir la cámara');
-    }
-  };
-
   const preview = plus.signature_pending?.url || plus.signature_url || null;
+  const openWhatsApp = () => Linking.openURL(whatsappUrl(name)).catch(() => Alert.alert('WhatsApp', 'No se pudo abrir WhatsApp. Mándanos la foto de tu firma al 659 15 24 45.'));
   return (
     <View style={styles.sheet}>
       <Ionicons name="create-outline" size={30} color={GOLD} />
       <Text style={styles.title}>Tu firma en la carta</Text>
       <Text style={styles.lead}>
         {state === 'pending' ? 'Ya tenemos tu firma. La estamos revisando y te avisamos cuando aparezca en tu carta.'
-          : state === 'signed' ? 'Tu carta ya lleva tu firma. Si quieres cambiarla, sube otra y la revisamos.'
-          : 'Tu carta Plus ya va firmada con tu nombre. Si quieres, sube una foto de tu firma real: la revisamos y la ponemos en su lugar.'}
+          : state === 'signed' ? 'Tu carta ya lleva tu firma. Si quieres cambiarla, mándanos otra por WhatsApp.'
+          : 'Tu carta Plus ya va firmada con tu nombre. Para poner tu firma real, mándanos una foto por WhatsApp y la ponemos nosotros.'}
       </Text>
       {state === 'rejected' ? (
         <View style={styles.rejected}>
           <Ionicons name="alert-circle" size={17} color="#f87171" />
-          <Text style={styles.rejectedText}>No hemos podido poner tu última firma{plus.signature_rejected?.reason ? `: ${plus.signature_rejected.reason}` : ''}. Prueba con otra foto.</Text>
-        </View>
-      ) : null}
-      {failed || state === 'rejected' ? (
-        <View style={styles.whatsapp}>
-          {failed ? <Text style={styles.failedText}>{failed}</Text> : null}
-          <Text style={styles.whatsappText}>¿La foto te da problemas? Mándanosla por WhatsApp y la ponemos nosotros en tu carta.</Text>
-          <TouchableOpacity
-            style={styles.whatsappButton}
-            onPress={() => Linking.openURL(WHATSAPP_URL).catch(() => Alert.alert('WhatsApp', 'No se pudo abrir WhatsApp. Escríbenos al 659 15 24 45.'))}
-            accessibilityRole="button"
-          >
-            <Ionicons name="logo-whatsapp" size={18} color="#fff" />
-            <Text style={styles.whatsappButtonText}>Enviar por WhatsApp</Text>
-          </TouchableOpacity>
+          <Text style={styles.rejectedText}>No hemos podido poner tu última firma{plus.signature_rejected?.reason ? `: ${plus.signature_rejected.reason}` : ''}. Mándanos otra por WhatsApp.</Text>
         </View>
       ) : null}
       {preview ? (
@@ -132,18 +73,12 @@ export default function PlusSignatureSheet({ card, onUpdated, onBack }) {
           <Text style={styles.stepText}>{text}</Text>
         </View>
       )) : null}
-      {uploading ? <ActivityIndicator color={GOLD} style={styles.loader} /> : (
-        <View style={styles.row}>
-          <TouchableOpacity style={styles.primary} onPress={() => pick(true)} accessibilityRole="button">
-            <Ionicons name="camera" size={18} color="#161109" />
-            <Text style={styles.primaryText}>{state === 'pending' ? 'Cambiar foto' : 'Hacer foto'}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.ghost} onPress={() => pick(false)} accessibilityRole="button">
-            <Ionicons name="images-outline" size={18} color="#fff" />
-            <Text style={styles.ghostText}>Galería</Text>
-          </TouchableOpacity>
-        </View>
-      )}
+      {state !== 'pending' ? (
+        <TouchableOpacity style={styles.whatsappButton} onPress={openWhatsApp} accessibilityRole="button">
+          <Ionicons name="logo-whatsapp" size={19} color="#fff" />
+          <Text style={styles.whatsappButtonText}>Enviar mi firma por WhatsApp</Text>
+        </TouchableOpacity>
+      ) : null}
       <TouchableOpacity onPress={onBack} style={styles.back} accessibilityRole="button">
         <Text style={styles.backText}>Volver</Text>
       </TouchableOpacity>
@@ -160,7 +95,7 @@ const styles = StyleSheet.create({
   whatsapp: { alignSelf: 'stretch', backgroundColor: 'rgba(37,211,102,0.08)', borderWidth: 1, borderColor: 'rgba(37,211,102,0.35)', borderRadius: 12, padding: 12, marginTop: 10 },
   failedText: { color: '#f87171', fontSize: 13, fontWeight: '700', marginBottom: 6 },
   whatsappText: { color: '#d4d4d8', fontSize: 13, lineHeight: 18 },
-  whatsappButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#25D366', borderRadius: 10, paddingVertical: 11, marginTop: 10 },
+  whatsappButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, alignSelf: 'stretch', backgroundColor: '#25D366', borderRadius: 12, paddingVertical: 14, marginTop: 14 },
   whatsappButtonText: { color: '#fff', fontWeight: '800', fontSize: 15 },
   rejected: { flexDirection: 'row', gap: 8, alignSelf: 'stretch', backgroundColor: 'rgba(248,113,113,0.1)', borderRadius: 10, padding: 10, marginTop: 8 },
   rejectedText: { flex: 1, color: '#fecaca', fontSize: 13, lineHeight: 18 },

@@ -156,11 +156,6 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
   // Carta Plus: el dueño sube su firma (la aprobamos desde el panel)
   const [signPlus, setSignPlus] = useState(false);
   const closeOpen = () => { setOpen(null); setSignHelp(false); setSignPlus(false); };
-  const plusUpdated = (card) => {
-    setAlbum((a) => (a ? { ...a, cards: (a.cards || []).map((c) => (c.key === PLUS_CARD_KEY ? { ...c, card } : c)) } : a));
-    setOpen((o) => (o ? { ...o, card } : o));
-    setSignPlus(false);
-  };
   const [saving, setSaving] = useState(false);
   const mine = !otherId;
 
@@ -293,7 +288,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
         <Pressable style={styles.modalBackdrop} onPress={closeOpen}>
           {open && signPlus ? (
             <Pressable style={styles.modalBody} onPress={() => {}}>
-              <PlusSignatureSheet card={open.card} onUpdated={plusUpdated} onBack={() => setSignPlus(false)} />
+              <PlusSignatureSheet card={open.card} name={player.name} onBack={() => setSignPlus(false)} />
             </Pressable>
           ) : open && signHelp ? (
             <Pressable style={styles.modalBody} onPress={() => {}}>
