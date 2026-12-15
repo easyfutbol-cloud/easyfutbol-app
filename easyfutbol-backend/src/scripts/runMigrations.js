@@ -72,6 +72,7 @@ const migrationOrder = [
   '20261212_milestones_easypoints.sql',
   '20261214_weekly_lineup_nominee.sql',
   '20261215_weekly_lineup_open.sql',
+  '20261216_plus_raffle.sql',
 ];
 
 const currentFile = fileURLToPath(import.meta.url);
