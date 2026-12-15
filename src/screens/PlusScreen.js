@@ -10,7 +10,7 @@ import PlusShowcase from '../components/profile/PlusShowcase';
 
 const BENEFITS = [
   { icon: 'sparkles-outline', title: 'Carta y portada exclusivas', text: 'Una carta especial animada y su portada "Miembro desde", tuyas mientras seas Plus.' },
-  { icon: 'gift-outline', title: 'Sorteo de 5 EasyPass cada mes', text: 'Cada día 25 a las 16:00 la app sortea 5 EasyPass entre los Plus. Entras automáticamente, sin hacer nada.' },
+  { icon: 'gift-outline', title: 'Sorteo de 5 EasyPass cada mes', text: 'Cada día 25 a las 16:00 la app sortea 5 EasyPass para un ganador entre los Plus. Entras automáticamente, sin hacer nada.' },
   { icon: 'ticket-outline', title: '1 EasyPass cada mes', text: 'Recíbelo automáticamente con cada renovación.' },
   { icon: 'pricetag-outline', title: '10% de descuento', text: 'Aplicado automáticamente al comprar packs de EasyPass.' },
   { icon: 'flash-outline', title: 'Prioridad en listas de espera', text: 'Tu solicitud Plus tendrá prioridad cuando se libere una plaza.' },
@@ -21,10 +21,10 @@ const BENEFITS = [
 
 // Bases del sorteo (el servidor lo hace solo: plusRaffleService.js).
 const RAFFLE_RULES = [
-  'Cada día 25 a las 16:00 (hora española) la app sortea 5 EasyPass, de forma totalmente aleatoria, entre los miembros Plus.',
+  'Cada día 25 a las 16:00 (hora española) la app sortea, de forma totalmente aleatoria, 5 EasyPass entre los miembros Plus.',
   'Participan quienes son Plus sin interrupción desde al menos 5 días antes del sorteo (el día 20 a las 16:00) hasta el momento del sorteo. Si dejas de ser Plus en ese tiempo, aunque vuelvas, no entras ese mes.',
-  'Hay 5 ganadores distintos y cada uno gana 1 EasyPass, que se suma solo a su cuenta.',
-  'Los ganadores reciben una notificación en la app a las 16:00 del día 25.',
+  'Hay un único ganador, que se lleva los 5 EasyPass. Se suman solos a su cuenta.',
+  'El ganador recibe una notificación en la app a las 16:00 del día 25.',
 ];
 
 // Próximo sorteo: este mes si aún no ha pasado el 25 a las 16:00 (hora de Madrid), si no el mes que viene.
@@ -360,7 +360,7 @@ export default function PlusScreen({ navigation }) {
 
         <Text style={styles.terms}>Suscripción mensual con renovación automática. Puedes cancelarla en cualquier momento desde esta pantalla; las ventajas permanecen activas hasta el final del periodo pagado.</Text>
         <Text style={styles.terms}>El acceso comienza al contratar y el primer cobro se realiza en ese momento. Cada renovación se cobra un mes después de la anterior, el mismo día del mes en que te diste de alta.</Text>
-        <Text style={styles.terms}>Sorteo mensual: cada día 25 a las 16:00 (hora española) la app sortea de forma aleatoria 5 EasyPass, 1 por ganador, entre quienes son Plus sin interrupción desde al menos 5 días antes (el día 20 a las 16:00) hasta el momento del sorteo. Los ganadores reciben una notificación a las 16:00 del día 25.</Text>
+        <Text style={styles.terms}>Sorteo mensual: cada día 25 a las 16:00 (hora española) la app sortea de forma aleatoria 5 EasyPass para un único ganador entre quienes son Plus sin interrupción desde al menos 5 días antes (el día 20 a las 16:00) hasta el momento del sorteo. El ganador recibe una notificación a las 16:00 del día 25.</Text>
         <Text style={styles.terms}>Política de juego limpio: cancelar con 4 horas o menos o no asistir genera un aviso. Con 3 avisos, las ventajas Plus quedan suspendidas hasta el mes siguiente y las reservas deberán realizarse con EasyPass normales.</Text>
       </ScrollView>
     </View>
