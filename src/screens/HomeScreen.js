@@ -32,8 +32,6 @@ import SurveyHost from '../components/SurveyHost';
 import StreakStrip from '../components/engagement/StreakStrip';
 import WrappedBanner from '../components/wrapped/WrappedBanner';
 import FinDeAnoTeaser from '../components/profile/FinDeAnoTeaser';
-import { teaserPhase } from '../components/profile/finDeAnoTeaserDates';
-import { isWrappedSeason } from '../utils/wrapped';
 import MatchFeedbackPrompt from '../components/retention/MatchFeedbackPrompt';
 import {
   colors,
@@ -336,9 +334,13 @@ export default function HomeScreen({ navigation }) {
           </View>
 
           <StreakStrip navigation={navigation} enabled={isLogged} />
-          {/* Wrapped y carta secreta: botones pequeños, sin tarjetas grandes en Inicio */}
-          {isLogged && (isWrappedSeason() || teaserPhase()) ? (
+          {/* Wrapped, carta secreta y Plus: botones pequeños, sin tarjetas grandes en Inicio */}
+          {isLogged ? (
             <View style={styles.quickRow}>
+              <TouchableOpacity activeOpacity={0.85} onPress={() => navigation.navigate('Plus')} accessibilityRole="button" accessibilityLabel="EasyFutbol Plus y sorteo mensual" style={styles.plusPill}>
+                <Ionicons name="diamond" size={16} color="#1d2129" />
+                <Text style={styles.plusPillText}>Plus</Text>
+              </TouchableOpacity>
               <WrappedBanner navigation={navigation} enabled={isLogged} compact />
               <FinDeAnoTeaser enabled={isLogged} active={isFocused} name={displayName} avatarUrl={avatar} compactAfterFirst />
             </View>
@@ -413,6 +415,8 @@ export default function HomeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  plusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 13, borderRadius: 18, backgroundColor: '#D9DFE8' },
+  plusPillText: { color: '#1d2129', fontSize: 14, fontWeight: '900' },
   quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14, marginBottom: 14 },
   container: {
     flex: 1,

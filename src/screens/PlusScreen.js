@@ -10,12 +10,13 @@ import PlusShowcase from '../components/profile/PlusShowcase';
 
 const BENEFITS = [
   { icon: 'sparkles-outline', title: 'Carta y portada exclusivas', text: 'Una carta especial animada y su portada "Miembro desde", tuyas mientras seas Plus.' },
+  { icon: 'gift-outline', title: 'Sorteo de 5 EasyPass cada mes', text: 'Cada mes sorteamos 5 EasyPass entre todos los Plus. Entras automáticamente, sin hacer nada.' },
   { icon: 'ticket-outline', title: '1 EasyPass cada mes', text: 'Recíbelo automáticamente con cada renovación.' },
   { icon: 'pricetag-outline', title: '10% de descuento', text: 'Aplicado automáticamente al comprar packs de EasyPass.' },
   { icon: 'flash-outline', title: 'Prioridad en listas de espera', text: 'Tu solicitud Plus tendrá prioridad cuando se libere una plaza.' },
   { icon: 'trophy-outline', title: 'Torneos antes que nadie', text: 'Acceso anticipado a las inscripciones de próximos torneos.' },
   { icon: 'time-outline', title: 'Cancelación más flexible', text: 'Recupera tu EasyPass cancelando con más de 4 horas de antelación.' },
-  { icon: 'star-outline', title: 'Identidad Plus', text: 'Tu nombre aparecerá en dorado dentro de EasyFutbol.' },
+  { icon: 'star-outline', title: 'Identidad Plus', text: 'Tu nombre aparecerá en platino dentro de EasyFutbol.' },
 ];
 
 const formatRenewalDate = (value) => {
@@ -284,6 +285,7 @@ export default function PlusScreen({ navigation }) {
                 <Text style={styles.planPrice}>{(Number(plan.price_cents || 0) / 100).toFixed(2).replace('.', ',')} €<Text style={styles.planPeriod}> / mes</Text></Text>
                 <Text style={styles.planBenefit}>✓ {Number(plan.benefits?.monthly_easypass || 0)} EasyPass al mes</Text>
                 <Text style={styles.planBenefit}>✓ {Number(plan.benefits?.easypass_discount_percent || 0)}% de descuento</Text>
+                <Text style={styles.planBenefit}>✓ Sorteo de 5 EasyPass cada mes</Text>
                 <Text style={styles.planBenefit}>✓ Cancelación hasta 4 horas antes</Text>
                 {!isCurrent ? (
                   <View style={styles.planBillingNote}>
@@ -305,6 +307,15 @@ export default function PlusScreen({ navigation }) {
           })}
         </View>
 
+        <View style={styles.raffleCard}>
+          <View style={styles.raffleIcon}><Ionicons name="gift" size={26} color="#1d2129" /></View>
+          <View style={styles.benefitCopy}>
+            <Text style={styles.raffleEyebrow}>SORTEO MENSUAL</Text>
+            <Text style={styles.raffleTitle}>5 EasyPass cada mes</Text>
+            <Text style={styles.raffleText}>{currentPlan || status?.is_plus ? 'Ya participas: entras en cada sorteo mientras seas Plus.' : 'Hazte Plus y entra automáticamente en el sorteo de cada mes.'}</Text>
+          </View>
+        </View>
+
         <Text style={styles.sectionEyebrow}>VENTAJAS PLUS</Text>
         <Text style={styles.sectionTitle}>Juega con ventaja</Text>
         <View style={styles.benefitsList}>
@@ -322,6 +333,7 @@ export default function PlusScreen({ navigation }) {
 
         <Text style={styles.terms}>Suscripción mensual con renovación automática. Puedes cancelarla en cualquier momento desde esta pantalla; las ventajas permanecen activas hasta el final del periodo pagado.</Text>
         <Text style={styles.terms}>El acceso comienza al contratar y el primer cobro se realiza en ese momento. Cada renovación se cobra un mes después de la anterior, el mismo día del mes en que te diste de alta.</Text>
+        <Text style={styles.terms}>Sorteo mensual: cada mes se sortean 5 EasyPass entre los miembros Plus activos en el momento del sorteo. Te avisamos en la app si te toca.</Text>
         <Text style={styles.terms}>Política de juego limpio: cancelar con 4 horas o menos o no asistir genera un aviso. Con 3 avisos, las ventajas Plus quedan suspendidas hasta el mes siguiente y las reservas deberán realizarse con EasyPass normales.</Text>
       </ScrollView>
     </View>
@@ -378,6 +390,11 @@ const styles = StyleSheet.create({
   billingRenewalText: { flex:1,color:colors.white,...typography.caption },
   sectionEyebrow: { color: '#F4C95D', ...typography.overline },
   sectionTitle: { color: colors.white, ...typography.heading, marginTop: 3, marginBottom: spacing(1.5) },
+  raffleCard: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(217,223,232,0.45)', backgroundColor: 'rgba(217,223,232,0.08)', padding: 16, marginBottom: 22 },
+  raffleIcon: { width: 50, height: 50, borderRadius: 14, backgroundColor: '#D9DFE8', alignItems: 'center', justifyContent: 'center' },
+  raffleEyebrow: { color: '#c7cfdb', fontSize: 11, fontWeight: '900', letterSpacing: 1.2 },
+  raffleTitle: { color: '#fff', fontSize: 18, fontWeight: '900', marginTop: 2 },
+  raffleText: { color: '#c9c9ce', fontSize: 13, lineHeight: 18, marginTop: 3 },
   benefitsList: { gap: spacing(1) },
   planGrid: { gap:spacing(1.25), marginBottom:spacing(3) },
   planCard: { borderRadius:radii.large, borderWidth:1, borderColor:'rgba(244,201,93,0.30)', padding:spacing(2) },
