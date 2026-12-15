@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
@@ -27,7 +27,7 @@ export function PlusSignatureButton({ card, onPress }) {
   const label = state === 'pending' ? 'Tu firma está en revisión'
     : state === 'signed' ? 'Cambiar mi firma'
     : state === 'rejected' ? 'Vuelve a subir tu firma'
-    : 'Pon tu firma real en la carta';
+    : 'Enviar mi firma para la carta Plus';
   return (
     <TouchableOpacity onPress={onPress} style={styles.button} accessibilityRole="button" activeOpacity={0.85}>
       <Ionicons name={state === 'pending' ? 'time-outline' : 'create-outline'} size={17} color={GOLD} />
@@ -39,17 +39,23 @@ export function PlusSignatureButton({ card, onPress }) {
 const TIPS = [
   ['pencil-outline', 'Firma en un folio blanco con boli o rotulador negro, grande y sin tachones.'],
   ['camera-outline', 'Haz la foto de cerca, recta y con buena luz. Recórtala para que solo salga la firma.'],
-  ['shield-checkmark-outline', 'La revisamos y, cuando esté aprobada, aparece en dorado en tu carta y te avisamos.'],
+  ['shield-checkmark-outline', 'La revisamos y, cuando esté aprobada, aparece en tu carta y te avisamos.'],
 ];
+
+// Si la foto da problemas, nos la pueden mandar por WhatsApp y la ponemos desde
+// Panel → Firmas Plus (botón "Poner firma recibida por WhatsApp").
+const WHATSAPP_URL = `https://wa.me/34659152445?text=${encodeURIComponent('Hola, os mando la foto de mi firma para mi carta Plus de EasyFutbol. Mi nombre en la app es: ')}`;
 
 export default function PlusSignatureSheet({ card, onUpdated, onBack }) {
   const [uploading, setUploading] = useState(false);
+  const [failed, setFailed] = useState(null);
   const plus = card?.plus || {};
   const state = plusSignatureState(card);
 
   const send = async (uri) => {
     try {
       setUploading(true);
+      setFailed(null);
       const raw = await AsyncStorage.getItem('token');
       let token = raw;
       try { const parsed = JSON.parse(raw || 'null'); token = parsed?.access_token || parsed?.token || raw; } catch { /* token en texto */ }
@@ -62,7 +68,7 @@ export default function PlusSignatureSheet({ card, onUpdated, onBack }) {
       onUpdated?.({ ...card, plus: { ...rest, signature_pending: json.pending } });
       Alert.alert('Firma enviada', 'La revisamos y te avisamos cuando esté en tu carta.');
     } catch (e) {
-      Alert.alert('Tu firma', e.message || 'No se pudo subir tu firma');
+      setFailed(e.message || 'No se pudo subir tu firma');
     } finally {
       setUploading(false);
     }
@@ -79,7 +85,7 @@ export default function PlusSignatureSheet({ card, onUpdated, onBack }) {
       if (result.canceled || !result.assets?.[0]?.uri) return;
       await send(result.assets[0].uri);
     } catch (e) {
-      Alert.alert('Tu firma', e.message || 'No se pudo abrir la cámara');
+      setFailed(e.message || 'No se pudo abrir la cámara');
     }
   };
 
@@ -97,6 +103,20 @@ export default function PlusSignatureSheet({ card, onUpdated, onBack }) {
         <View style={styles.rejected}>
           <Ionicons name="alert-circle" size={17} color="#f87171" />
           <Text style={styles.rejectedText}>No hemos podido poner tu última firma{plus.signature_rejected?.reason ? `: ${plus.signature_rejected.reason}` : ''}. Prueba con otra foto.</Text>
+        </View>
+      ) : null}
+      {failed || state === 'rejected' ? (
+        <View style={styles.whatsapp}>
+          {failed ? <Text style={styles.failedText}>{failed}</Text> : null}
+          <Text style={styles.whatsappText}>¿La foto te da problemas? Mándanosla por WhatsApp y la ponemos nosotros en tu carta.</Text>
+          <TouchableOpacity
+            style={styles.whatsappButton}
+            onPress={() => Linking.openURL(WHATSAPP_URL).catch(() => Alert.alert('WhatsApp', 'No se pudo abrir WhatsApp. Escríbenos al 659 15 24 45.'))}
+            accessibilityRole="button"
+          >
+            <Ionicons name="logo-whatsapp" size={18} color="#fff" />
+            <Text style={styles.whatsappButtonText}>Enviar por WhatsApp</Text>
+          </TouchableOpacity>
         </View>
       ) : null}
       {preview ? (
@@ -137,6 +157,11 @@ const styles = StyleSheet.create({
   sheet: { alignSelf: 'stretch', backgroundColor: '#141210', borderWidth: 1, borderColor: '#3d3218', borderRadius: 18, padding: 20, alignItems: 'center' },
   title: { color: '#fff', fontSize: 20, fontWeight: '800', marginTop: 8 },
   lead: { color: '#d4d4d8', fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 6, marginBottom: 6 },
+  whatsapp: { alignSelf: 'stretch', backgroundColor: 'rgba(37,211,102,0.08)', borderWidth: 1, borderColor: 'rgba(37,211,102,0.35)', borderRadius: 12, padding: 12, marginTop: 10 },
+  failedText: { color: '#f87171', fontSize: 13, fontWeight: '700', marginBottom: 6 },
+  whatsappText: { color: '#d4d4d8', fontSize: 13, lineHeight: 18 },
+  whatsappButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#25D366', borderRadius: 10, paddingVertical: 11, marginTop: 10 },
+  whatsappButtonText: { color: '#fff', fontWeight: '800', fontSize: 15 },
   rejected: { flexDirection: 'row', gap: 8, alignSelf: 'stretch', backgroundColor: 'rgba(248,113,113,0.1)', borderRadius: 10, padding: 10, marginTop: 8 },
   rejectedText: { flex: 1, color: '#fecaca', fontSize: 13, lineHeight: 18 },
   preview: { alignSelf: 'stretch', alignItems: 'center', backgroundColor: '#0b0a08', borderRadius: 12, borderWidth: 1, borderColor: '#3d3218', paddingVertical: 12, marginTop: 10 },

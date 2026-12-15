@@ -183,6 +183,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
   const weekly = useMemo(() => (album?.cards || []).filter((c) => !isSpecialCard(c.key)), [album]);
   const specials = useMemo(() => (album?.cards || []).filter((c) => isSpecialCard(c.key)), [album]);
   // Quien no es Plus ve el hueco de la carta Plus (is_plus llega del servidor; sin él no se enseña)
+  const plusOwned = specials.find((c) => c.key === PLUS_CARD_KEY) || null;
   const showPlusSlot = mine && album?.is_plus === false && !specials.some((c) => c.key === PLUS_CARD_KEY);
   const byWeek = useMemo(() => Object.fromEntries(weekly.map((c) => [c.week_start, c])), [weekly]);
   const currentWeek = album?.current?.week_start || currentWeekStart();
@@ -259,6 +260,8 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
                 ))}
                 {showPlusSlot ? <PlusLockedSlot width={tile} onPress={() => navigation.navigate('Plus')} /> : null}
               </View>
+              {/* Enviar la firma sin tener que abrir la carta Plus */}
+              {mine && plusOwned ? <PlusSignatureButton card={plusOwned.card} onPress={() => { setOpen(plusOwned); setSignPlus(true); }} /> : null}
             </View>
           ) : null}
           {MONTHS.map((month) => {

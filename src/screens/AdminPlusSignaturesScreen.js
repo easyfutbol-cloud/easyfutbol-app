@@ -1,13 +1,17 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as ImagePicker from 'expo-image-picker';
 import { api } from '../api/client';
+import { uploadForm } from '../api/upload';
 import { SocialAvatar, resolveSocialAvatarUrl } from '../components/social/SocialComponents';
 import WeeklyCard from '../components/profile/WeeklyCard';
 import { CARD_BY_KEY, PLUS_CARD_KEY } from '../utils/weeklyCards';
 
 const GOLD = '#F4C95D';
+const BASE = String(api?.defaults?.baseURL || '').replace(/\/+$/, '');
 // Motivos habituales al rechazar (el jugador lo lee en el aviso y en su carta).
 const REASONS = ['Se ve borrosa o cortada', 'No parece una firma', 'Tiene sombras o fondo sucio'];
 
@@ -24,6 +28,10 @@ export default function AdminPlusSignaturesScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
+  // Firma recibida por WhatsApp: elegir jugador con carta Plus y subir la foto (queda aprobada)
+  const [holders, setHolders] = useState(null);
+  const [query, setQuery] = useState('');
+  const [placing, setPlacing] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -61,6 +69,44 @@ export default function AdminPlusSignaturesScreen({ navigation }) {
     { text: 'Cancelar', style: 'cancel' },
   ]);
 
+  const openHolders = async () => {
+    setQuery('');
+    setHolders([]);
+    try {
+      const res = await api.get('/weekly-cards/admin/plus-signatures/holders');
+      setHolders(res.data?.items || []);
+    } catch (e) {
+      setHolders(null);
+      Alert.alert('Firmas Plus', e?.response?.data?.msg || 'No se pudieron cargar los jugadores');
+    }
+  };
+
+  const placeFor = async (player) => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: true, aspect: [3, 1], quality: 0.9 });
+      if (result.canceled || !result.assets?.[0]?.uri) return;
+      setPlacing(player.user_id);
+      const raw = await AsyncStorage.getItem('token');
+      let token = raw;
+      try { const parsed = JSON.parse(raw || 'null'); token = parsed?.access_token || parsed?.token || raw; } catch { /* token en texto */ }
+      const form = new FormData();
+      form.append('photo', { uri: result.assets[0].uri, type: 'image/jpeg', name: 'firma.jpg' });
+      const res = await uploadForm(`${BASE}/weekly-cards/admin/plus-signatures/${player.user_id}/photo`, { headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.msg || 'No se pudo poner la firma');
+      setHolders(null);
+      Alert.alert('Firma puesta', `La firma ya está en la carta Plus de ${player.name} y le hemos avisado.`);
+      load();
+    } catch (e) {
+      Alert.alert('Firmas Plus', e.message || 'No se pudo poner la firma');
+    } finally {
+      setPlacing(null);
+    }
+  };
+
+  const q = query.trim().toLowerCase();
+  const shownHolders = (holders || []).filter((h) => !q || `${h.name || ''} ${h.nickname || ''}`.toLowerCase().includes(q));
+
   const theme = CARD_BY_KEY[PLUS_CARD_KEY];
   return (
     <View style={styles.container}>
@@ -74,6 +120,10 @@ export default function AdminPlusSignaturesScreen({ navigation }) {
         </TouchableOpacity>
         <Text style={styles.screenTitle}>Firmas Plus</Text>
         <Text style={styles.screenSubtitle}>Firmas que han subido los Plus para su carta. Se ven ya en la carta, tal y como quedarían.</Text>
+        <TouchableOpacity style={styles.whatsappBtn} onPress={openHolders} accessibilityRole="button">
+          <Ionicons name="logo-whatsapp" size={18} color="#25D366" />
+          <Text style={styles.whatsappText}>Poner firma recibida por WhatsApp</Text>
+        </TouchableOpacity>
 
         {items === null && !error ? <ActivityIndicator size="large" color="#ff5a00" style={{ marginTop: 40 }} /> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -128,6 +178,32 @@ export default function AdminPlusSignaturesScreen({ navigation }) {
           );
         })}
       </ScrollView>
+
+      <Modal visible={holders !== null} transparent animationType="slide" onRequestClose={() => setHolders(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <Text style={styles.modalTitle}>¿De quién es la firma?</Text>
+            <Text style={styles.modalHint}>Elige al jugador y luego la foto que te ha mandado. Se limpia igual y queda puesta ya aprobada.</Text>
+            <TextInput value={query} onChangeText={setQuery} placeholder="Buscar por nombre" placeholderTextColor="#666" style={styles.search} autoCorrect={false} />
+            <ScrollView style={{ maxHeight: 380 }} keyboardShouldPersistTaps="handled">
+              {holders && !holders.length ? <ActivityIndicator color={GOLD} style={{ marginVertical: 20 }} /> : null}
+              {shownHolders.map((h) => (
+                <TouchableOpacity key={h.user_id} style={styles.holder} onPress={() => placeFor(h)} disabled={placing !== null}>
+                  <SocialAvatar uri={h.avatar_url} name={h.name} size={34} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.name}>{h.name}</Text>
+                    <Text style={styles.meta}>{h.signature_url ? 'Ya tiene firma: se sustituye' : 'Sin firma'}</Text>
+                  </View>
+                  {placing === h.user_id ? <ActivityIndicator color={GOLD} /> : <Ionicons name="image-outline" size={20} color="#aaa" />}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+            <TouchableOpacity onPress={() => setHolders(null)} style={styles.modalClose}>
+              <Text style={styles.backText}>Cerrar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -140,6 +216,15 @@ const styles = StyleSheet.create({
   screenTitle: { color: '#fff', fontSize: 24, fontWeight: '900' },
   screenSubtitle: { color: '#999', fontSize: 13, marginTop: 4, marginBottom: 16 },
   error: { color: '#f87171', textAlign: 'center', marginTop: 30 },
+  whatsappBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: 'rgba(37,211,102,0.45)', backgroundColor: 'rgba(37,211,102,0.08)', borderRadius: 12, paddingVertical: 12, marginBottom: 16 },
+  whatsappText: { color: '#25D366', fontWeight: '800', fontSize: 14 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
+  modalSheet: { backgroundColor: '#141416', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 18, paddingBottom: 34 },
+  modalTitle: { color: '#fff', fontSize: 19, fontWeight: '900' },
+  modalHint: { color: '#999', fontSize: 13, marginTop: 4, marginBottom: 12 },
+  search: { backgroundColor: '#0a0a0a', borderRadius: 10, borderWidth: 1, borderColor: '#2a2a2e', color: '#fff', paddingHorizontal: 12, paddingVertical: 10, marginBottom: 8 },
+  holder: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#222' },
+  modalClose: { alignSelf: 'center', marginTop: 12, padding: 8 },
   empty: { alignItems: 'center', marginTop: 50, gap: 10 },
   emptyText: { color: '#888', fontSize: 15, fontWeight: '700' },
   item: { backgroundColor: '#111114', borderRadius: 16, borderWidth: 1, borderColor: '#26262b', padding: 14, marginBottom: 14 },
