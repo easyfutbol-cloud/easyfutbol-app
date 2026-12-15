@@ -878,6 +878,44 @@ export async function reviewPlusSignature(userId, { approve, reason = null, db =
   return { status: approve ? 'approved' : 'rejected', user_id: Number(userId), signature_url: approve ? pending.url : plus.signature_url || null, discard: approve ? plus.signature_url || null : pending.url };
 }
 
+/** Jugadores con carta Plus, para que un admin elija a quién poner una firma recibida por WhatsApp. */
+export async function listPlusCardHolders({ db = pool } = {}) {
+  const [rows] = await db.query(
+    `SELECT u.id AS user_id, u.name, u.nickname, u.avatar_url,
+            JSON_UNQUOTE(JSON_EXTRACT(c.card_json, '$.plus.signature_url')) AS signature_url
+     FROM user_weekly_cards c JOIN users u ON u.id = c.user_id
+     WHERE c.week_start = ? AND c.card_key = ?
+     ORDER BY u.name`,
+    [PLUS_SLOT, PLUS_KEY]
+  );
+  return rows.map((r) => ({ ...r, user_id: Number(r.user_id), signature_url: r.signature_url && r.signature_url !== 'null' ? r.signature_url : null }));
+}
+
+/**
+ * Un admin pone la firma de un jugador (la foto le llegó por WhatsApp): queda
+ * aprobada directamente y sustituye a la que tuviera, pendiente o puesta.
+ */
+export async function setPlusSignatureByAdmin(userId, url, { db = pool, notify = true, now = new Date() } = {}) {
+  const card = await loadPlusCard(db, userId);
+  if (!card) throw new WeeklyCardError(404, 'Este jugador no tiene la carta Plus.');
+  const { signature_pending: pending, signature_rejected: _rejected, ...plus } = card.plus || {};
+  await savePlus(db, userId, { ...plus, signature_url: url });
+  if (notify) {
+    await createSocialNotification(db, {
+      userId,
+      type: 'weekly_card',
+      entityType: 'user',
+      entityId: userId,
+      title: '✍️ Tu carta Plus ya está firmada',
+      body: 'Hemos puesto tu firma en tu carta Plus. Así la verán todos en tu perfil.',
+      data: { screen: 'WeeklyCardsAlbum', card_key: PLUS_KEY },
+      dedupeKey: `plus-signature:${userId}:${now.toISOString()}`,
+    }).catch((error) => console.error('[plus signature notify]', error?.message || error));
+  }
+  // discard: los archivos que ya no usa nadie (la firma anterior y la pendiente)
+  return { user_id: Number(userId), signature_url: url, discard: [plus.signature_url, pending?.url].filter((u) => u && u !== url) };
+}
+
 export class WeeklyCardError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }

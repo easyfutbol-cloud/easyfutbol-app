@@ -9,7 +9,7 @@ import { positiveId } from '../services/socialService.js';
 import { SignatureImageError, processSignaturePhoto } from '../services/signatureImage.js';
 import {
   WeeklyCardError, equipCard, getCardEquipsReport, getMyAlbum, getPlayerAlbum,
-  listPendingPlusSignatures, reviewPlusSignature, submitPlusSignature,
+  listPendingPlusSignatures, listPlusCardHolders, reviewPlusSignature, setPlusSignatureByAdmin, submitPlusSignature,
 } from '../services/weeklyCardService.js';
 
 // Firmas de la carta Plus: la foto llega en memoria, se limpia (PNG
@@ -120,6 +120,51 @@ router.post('/admin/plus-signatures/:userId', requireAdmin, async (req, res) => 
     console.error('[weekly cards admin plus signature review]', error);
     res.status(500).json({ ok: false, msg: 'No se pudo guardar la revisión' });
   }
+});
+
+/** GET /api/weekly-cards/admin/plus-signatures/holders — jugadores con carta Plus (para poner una firma recibida por WhatsApp). */
+router.get('/admin/plus-signatures/holders', requireAdmin, async (_req, res) => {
+  try {
+    res.json({ ok: true, items: await listPlusCardHolders() });
+  } catch (error) {
+    console.error('[weekly cards admin plus holders]', error);
+    res.status(500).json({ ok: false, msg: 'No se pudieron cargar los jugadores' });
+  }
+});
+
+/** POST /api/weekly-cards/admin/plus-signatures/:userId/photo (multipart "photo") — un admin pone la firma de un jugador, ya aprobada. */
+router.post('/admin/plus-signatures/:userId/photo', requireAdmin, (req, res) => {
+  uploadSignature.single('photo')(req, res, async (uploadError) => {
+    try {
+      const userId = positiveId(req.params.userId);
+      if (!userId) return res.status(400).json({ ok: false, msg: 'Jugador no válido' });
+      if (uploadError) {
+        const msg = uploadError instanceof SignatureImageError ? uploadError.message
+          : uploadError.code === 'LIMIT_FILE_SIZE' ? 'La foto pesa demasiado (máximo 10 MB)' : 'No se pudo subir la foto';
+        return res.status(400).json({ ok: false, msg });
+      }
+      if (!req.file) return res.status(400).json({ ok: false, msg: 'Falta la foto de la firma' });
+      const { png } = processSignaturePhoto(req.file.buffer, req.file.mimetype);
+      await fs.promises.mkdir(signatureDir, { recursive: true });
+      const name = `firma-${userId}-${Date.now()}.png`;
+      await fs.promises.writeFile(path.join(signatureDir, name), png);
+      const url = `/uploads/plus-signatures/${name}`;
+      let result;
+      try {
+        result = await setPlusSignatureByAdmin(userId, url);
+      } catch (error) {
+        removeUpload(url);
+        throw error;
+      }
+      result.discard.forEach(removeUpload);
+      res.json({ ok: true, user_id: result.user_id, signature_url: result.signature_url });
+    } catch (error) {
+      if (error instanceof SignatureImageError) return res.status(422).json({ ok: false, msg: error.message });
+      if (error instanceof WeeklyCardError) return res.status(error.status).json({ ok: false, msg: error.message });
+      console.error('[weekly cards admin plus signature photo]', error);
+      res.status(500).json({ ok: false, msg: 'No se pudo guardar la firma' });
+    }
+  });
 });
 
 router.get('/players/:userId', async (req, res) => {
