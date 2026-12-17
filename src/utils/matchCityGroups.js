@@ -61,3 +61,10 @@ export function pickAsturiasCity(asturiasCities, matches) {
   );
   return withMatches || asturiasCities[0];
 }
+
+// ¿Es un partido de la sede elegida? En Asturias cuenta toda la región (Oviedo, Avilés, Gijón).
+export function isMatchInSede(match, selectedCity) {
+  if (!selectedCity) return true;
+  if (isAsturiasCity(selectedCity)) return isAsturiasMatch(match);
+  return !isAsturiasMatch(match) && canonicalCity(match?.city) === canonicalCity(selectedCity);
+}

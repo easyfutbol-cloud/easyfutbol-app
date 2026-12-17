@@ -99,3 +99,14 @@ describe('fondo común', () => {
     expect(usesSharedBackdrop(undefined)).toBe(false);
   });
 });
+
+describe('partidos de tu sede', () => {
+  const { isMatchInSede } = require('../src/utils/matchCityGroups');
+  test('Valladolid solo ve Valladolid y Asturias ve toda la región', () => {
+    expect(isMatchInSede({ city: 'Valladolid' }, 'Valladolid')).toBe(true);
+    expect(isMatchInSede({ city: 'Oviedo' }, 'Valladolid')).toBe(false);
+    expect(isMatchInSede({ city: 'Aviles' }, 'Oviedo')).toBe(true);
+    expect(isMatchInSede({ city: 'Valladolid' }, 'Avilés')).toBe(false);
+    expect(isMatchInSede({ city: 'Oviedo' }, null)).toBe(true);
+  });
+});

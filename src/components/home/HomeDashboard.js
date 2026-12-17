@@ -6,7 +6,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../api/client';
 import { readSplashCard } from '../../utils/splashCard';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { avatarSource } from '../../utils/defaultAvatar';
+import { isMatchInSede } from '../../utils/matchCityGroups';
 import EquippedPlayerCard from '../profile/EquippedPlayerCard';
 import WrappedBanner from '../wrapped/WrappedBanner';
 import FinDeAnoTeaser from '../profile/FinDeAnoTeaser';
@@ -107,11 +109,12 @@ export default function HomeDashboard({ navigation, isLogged, isFocused, require
   useFocusEffect(useCallback(() => {
     let active = true;
     const start = new Date();
-    api.get('/matches', { params: { only_open: 1 } })
-      .then((res) => {
+    // Solo los partidos de tu sede (la que eliges en Partidos).
+    Promise.all([api.get('/matches', { params: { only_open: 1 } }), AsyncStorage.getItem('ef_selected_city').catch(() => null)])
+      .then(([res, sede]) => {
         const list = listOf(res.data)
           .map((m) => ({ ...m, _d: toDate(m.starts_at) }))
-          .filter((m) => m._d && m._d >= start)
+          .filter((m) => m._d && m._d >= start && isMatchInSede(m, sede))
           .sort((a, b) => a._d - b._d);
         if (active) setOpen(list);
       })
