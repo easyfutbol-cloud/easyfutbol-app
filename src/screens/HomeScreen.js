@@ -133,7 +133,8 @@ export default function HomeScreen({ navigation }) {
         // La foto guardada al iniciar sesión puede ser antigua: se pide la actual.
         api.get('/me/profile')
           .then(({ data }) => {
-            const url = data?.user?.avatar_url || null;
+            // La respuesta es { ok, data: { user } }.
+            const url = (data?.data?.user || data?.user)?.avatar_url || null;
             if (!url) return;
             const absolute = url.startsWith('/') ? `${String(api?.defaults?.baseURL || '').replace(/\/+$/, '').replace(/\/api$/, '')}${url}` : url;
             setAvatar(absolute);

@@ -702,8 +702,10 @@ export default function MisPartidosScreen({ navigation }) {
       let avatarUrl = me?.avatar_url || null;
       try {
         const { data } = await api.get('/me/profile');
-        if (data?.user) {
-          avatarUrl = data.user.avatar_url || null;
+        // La respuesta es { ok, data: { user } }.
+        const profileUser = data?.data?.user || data?.user;
+        if (profileUser) {
+          avatarUrl = profileUser.avatar_url || null;
           if (me && me.avatar_url !== avatarUrl) {
             AsyncStorage.setItem('user', JSON.stringify({ ...me, avatar_url: avatarUrl })).catch(() => {});
           }
