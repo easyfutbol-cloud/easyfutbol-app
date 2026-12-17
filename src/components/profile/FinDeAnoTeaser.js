@@ -194,7 +194,7 @@ function shortLeft(target, now) {
 }
 
 /** Tarjeta de Inicio. No sale una vez repartida la carta. */
-export default function FinDeAnoTeaser({ enabled = true, active = true, name, avatarUrl, welcome: welcomeOverride, compactAfterFirst = false, circle = false }) {
+export default function FinDeAnoTeaser({ enabled = true, active = true, name, avatarUrl, welcome: welcomeOverride, compactAfterFirst = false, circle = false, slim = false }) {
   const now = useNow(30000, enabled && active);
   const [open, setOpen] = useState(false);
   const phase = teaserPhase(now);
@@ -217,6 +217,28 @@ export default function FinDeAnoTeaser({ enabled = true, active = true, name, av
           accessibilityLabel={mystery ? 'Carta secreta: ver la carta tapada y la cuenta atrás' : 'Ver la carta de Fin de año 2026'}
           onPress={() => setOpen(true)}
         />
+        {modal}
+      </>
+    );
+  }
+  // Barra de una línea del Inicio
+  if (slim) {
+    return (
+      <>
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => setOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={mystery ? 'Carta secreta: ver la carta tapada y la cuenta atrás' : 'Ver la carta de Fin de año 2026'}
+          style={styles.slim}
+        >
+          <Ionicons name="sparkles" size={18} color={GOLD} />
+          <Text style={styles.slimTitle} numberOfLines={1}>{mystery ? 'Carta secreta' : 'Carta de Fin de año'}</Text>
+          <Text style={styles.slimLeft} numberOfLines={1}>
+            {mystery ? `se revela en ${countdownText(TEASER_REVEAL_AT, now)}` : `llega en ${countdownText(WELCOME_RELEASE_AT, now)}`}
+          </Text>
+          <Ionicons name="chevron-forward" size={16} color={GOLD} />
+        </TouchableOpacity>
         {modal}
       </>
     );
@@ -386,6 +408,9 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   bannerWrap: { marginTop: 14 },
   bannerInRow: { marginTop: 0, flexBasis: '100%' },
+  slim: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, marginTop: 14, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(21,17,42,0.75)', borderWidth: 1, borderColor: 'rgba(255,213,107,.45)' },
+  slimTitle: { color: '#fff', fontSize: 15, fontWeight: '900' },
+  slimLeft: { flex: 1, color: GOLD, fontSize: 13, fontWeight: '800' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 13, borderRadius: 18, backgroundColor: '#15112a', borderWidth: 1, borderColor: 'rgba(255,213,107,.6)' },
   pillText: { color: '#fff', fontSize: 14, fontWeight: '900' },
   pillLeft: { color: GOLD, fontSize: 13, fontWeight: '900' },

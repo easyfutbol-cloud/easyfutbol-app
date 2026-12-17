@@ -25,12 +25,22 @@ const VARIANTS = {
 // Acceso al wrapped (personal o de la comunidad). `always` lo muestra también
 // fuera de la temporada (p. ej. en Estadísticas); si no, solo sale en
 // diciembre y enero.
-export default function WrappedBanner({ navigation, enabled = true, always = false, variant = 'personal', compact = false, circle = false, style }) {
+export default function WrappedBanner({ navigation, enabled = true, always = false, variant = 'personal', compact = false, circle = false, slim = false, style }) {
   if (!enabled || (!always && !isWrappedSeason())) return null;
   const copy = VARIANTS[variant] || VARIANTS.personal;
   // Círculo de la fila de arriba del Inicio
   if (circle) {
     return <StoryCircle icon="play" label={`Tu ${WRAPPED_YEAR}`} ring="#FF5A00" fill="#FF5A00" iconColor="#000" accessibilityLabel={copy.label} onPress={() => navigation.navigate(copy.route, { year: WRAPPED_YEAR })} />;
+  }
+  // Barra de una línea del Inicio
+  if (slim) {
+    return (
+      <TouchableOpacity activeOpacity={0.85} onPress={() => navigation.navigate(copy.route, { year: WRAPPED_YEAR })} accessibilityRole="button" accessibilityLabel={copy.label} style={[styles.slim, style]}>
+        <Ionicons name="play-circle" size={20} color="#FF5A00" />
+        <Text style={styles.slimTitle} numberOfLines={1}>{copy.title}</Text>
+        <Ionicons name="chevron-forward" size={16} color="#FF5A00" />
+      </TouchableOpacity>
+    );
   }
   // Botón pequeño (Inicio): solo icono y "Tu 2026", sin tarjeta grande.
   if (compact) {
@@ -73,6 +83,8 @@ export default function WrappedBanner({ navigation, enabled = true, always = fal
 
 const styles = StyleSheet.create({
   wrap: { marginTop: 14 },
+  slim: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, marginTop: 14, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: 'rgba(255,90,0,0.55)' },
+  slimTitle: { flex: 1, color: '#fff', fontSize: 15, fontWeight: '900' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 13, borderRadius: 18, backgroundColor: '#FF5A00' },
   pillText: { color: '#000', fontSize: 14, fontWeight: '900' },
   card: { borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },

@@ -10,7 +10,6 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -60,8 +59,6 @@ const CARD_IMAGES = {
 
 export default function HomeScreen({ navigation }) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const useTwoColumns = width >= 720;
 
   const [isLogged, setIsLogged] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -231,6 +228,7 @@ export default function HomeScreen({ navigation }) {
       description: tournamentDescription,
       imageSource: CARD_IMAGES.tournament,
       onPress: () => requireAuth('HomeTournament'),
+      icon: 'trophy',
       accent: true,
     }] : []),
     {
@@ -240,6 +238,7 @@ export default function HomeScreen({ navigation }) {
       description: 'Goleadores, asistentes, MVP y todos los rankings de EasyFutbol.',
       imageSource: CARD_IMAGES.stats,
       onPress: () => navigation.navigate('Stats'),
+      icon: 'podium',
     },
   ];
 
@@ -330,29 +329,24 @@ export default function HomeScreen({ navigation }) {
             </View>
           ) : null}
 
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Explora EasyFutbol</Text>
-            <Text style={styles.sectionSubtitle}>Todo lo que necesitas para jugar y competir.</Text>
-          </View>
-
-          <View style={styles.cardGrid}>
-            {cards.map((card) => (
-              <View
-                key={card.key}
-                style={[styles.cardCell, useTwoColumns && styles.cardCellWide]}
-              >
-                <SportsFeatureCard
-                  title={card.title}
-                  eyebrow={card.eyebrow}
-                  description={card.description}
-                  imageSource={card.imageSource}
-                  onPress={card.onPress}
-                  accent={card.accent}
-                  compact={useTwoColumns}
-                />
+          {/* Accesos de una línea (antes "Explora EasyFutbol" con tarjetas grandes) */}
+          {cards.map((card) => (
+            <TouchableOpacity
+              key={card.key}
+              activeOpacity={0.85}
+              onPress={card.onPress}
+              style={[styles.linkRow, card.accent && styles.linkRowAccent]}
+              accessibilityRole="button"
+              accessibilityLabel={`${card.title}. ${card.description}`}
+            >
+              <Ionicons name={card.icon} size={19} color={colors.orange} />
+              <View style={styles.linkText}>
+                <Text style={styles.linkTitle} numberOfLines={1}>{card.title}</Text>
+                <Text style={styles.linkSub} numberOfLines={1}>{card.key === 'stats' ? 'Goleadores, asistentes y MVP' : card.description}</Text>
               </View>
-            ))}
-          </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+            </TouchableOpacity>
+          ))}
         </View>
       </ScrollView>
 
@@ -528,31 +522,11 @@ const styles = StyleSheet.create({
     ...typography.overline,
     marginBottom: spacing(1),
   },
-  sectionHeader: {
-    marginBottom: spacing(2),
-  },
-  sectionTitle: {
-    color: colors.white,
-    ...typography.title,
-  },
-  sectionSubtitle: {
-    color: colors.textMuted,
-    ...typography.body,
-    marginTop: spacing(0.5),
-  },
-  cardGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginHorizontal: -spacing(0.75),
-  },
-  cardCell: {
-    width: '100%',
-    paddingHorizontal: spacing(0.75),
-    marginBottom: spacing(1.5),
-  },
-  cardCellWide: {
-    width: '50%',
-  },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, marginTop: spacing(1.5), paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: colors.border },
+  linkRowAccent: { borderColor: 'rgba(255,90,0,0.55)' },
+  linkText: { flex: 1 },
+  linkTitle: { color: colors.white, fontSize: 15, fontWeight: '900' },
+  linkSub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '700', marginTop: 1 },
   whatsappOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', alignItems: 'center', justifyContent: 'center', padding: spacing(2.5) },
   whatsappCard: { width: '100%', maxWidth: 400, backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: radii.large, borderWidth: 1, borderColor: colors.border, padding: spacing(2.5), alignItems: 'center' },
   whatsappIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(37,211,102,0.14)', alignItems: 'center', justifyContent: 'center', marginBottom: spacing(1.5) },

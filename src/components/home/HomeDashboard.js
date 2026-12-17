@@ -12,15 +12,15 @@ import { isMatchInSede } from '../../utils/matchCityGroups';
 import EquippedPlayerCard from '../profile/EquippedPlayerCard';
 import WrappedBanner from '../wrapped/WrappedBanner';
 import FinDeAnoTeaser from '../profile/FinDeAnoTeaser';
-import StoryCircle from './StoryCircle';
+import { teaserPhase } from '../profile/finDeAnoTeaserDates';
+import { isWrappedSeason } from '../../utils/wrapped';
 
-// Inicio: saludo con tu carta, botones redondos (Plus, El 8, Wrapped, carta secreta),
-// tu próximo partido en grande, partidos con plazas en fotos y tres números tuyos.
+// Inicio: saludo con tu carta, tus EasyPass y goles, Plus y El 8 en dos iconos,
+// tu próximo partido en grande, como mucho una tarjeta de temporada (fin de año
+// o wrapped, que desaparecen solas) y los partidos con plazas de tu sede.
 // Todo sale de endpoints que ya existen.
 
 const ORANGE = '#FF5A00';
-const EASYPASS_LOGO = require('../../../assets/easypass-logo.png');
-const COIN = 32;
 const MATCH_PHOTOS = [
   require('../../../assets/matches/match-2.jpg'),
   require('../../../assets/matches/match-4.jpg'),
@@ -103,7 +103,6 @@ export default function HomeDashboard({ navigation, isLogged, isFocused, require
   const [open, setOpen] = useState(null);
   const [mine, setMine] = useState(null);
   const [season, setSeason] = useState(null);
-  const [credits, setCredits] = useState(null);
   const [card, setCard] = useState(null);
 
   useFocusEffect(useCallback(() => {
@@ -121,7 +120,7 @@ export default function HomeDashboard({ navigation, isLogged, isFocused, require
       .catch(() => { if (active) setOpen([]); });
 
     if (!isLogged) {
-      setMine(null); setSeason(null); setCredits(null); setCard(null);
+      setMine(null); setSeason(null); setCard(null);
       return () => { active = false; };
     }
     readSplashCard().then((data) => { if (active) setCard(data); }).catch(() => {});
@@ -143,13 +142,6 @@ export default function HomeDashboard({ navigation, isLogged, isFocused, require
     api.get('/stats/me/season')
       .then((res) => { if (active) setSeason(res.data?.data || {}); })
       .catch(() => { if (active) setSeason({}); });
-    api.get('/me/credits')
-      .then((res) => {
-        const j = res.data || {};
-        const balances = Array.isArray(j.easyPassBalances) ? j.easyPassBalances : [];
-        if (active) setCredits({ total: Number(j.easyPassBalance ?? j.credits ?? 0) || 0, balances });
-      })
-      .catch(() => { if (active) setCredits({ total: 0, balances: [] }); });
     return () => { active = false; };
   }, [isLogged]));
 
@@ -163,31 +155,35 @@ export default function HomeDashboard({ navigation, isLogged, isFocused, require
   return (
     <View style={styles.wrap}>
       {isLogged ? (
-        <TouchableOpacity activeOpacity={0.9} onPress={() => goTo(navigation, 'Profile')} style={styles.hello} accessibilityRole="button" accessibilityLabel="Ver mi perfil y mi carta">
-          {card?.card ? (
-            <View style={styles.cardSlot} pointerEvents="none">
-              <EquippedPlayerCard equippedKey={card.equippedKey} card={card.card} name={card.name} nickname={card.nickname} avatarUrl={publicUrl(avatar) || card.avatarUrl} shirtNumber={card.shirtNumber} width={66} animated={false} compact />
-            </View>
-          ) : (
-            <Image source={avatarSource(publicUrl(avatar))} style={styles.helloAvatar} />
-          )}
+        <View style={styles.helloRow}>
+          <TouchableOpacity activeOpacity={0.9} onPress={() => goTo(navigation, 'Profile')} style={styles.hello} accessibilityRole="button" accessibilityLabel="Ver mi perfil y mi carta">
+            {card?.card ? (
+              <View style={styles.cardSlot} pointerEvents="none">
+                <EquippedPlayerCard equippedKey={card.equippedKey} card={card.card} name={card.name} nickname={card.nickname} avatarUrl={publicUrl(avatar) || card.avatarUrl} shirtNumber={card.shirtNumber} width={58} animated={false} compact />
+              </View>
+            ) : (
+              <Image source={avatarSource(publicUrl(avatar))} style={styles.helloAvatar} />
+            )}
+          </TouchableOpacity>
           <View style={styles.helloText}>
-            <Text style={styles.helloName} numberOfLines={1}>Hola, {displayName || 'jugador'}</Text>
-            <Text style={styles.helloSub} numberOfLines={1}>
-              {card?.card && !card.card.provisional && card.card.overall ? `Tu media: ${card.card.overall} · ` : ''}
-              <Text style={styles.helloLink}>Ver mi carta</Text>
-            </Text>
+            <Text style={styles.helloName} numberOfLines={1} onPress={() => goTo(navigation, 'Profile')}>Hola, {displayName || 'jugador'}</Text>
+            <TouchableOpacity onPress={() => navigation.navigate('MySeason')} style={styles.helloSubBtn} accessibilityRole="button" accessibilityLabel="Ver mi temporada">
+              <Ionicons name="football" size={14} color={ORANGE} />
+              <Text style={styles.helloSub} numberOfLines={1}>
+                {season ? `${Number(season.goals || 0)} goles${Number(season.mvp_count || 0) ? ` · ${Number(season.mvp_count)} MVP` : ''}` : 'Mi temporada'}
+              </Text>
+              <Ionicons name="chevron-forward" size={13} color="#a1a1aa" />
+            </TouchableOpacity>
           </View>
-        </TouchableOpacity>
-      ) : null}
-
-      {isLogged ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stories} style={styles.storiesScroll}>
-          <StoryCircle icon="diamond" label="Plus" ring="#D9DFE8" fill="#D9DFE8" iconColor="#1d2129" accessibilityLabel="EasyFutbol Plus y sorteo mensual" onPress={() => navigation.navigate('Plus')} />
-          <StoryCircle icon="people" label="El 8" ring={ORANGE} accessibilityLabel="El 8 de la semana" onPress={() => navigation.navigate('WeeklyLineupVote')} />
-          <WrappedBanner navigation={navigation} enabled={isLogged} circle />
-          <FinDeAnoTeaser enabled={isLogged} active={isFocused} name={displayName} avatarUrl={publicUrl(avatar)} circle />
-        </ScrollView>
+          <View style={styles.quick}>
+            <TouchableOpacity onPress={() => navigation.navigate('Plus')} style={[styles.quickBtn, styles.quickPlus]} accessibilityRole="button" accessibilityLabel="EasyFutbol Plus y sorteo mensual">
+              <Ionicons name="diamond" size={18} color="#1d2129" />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => navigation.navigate('WeeklyLineupVote')} style={styles.quickBtn} accessibilityRole="button" accessibilityLabel="El 8 de la semana">
+              <Ionicons name="people" size={18} color="#fff" />
+            </TouchableOpacity>
+          </View>
+        </View>
       ) : null}
 
       {/* Tu próximo partido (o el siguiente con plazas si no tienes ninguno) */}
@@ -229,6 +225,13 @@ export default function HomeDashboard({ navigation, isLogged, isFocused, require
         />
       )}
 
+      {/* Una sola tarjeta de temporada: la carta de fin de año y, si no, el wrapped */}
+      {isLogged && teaserPhase(now.getTime()) ? (
+        <FinDeAnoTeaser enabled slim active={isFocused} name={displayName} avatarUrl={publicUrl(avatar)} />
+      ) : isLogged && isWrappedSeason(now.getTime()) ? (
+        <WrappedBanner navigation={navigation} enabled slim />
+      ) : null}
+
       {/* Partidos con plazas */}
       {carousel.length ? (
         <>
@@ -265,14 +268,6 @@ export default function HomeDashboard({ navigation, isLogged, isFocused, require
         </>
       ) : null}
 
-      {/* Tus números */}
-      {isLogged ? (
-        <View style={styles.tiles}>
-          <Tile icon="calendar" value={mine ? mine.length : null} label="mis partidos" onPress={() => goTo(navigation, 'MisPartidos')} a11y="Mis partidos" />
-          <Tile icon="football" value={season ? Number(season.goals || 0) : null} label={season ? `goles · ${Number(season.mvp_count || 0)} MVP` : 'goles'} onPress={() => navigation.navigate('MySeason')} a11y="Mi temporada" />
-          <Tile logo value={credits ? credits.total : null} label="EasyPass" onPress={() => navigation.navigate('EasyPass')} a11y="EasyPass" coin />
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -314,30 +309,22 @@ function Hero({ photo, eyebrow, when, place, chips, cta, onPress, extra }) {
   );
 }
 
-function Tile({ icon, logo, value, label, onPress, a11y, accent, coin }) {
-  return (
-    <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={[styles.tile, accent && styles.tileAccent, coin && styles.tileCoin]} accessibilityRole="button" accessibilityLabel={`${a11y}: ${value ?? ''} ${label}`}>
-      {logo ? <View style={styles.coin}><Image source={EASYPASS_LOGO} style={styles.coinImg} /></View> : <Ionicons name={icon} size={18} color={accent ? '#000' : ORANGE} />}
-      {value == null ? <ActivityIndicator color={accent ? '#000' : ORANGE} style={styles.tileLoader} /> : <Text style={[styles.tileValue, accent && styles.tileValueAccent, coin && styles.tileValueCoin]}>{value}</Text>}
-      <Text style={[styles.tileLabel, accent && styles.tileLabelAccent]} numberOfLines={1}>{label}</Text>
-    </TouchableOpacity>
-  );
-}
-
 const styles = StyleSheet.create({
   wrap: { marginBottom: 22 },
-  hello: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 6 },
-  cardSlot: { width: 66 },
-  helloAvatar: { width: 56, height: 56, borderRadius: 28 },
+  helloRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
+  hello: { flexDirection: 'row', alignItems: 'center' },
   helloText: { flex: 1 },
-  helloName: { color: '#fff', fontSize: 26, fontWeight: '900', letterSpacing: -0.5 },
-  helloSub: { color: '#a1a1aa', fontSize: 14, fontWeight: '700', marginTop: 3 },
-  helloLink: { color: ORANGE, fontWeight: '800' },
-  storiesScroll: { marginHorizontal: -16, marginTop: 16 },
-  stories: { paddingHorizontal: 16, gap: 8 },
+  helloSubBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4, alignSelf: 'flex-start', paddingVertical: 2 },
+  helloSub: { color: '#d4d4d8', fontSize: 14, fontWeight: '800' },
+  cardSlot: { width: 58 },
+  helloAvatar: { width: 52, height: 52, borderRadius: 26 },
+  helloName: { color: '#fff', fontSize: 24, fontWeight: '900', letterSpacing: -0.5 },
+  quick: { flexDirection: 'row', gap: 8 },
+  quickBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: ORANGE, backgroundColor: 'rgba(20,20,24,0.55)', alignItems: 'center', justifyContent: 'center' },
+  quickPlus: { backgroundColor: '#D9DFE8', borderColor: '#D9DFE8' },
   hero: { marginTop: 18, borderRadius: 22, overflow: 'hidden', backgroundColor: '#141416' },
-  heroLoading: { height: 230, alignItems: 'center', justifyContent: 'center' },
-  heroPhoto: { height: 230 },
+  heroLoading: { height: 250, alignItems: 'center', justifyContent: 'center' },
+  heroPhoto: { height: 250 },
   heroImg: { borderRadius: 22 },
   heroShade: { flex: 1, padding: 16, justifyContent: 'space-between' },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -369,17 +356,4 @@ const styles = StyleSheet.create({
   mWhen: { color: ORANGE, fontSize: 12.5, fontWeight: '900' },
   mField: { color: '#fff', fontSize: 15, fontWeight: '900', marginTop: 1 },
   mCity: { color: '#b4b4bb', fontSize: 11.5, fontWeight: '600', marginTop: 1 },
-  tiles: { flexDirection: 'row', gap: 10, marginTop: 22 },
-  tile: { flex: 1, backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 18, borderWidth: 1, borderColor: '#26262b', padding: 12, minHeight: 112 },
-  tileCoin: { borderColor: 'rgba(255,90,0,0.55)' },
-  tileAccent: { backgroundColor: ORANGE, borderColor: ORANGE },
-  // La moneda ocupa ~74 % de la imagen (el resto es halo negro): se amplía para que llene el círculo
-  coin: { width: COIN, height: COIN, borderRadius: COIN / 2, overflow: 'hidden', marginTop: -6, marginLeft: -4, marginBottom: -4 },
-  coinImg: { position: 'absolute', width: COIN / 0.74, height: COIN / 0.74, left: -(COIN / 0.74 - COIN) / 2, top: -(COIN / 0.74 - COIN) / 2 },
-  tileValueCoin: { color: ORANGE },
-  tileLoader: { marginTop: 14, alignSelf: 'flex-start' },
-  tileValue: { color: '#fff', fontSize: 34, fontWeight: '900', marginTop: 8, letterSpacing: -1 },
-  tileValueAccent: { color: '#000' },
-  tileLabel: { color: '#a1a1aa', fontSize: 12, fontWeight: '800' },
-  tileLabelAccent: { color: '#1a0a00' },
 });
