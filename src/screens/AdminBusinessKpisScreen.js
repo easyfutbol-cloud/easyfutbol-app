@@ -827,7 +827,7 @@ export default function AdminBusinessKpisScreen({ navigation }) {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.orange} />}
       >
-        <LinearGradient colors={['#261307', '#11151B']} style={styles.hero}>
+        <LinearGradient colors={['rgba(38,19,7,0.6)', 'rgba(17,21,27,0.55)']} style={styles.hero}>
           <TouchableOpacity style={styles.backButton} onPress={() => goBackOrFallback(navigation, 'AdminDashboard')}>
             <Ionicons name="arrow-back" size={20} color={colors.white} /><Text style={styles.backText}>Volver</Text>
           </TouchableOpacity>
@@ -879,7 +879,7 @@ export default function AdminBusinessKpisScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', padding: layout.screenPadding, paddingBottom: spacing(8) },
   hero: { borderRadius: radii.large, borderWidth: 1, borderColor: 'rgba(255,90,0,0.28)', padding: spacing(2), marginBottom: spacing(2), ...shadows.card },
   backButton: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: spacing(0.75), alignSelf: 'flex-start' },
@@ -891,7 +891,7 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.orange, ...typography.overline, marginTop: spacing(1.5) },
   title: { color: colors.white, ...typography.display, marginTop: spacing(0.75) },
   description: { color: colors.textMuted, ...typography.body, marginTop: spacing(0.75) },
-  filterCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.large, padding: spacing(1.5), marginBottom: spacing(2) },
+  filterCard: { backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: colors.border, borderRadius: radii.large, padding: spacing(1.5), marginBottom: spacing(2) },
   filterLabel: { color: colors.textSubtle, ...typography.overline, marginBottom: spacing(0.75) },
   errorCard: { flexDirection: 'row', alignItems: 'center', gap: spacing(1), backgroundColor: 'rgba(255,92,92,0.10)', borderWidth: 1, borderColor: 'rgba(255,92,92,0.3)', borderRadius: radii.medium, padding: spacing(1.25), marginBottom: spacing(2) },
   errorText: { flex: 1, color: colors.danger, ...typography.caption },
@@ -904,20 +904,20 @@ const styles = StyleSheet.create({
   sectionTitle: { color: colors.white, ...typography.heading, marginTop: 3 },
   sectionHint: { color: colors.textSubtle, ...typography.caption, marginTop: 3 },
   kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(1), marginBottom: spacing(2) },
-  kpiCard: { width: '48%', flexGrow: 1, minHeight: 138, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.large, padding: spacing(1.5) },
+  kpiCard: { width: '48%', flexGrow: 1, minHeight: 138, backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: colors.border, borderRadius: radii.large, padding: spacing(1.5) },
   kpiTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   kpiIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: 'rgba(255,90,0,0.12)', alignItems: 'center', justifyContent: 'center' },
   kpiValue: { color: colors.white, fontSize: 25, lineHeight: 30, fontWeight: '900', marginTop: spacing(1) },
   kpiLabel: { color: colors.textMuted, ...typography.caption, marginTop: 2 },
   kpiSub: { color: colors.textSubtle, fontSize: 11, lineHeight: 15, marginTop: 4 },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, padding: spacing(1.5), marginBottom: spacing(1) },
+  card: { backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, padding: spacing(1.5), marginBottom: spacing(1) },
   cardTitle: { color: colors.white, ...typography.bodyStrong, marginBottom: spacing(0.75) },
   cardRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 5 },
-  cardRowPlain: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, padding: spacing(1.25), marginBottom: spacing(0.75) },
+  cardRowPlain: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, padding: spacing(1.25), marginBottom: spacing(0.75) },
   cardKey: { color: colors.textMuted, ...typography.caption, flex: 1, paddingRight: spacing(1) },
   cardVal: { color: colors.white, ...typography.bodyStrong },
   footnote: { color: colors.textSubtle, fontSize: 11, lineHeight: 16, marginTop: spacing(1), marginBottom: spacing(1) },
-  empty: { color: colors.textSubtle, ...typography.body, textAlign: 'center', backgroundColor: colors.surface, borderRadius: radii.medium, padding: spacing(3) },
+  empty: { color: colors.textSubtle, ...typography.body, textAlign: 'center', backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: radii.medium, padding: spacing(3) },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: spacing(1), marginBottom: spacing(1) },
   barLabel: { width: 52, color: colors.textMuted, ...typography.caption },
   barLabelPartial: { fontStyle: 'italic' },
@@ -944,7 +944,7 @@ const styles = StyleSheet.create({
   noticeButtonText: { color: colors.black, ...typography.bodyStrong },
   addButton: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.orange, borderRadius: radii.pill, paddingHorizontal: spacing(1.5), paddingVertical: spacing(0.75), marginBottom: spacing(1) },
   addButtonText: { color: colors.black, ...typography.caption },
-  spendRow: { flexDirection: 'row', alignItems: 'center', gap: spacing(1), backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, padding: spacing(1.25), marginBottom: spacing(0.75) },
+  spendRow: { flexDirection: 'row', alignItems: 'center', gap: spacing(1), backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, padding: spacing(1.25), marginBottom: spacing(0.75) },
   spendTitle: { color: colors.white, ...typography.bodyStrong },
   spendSub: { color: colors.textSubtle, fontSize: 11, marginTop: 2 },
   spendAmount: { color: colors.white, ...typography.bodyStrong },

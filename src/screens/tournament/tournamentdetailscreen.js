@@ -832,7 +832,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   heroCard: {
-    backgroundColor: '#111827',
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderRadius: 28,
     padding: 20,
     borderWidth: 1,
@@ -957,7 +957,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   sectionCard: {
-    backgroundColor: '#111827',
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderRadius: 24,
     padding: 18,
     borderWidth: 1,
@@ -1130,7 +1130,7 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   datePickerBox: {
-    backgroundColor: '#111827',
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderWidth: 1,
     borderColor: '#334155',
     borderRadius: 14,

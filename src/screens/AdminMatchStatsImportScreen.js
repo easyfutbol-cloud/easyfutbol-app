@@ -302,7 +302,7 @@ export default function AdminMatchStatsImportScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', padding: layout.screenPadding, paddingBottom: spacing(6) },
   hero: { borderRadius: radii.large, borderWidth: 1, borderColor: 'rgba(255,90,0,0.28)', padding: spacing(2), marginBottom: spacing(2), overflow: 'hidden' },
   backButton: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: spacing(0.75), alignSelf: 'flex-start', paddingRight: spacing(2) },
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.orange, ...typography.overline, marginTop: spacing(1.5) },
   title: { color: colors.white, ...typography.display, marginTop: spacing(0.75) },
   description: { color: colors.textMuted, ...typography.body, marginTop: spacing(1), maxWidth: 620 },
-  card: { backgroundColor: colors.surface, borderRadius: radii.large, borderWidth: 1, borderColor: colors.border, padding: spacing(2), marginBottom: spacing(2), ...shadows.card },
+  card: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: radii.large, borderWidth: 1, borderColor: colors.border, padding: spacing(2), marginBottom: spacing(2), ...shadows.card },
   cardHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing(1.25) },
   cardHeaderCopy: { flex: 1 },
   stepHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing(1.25) },
@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
   exampleButtonText: { color: colors.orange, ...typography.caption },
   input: { minHeight: 230, color: colors.white, backgroundColor: colors.ink || '#090B0F', borderRadius: radii.medium, borderWidth: 1, borderColor: colors.border, padding: spacing(1.5), marginTop: spacing(2), fontSize: 15, lineHeight: 23, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
   formatLegend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(1), marginTop: spacing(1.25) },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.surfaceElevated, borderRadius: radii.pill, paddingHorizontal: spacing(1), paddingVertical: spacing(0.5) },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: radii.pill, paddingHorizontal: spacing(1), paddingVertical: spacing(0.5) },
   legendText: { color: colors.textMuted, ...typography.caption },
   previewHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing(1.25), marginBottom: spacing(1.5) },
   counter: { color: colors.orange, ...typography.caption, backgroundColor: 'rgba(255,90,0,0.12)', borderRadius: radii.pill, paddingHorizontal: spacing(1), paddingVertical: spacing(0.6) },

@@ -261,7 +261,7 @@ function AwardSlot({ category, award, week, locationId, locationName, rewardable
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#0b0b0d' },
+  page: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 16, paddingBottom: 120 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14 },
   backText: { color: '#ccc', fontWeight: '700' },
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   weekText: { color: '#fff', fontSize: 20, fontWeight: '900', marginTop: 2 },
   weekMode: { fontSize: 11, fontWeight: '800', marginTop: 3 },
   dim: { opacity: 0.35 },
-  card: { backgroundColor: '#151517', borderRadius: 18, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: '#26262a' },
+  card: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 18, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: '#26262a' },
   sectionTitle: { color: GOLD, fontSize: 12, fontWeight: '900', letterSpacing: 1.1 },
   winner: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
   winnerName: { color: '#fff', fontSize: 15, fontWeight: '900' },

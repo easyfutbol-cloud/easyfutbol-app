@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   breakdownZero: { color: '#55575d' },
   breakdownLabel: { color: '#85878d', fontSize: 9, fontWeight: '700', marginTop: 2 },
 
-  rulesCard: { backgroundColor: '#17171a', borderRadius: 18, borderWidth: 1, borderColor: '#26262b', padding: 12 },
+  rulesCard: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 18, borderWidth: 1, borderColor: '#26262b', padding: 12 },
   rules: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   rule: { width: '23%', flexGrow: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 13, backgroundColor: '#212125' },
   ruleOff: { opacity: 0.4 },

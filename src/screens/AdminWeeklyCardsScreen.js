@@ -103,7 +103,7 @@ export default function AdminWeeklyCardsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 16, paddingBottom: 48 },
   row: { gap: 12 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },

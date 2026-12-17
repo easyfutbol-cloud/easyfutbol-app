@@ -104,9 +104,9 @@ export default function AdminPlusSubscribersScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', padding: layout.screenPadding, paddingBottom: spacing(6) },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
   totals: { flexDirection: 'row', gap: 8 },
   total: { flex: 1, backgroundColor: colors.surface, borderRadius: radii.medium, borderWidth: 1, borderColor: colors.border, paddingVertical: 14, alignItems: 'center' },
   totalValue: { color: colors.white, fontSize: 26, fontWeight: '900' },
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
   filterTextActive: { color: GOLD },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#1A1D22', borderWidth: 1, borderColor: colors.border, borderRadius: radii.small, paddingHorizontal: 12, marginTop: spacing(1), marginBottom: spacing(1.5) },
   searchInput: { flex: 1, color: colors.white, paddingVertical: 11 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: radii.large, borderWidth: 1, borderColor: colors.border, padding: spacing(1.25), marginBottom: spacing(1) },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: radii.large, borderWidth: 1, borderColor: colors.border, padding: spacing(1.25), marginBottom: spacing(1) },
   avatar: { width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(85,214,139,.14)', alignItems: 'center', justifyContent: 'center' },
   avatarGift: { backgroundColor: 'rgba(244,201,93,.14)' },
   avatarText: { color: colors.white, fontWeight: '900' },
@@ -131,5 +131,5 @@ const styles = StyleSheet.create({
   badgePaid: { borderColor: 'rgba(85,214,139,.4)' },
   badgeGift: { borderColor: 'rgba(244,201,93,.4)' },
   badgeText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.8 },
-  empty: { color: colors.textMuted, textAlign: 'center', backgroundColor: colors.surface, padding: spacing(2), borderRadius: radii.medium },
+  empty: { color: colors.textMuted, textAlign: 'center', backgroundColor: 'rgba(20,20,24,0.55)', padding: spacing(2), borderRadius: radii.medium },
 });

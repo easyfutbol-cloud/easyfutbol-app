@@ -130,11 +130,11 @@ export default function EasyPointsShopScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: spacing(2), paddingBottom: 120 },
-  loading: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
+  loading: { flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   back: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#191c22', borderWidth: 1, borderColor: '#30343c' },
-  preview: { alignItems: 'center', backgroundColor: '#15171c', borderRadius: 24, paddingVertical: 22, borderWidth: 1, borderColor: '#252830', marginBottom: 22 },
+  preview: { alignItems: 'center', backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 24, paddingVertical: 22, borderWidth: 1, borderColor: '#252830', marginBottom: 22 },
   previewName: { color: '#fff', fontSize: 18, fontWeight: '900', marginTop: 12 },
   balancePill: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14, backgroundColor: 'rgba(255,90,0,.1)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   balanceText: { color: '#fff', fontWeight: '900', fontSize: 13 },
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   sectionTitle: { color: '#fff', fontSize: 19, fontWeight: '900' },
   sectionHint: { color: '#7d8088', fontSize: 12, marginTop: 3, marginBottom: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { width: '31%', flexGrow: 1, minWidth: 100, backgroundColor: '#15171c', borderRadius: 18, padding: 12, borderWidth: 1, borderColor: '#252830', alignItems: 'center' },
+  tile: { width: '31%', flexGrow: 1, minWidth: 100, backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 18, padding: 12, borderWidth: 1, borderColor: '#252830', alignItems: 'center' },
   tileWide: { width: '47%', minWidth: 140 },
   tileOn: { borderColor: colors.orange },
   tilePreview: { height: 66, alignItems: 'center', justifyContent: 'center' },

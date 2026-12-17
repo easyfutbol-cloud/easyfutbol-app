@@ -100,7 +100,7 @@ export default function AdminDashboardScreen({ navigation }) {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.orange} />}
       >
-        <LinearGradient colors={['#261307', '#11151B']} style={styles.hero}>
+        <LinearGradient colors={['rgba(38,19,7,0.6)', 'rgba(17,21,27,0.55)']} style={styles.hero}>
           <TouchableOpacity style={styles.backButton} onPress={() => goBackOrFallback(navigation, 'AdminPanel')}>
             <Ionicons name="arrow-back" size={20} color={colors.white} /><Text style={styles.backText}>Volver</Text>
           </TouchableOpacity>
@@ -179,8 +179,8 @@ export default function AdminDashboardScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  center: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
+  screen: { flex: 1, backgroundColor: 'transparent' },
+  center: { flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   loadingText: { color: colors.textMuted, ...typography.body, marginTop: spacing(1.5) },
   content: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', padding: layout.screenPadding, paddingBottom: spacing(6) },
   hero: { borderRadius: radii.large, borderWidth: 1, borderColor: 'rgba(255,90,0,0.28)', padding: spacing(2), marginBottom: spacing(2), ...shadows.card },
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
   businessCopy: { flex: 1 },
   businessTitle: { color: colors.white, ...typography.bodyStrong },
   businessText: { color: colors.textMuted, ...typography.caption, marginTop: 2 },
-  filterCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.large, padding: spacing(1.5), marginBottom: spacing(2) },
+  filterCard: { backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: colors.border, borderRadius: radii.large, padding: spacing(1.5), marginBottom: spacing(2) },
   filterLabel: { color: colors.textSubtle, ...typography.overline, marginBottom: spacing(0.75) },
   scopeSummary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing(0.75), backgroundColor: 'rgba(255,90,0,0.08)', borderRadius: radii.medium, padding: spacing(1) },
   scopeText: { color: colors.white, ...typography.caption },
@@ -211,11 +211,11 @@ const styles = StyleSheet.create({
   sectionTitle: { color: colors.white, ...typography.heading, marginTop: 3 },
   totalBadge: { color: colors.orange, ...typography.bodyStrong, backgroundColor: 'rgba(255,90,0,0.12)', paddingHorizontal: spacing(1), paddingVertical: spacing(0.5), borderRadius: radii.pill },
   kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(1), marginBottom: spacing(2) },
-  kpiCard: { width: '48%', flexGrow: 1, minHeight: 126, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.large, padding: spacing(1.5) },
+  kpiCard: { width: '48%', flexGrow: 1, minHeight: 126, backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: colors.border, borderRadius: radii.large, padding: spacing(1.5) },
   kpiIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: 'rgba(255,90,0,0.12)', alignItems: 'center', justifyContent: 'center' },
   kpiValue: { color: colors.white, fontSize: 26, lineHeight: 31, fontWeight: '900', marginTop: spacing(1) },
   kpiLabel: { color: colors.textSubtle, ...typography.caption, marginTop: 2 },
-  rankingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing(1), minHeight: 72, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, padding: spacing(1.25), marginBottom: spacing(1) },
+  rankingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing(1), minHeight: 72, backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, padding: spacing(1.25), marginBottom: spacing(1) },
   position: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.surfaceElevated, alignItems: 'center', justifyContent: 'center' },
   positionTop: { backgroundColor: colors.orange },
   positionText: { color: colors.textMuted, fontWeight: '900' },
@@ -226,12 +226,12 @@ const styles = StyleSheet.create({
   playerStats: { alignItems: 'flex-end', gap: 2 },
   playerStat: { color: colors.white, fontSize: 12, fontWeight: '900' },
   playerStatLabel: { color: colors.textSubtle, fontSize: 9 },
-  dayCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, padding: spacing(1.5), marginBottom: spacing(1) },
+  dayCard: { backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, padding: spacing(1.5), marginBottom: spacing(1) },
   dayTopline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dayName: { color: colors.white, ...typography.bodyStrong },
   dayRate: { color: colors.orange, ...typography.heading },
   progressTrack: { height: 7, borderRadius: radii.pill, backgroundColor: colors.surfaceElevated, overflow: 'hidden', marginVertical: spacing(1) },
   progressValue: { height: '100%', borderRadius: radii.pill, backgroundColor: colors.orange },
   dayMeta: { color: colors.textSubtle, ...typography.caption },
-  empty: { color: colors.textSubtle, ...typography.body, textAlign: 'center', backgroundColor: colors.surface, borderRadius: radii.medium, padding: spacing(3) },
+  empty: { color: colors.textSubtle, ...typography.body, textAlign: 'center', backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: radii.medium, padding: spacing(3) },
 });

@@ -225,12 +225,12 @@ function Stepper({ value, onMinus, onPlus }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#0b0b0d' },
+  page: { flex: 1, backgroundColor: 'transparent' },
   header: { paddingHorizontal: 16 },
   loader: { marginTop: 80 },
   content: { padding: 16, paddingTop: 2, paddingBottom: 110, gap: 12 },
   backButton: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#202024', alignItems: 'center', justifyContent: 'center' },
-  section: { padding: 14, borderRadius: 19, backgroundColor: '#17171a', borderWidth: 1, borderColor: '#26262b' },
+  section: { padding: 14, borderRadius: 19, backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: '#26262b' },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 11 },
   sectionTitle: { color: '#fff', fontSize: 14, fontWeight: '900' },
   hint: { color: '#85878d', fontSize: 12, marginTop: 10, lineHeight: 17 },

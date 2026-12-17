@@ -271,7 +271,7 @@ const HomeTournamentScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: colors.background },
+  safeArea: { flex: 1, backgroundColor: 'transparent' },
   container: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', padding: layout.screenPadding, paddingBottom: spacing(6) },
   hero: { borderRadius: radii.large, borderWidth: 1, borderColor: 'rgba(255,90,0,0.28)', padding: spacing(2), marginBottom: spacing(2.5), overflow: 'hidden', ...shadows.card },
   backButton: { minHeight: layout.minTouchTarget, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing(0.75) },
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
   sectionTitle: { color: colors.white, ...typography.heading, marginTop: 3 },
   countBadge: { minWidth: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,90,0,0.14)' },
   countText: { color: colors.orange, fontWeight: '900' },
-  loadingBox: { minHeight: 220, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderRadius: radii.large, borderWidth: 1, borderColor: colors.border },
+  loadingBox: { minHeight: 220, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: radii.large, borderWidth: 1, borderColor: colors.border },
   loadingText: { color: colors.textMuted, ...typography.body, marginTop: spacing(1.5) },
   emptyBox: { alignItems: 'center', borderRadius: radii.large, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing(2.5), paddingVertical: spacing(4), overflow: 'hidden', ...shadows.card },
   emptyIconWrap: { width: 68, height: 68, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,90,0,0.12)', borderWidth: 1, borderColor: 'rgba(255,90,0,0.30)' },
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   emptyText: { color: colors.textMuted, ...typography.body, textAlign: 'center', marginTop: spacing(1), maxWidth: 500 },
   emptyHint: { minHeight: layout.minTouchTarget, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing(0.75), backgroundColor: 'rgba(255,90,0,0.10)', borderRadius: radii.medium, paddingHorizontal: spacing(1.5), marginTop: spacing(2) },
   emptyHintText: { color: colors.white, ...typography.caption },
-  card: { position: 'relative', backgroundColor: colors.surface, borderRadius: radii.large, padding: spacing(2), marginBottom: spacing(2), borderWidth: 1, borderColor: colors.border, overflow: 'hidden', ...shadows.card },
+  card: { position: 'relative', backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: radii.large, padding: spacing(2), marginBottom: spacing(2), borderWidth: 1, borderColor: colors.border, overflow: 'hidden', ...shadows.card },
   cardGlow: { position: 'absolute', top: 0, left: 0, right: 0, height: 110 },
   cardTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing(1), marginBottom: spacing(1.5) },
   badge: { flexDirection: 'row', alignItems: 'center', gap: spacing(0.5), backgroundColor: 'rgba(255,90,0,0.12)', paddingHorizontal: spacing(1), paddingVertical: spacing(0.75), borderRadius: radii.pill },
@@ -315,8 +315,8 @@ const styles = StyleSheet.create({
   detailValue: { color: colors.white, ...typography.bodyStrong, textTransform: 'capitalize', marginTop: 2 },
   detailDivider: { height: 1, backgroundColor: colors.border, marginVertical: spacing(1) },
   metricsRow: { flexDirection: 'row', gap: spacing(1), marginTop: spacing(1.25) },
-  priceBox: { flex: 1, minHeight: 74, justifyContent: 'center', backgroundColor: colors.surfaceElevated, borderRadius: radii.medium, padding: spacing(1.25) },
-  spotsBox: { flex: 1, minHeight: 74, justifyContent: 'center', backgroundColor: colors.surfaceElevated, borderRadius: radii.medium, padding: spacing(1.25) },
+  priceBox: { flex: 1, minHeight: 74, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: radii.medium, padding: spacing(1.25) },
+  spotsBox: { flex: 1, minHeight: 74, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: radii.medium, padding: spacing(1.25) },
   spotsBoxAvailable: { backgroundColor: 'rgba(57,217,138,0.10)', borderWidth: 1, borderColor: 'rgba(57,217,138,0.22)' },
   metricLabel: { color: colors.textSubtle, ...typography.overline, fontSize: 9 },
   metricValue: { color: colors.white, ...typography.bodyStrong, marginTop: 3 },

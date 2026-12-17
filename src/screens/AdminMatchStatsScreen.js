@@ -169,7 +169,7 @@ export default function AdminMatchStatsScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: layout.screenPadding },
+  screen: { flex: 1, backgroundColor: 'transparent', paddingHorizontal: layout.screenPadding },
   pageList: { flex: 1 },
   hero: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', borderRadius: radii.large, borderWidth: 1, borderColor: 'rgba(255,90,0,0.25)', padding: spacing(2), marginBottom: spacing(2), overflow: 'hidden' },
   backButton: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: spacing(0.75), alignSelf: 'flex-start' },
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.orange, ...typography.overline, marginTop: spacing(1.5) },
   title: { color: colors.white, ...typography.display, marginTop: spacing(0.75) },
   description: { color: colors.textMuted, ...typography.body, marginTop: spacing(0.75), marginBottom: spacing(2) },
-  selectorCard: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', backgroundColor: colors.surface, borderRadius: radii.large, borderWidth: 1, borderColor: colors.border, padding: spacing(2), marginBottom: spacing(2) },
+  selectorCard: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: radii.large, borderWidth: 1, borderColor: colors.border, padding: spacing(2), marginBottom: spacing(2) },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing(1.25), marginBottom: spacing(1.5) },
   sectionNumber: { width: 34, height: 34, borderRadius: 12, backgroundColor: colors.orange, alignItems: 'center', justifyContent: 'center' },
   sectionNumberText: { color: colors.white, fontWeight: '900' },
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, ...typography.caption, textAlign: 'center', marginBottom: spacing(1) },
   list: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', paddingBottom: spacing(4) },
   empty: { color: colors.textSubtle, ...typography.body, textAlign: 'center', marginTop: spacing(4) },
-  playerCard: { minHeight: 78, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing(1.25), backgroundColor: colors.surface, borderRadius: radii.medium, borderWidth: 1, borderColor: colors.border, padding: spacing(1.5), marginBottom: spacing(1) },
+  playerCard: { minHeight: 78, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing(1.25), backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: radii.medium, borderWidth: 1, borderColor: colors.border, padding: spacing(1.5), marginBottom: spacing(1) },
   teamMarker: { width: 10, height: 40, borderRadius: radii.pill },
   whiteMarker: { backgroundColor: colors.white },
   blackMarker: { backgroundColor: colors.black, borderWidth: 1, borderColor: colors.textSubtle },

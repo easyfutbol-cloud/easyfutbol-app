@@ -20,9 +20,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { api } from '../api/client';
-import ScreenHeader from '../components/ScreenHeader';
 import PlayerStatsShareModal from '../components/PlayerStatsShareCard';
-import SegmentedControl from '../components/SegmentedControl';
+import MyMatchesList from '../components/matches/MyMatchesList';
 import { colors, layout, radii, spacing } from '../theme';
 import { cancellationPolicyMessage, getCancellationPolicy } from '../utils/cancellationPolicy';
 import { countTeamPlayers, groupAttendeesByTeam } from '../utils/matchTeams';
@@ -36,11 +35,6 @@ const CARD_SOFT = colors.surfaceElevated;
 const TEXT = colors.white;
 const MUTED = colors.textMuted;
 const BORDER = colors.border;
-
-const TAB_OPTIONS = [
-  { value: 'upcoming', label: 'Próximos' },
-  { value: 'past', label: 'Anteriores' },
-];
 
 const MATCH_IMAGES = [
   require('../../assets/matches/match-1.jpg'),
@@ -812,9 +806,11 @@ export default function MisPartidosScreen({ navigation }) {
                   <View style={styles.entryInfo}>
                     <Text style={styles.entryText}>Entrada {index + 1}</Text>
                     <Text style={styles.entryMuted}>Camiseta {getTicketColor(entry.ticket_type || entry.ticketType || entry.camiseta)}</Text>
-                    <Text style={isClaimed ? styles.entryAssigned : styles.entryUnassigned}>
-                      {isClaimed ? `Juega: ${entry.assigned_name || 'Jugador'}` : 'Sin asignar todavía'}
-                    </Text>
+                    {isClaimed || !isPastMatch ? (
+                      <Text style={isClaimed ? styles.entryAssigned : styles.entryUnassigned}>
+                        {isClaimed ? `Juega: ${entry.assigned_name || 'Jugador'}` : 'Sin asignar todavía'}
+                      </Text>
+                    ) : null}
                     {!isClaimed && !isPastMatch && (
                       <View style={styles.entryActionsRow}>
                         <TouchableOpacity style={styles.assignMeButton} onPress={() => handleClaimForMe(entry)}>
@@ -849,7 +845,7 @@ export default function MisPartidosScreen({ navigation }) {
             <View style={styles.statsGrid}>
               <View style={styles.statBox}>
                 <Text style={styles.smallCardLabel}>Resultado</Text>
-                <Text style={styles.statValue}>{selectedMatch.result || 'Pendiente'}</Text>
+                <Text style={styles.statValue}>{resultLabel}</Text>
               </View>
               <View style={styles.statBox}>
                 <Text style={styles.smallCardLabel}>MVP</Text>
@@ -977,137 +973,20 @@ export default function MisPartidosScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-    <CoverBackdrop />
-    <ScrollView style={styles.listScroll} contentContainerStyle={styles.content}>
-      <ScreenHeader
-        eyebrow="TU AGENDA"
-        title="Mis partidos"
-        description="Consulta horarios, camiseta, ubicación y jugadores inscritos."
+      <CoverBackdrop />
+      <MyMatchesList
+        navigation={navigation}
+        upcoming={upcomingMatches}
+        past={pastMatches}
+        tab={activeTab}
+        onTab={setActiveTab}
+        onOpen={setSelectedMatch}
+        refreshing={refreshing}
+        onRefresh={handleRefresh}
+        getField={getFieldDetails}
+        getImage={getMatchImage}
+        openLocation={openLocation}
       />
-
-      <TouchableOpacity style={styles.refreshButton} onPress={handleRefresh} disabled={refreshing}>
-        <Ionicons name="refresh" size={18} color={ORANGE} />
-        <Text style={styles.refreshButtonText}>{refreshing ? 'Actualizando...' : 'Actualizar'}</Text>
-      </TouchableOpacity>
-
-      <SegmentedControl
-        options={TAB_OPTIONS}
-        value={activeTab}
-        onChange={setActiveTab}
-        accessibilityLabel="Filtrar partidos"
-      />
-
-      {visibleMatches.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Ionicons name="football-outline" size={42} color={ORANGE} />
-          <Text style={styles.emptyTitle}>{activeTab === 'upcoming' ? 'No tienes partidos próximos' : 'No tienes partidos anteriores'}</Text>
-          <Text style={styles.emptyText}>{activeTab === 'upcoming' ? 'Cuando te apuntes a un partido, aparecerá aquí toda la información importante.' : 'Cuando finalice un partido, podrás consultar aquí el resultado, el MVP y tus estadísticas personales.'}</Text>
-          <TouchableOpacity style={styles.primaryButton} onPress={() => navigation?.navigate?.('Home')}>
-            <Text style={styles.primaryButtonText}>Ver partidos disponibles</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        visibleMatches.map((match, index) => {
-          const field = getFieldDetails(match.field || match.campo || match.location);
-          const date = match.date || match.fecha || match.start_date || match.starts_at;
-          const startTime = match.start_time || match.hora_inicio || match.time || match.starts_at;
-          const ticket = getTicketColor(match.camiseta || match.ticket_type || match.ticketType);
-          const status = match.status || match.estado || 'Confirmado';
-          const entryCount = match.inscriptions?.length || 1;
-          const reservedEntry = match.inscriptions?.find((entry) => entry.reserved_by_other);
-          const isPastCard = activeTab === 'past';
-          const matchImage = getMatchImage(match);
-
-          return (
-            <TouchableOpacity
-              key={`match-card-${match.id || match.match_id || index}-${index}`}
-              style={styles.matchCard}
-              activeOpacity={0.85}
-              onPress={() => setSelectedMatch(match)}
-              accessibilityRole="button"
-              accessibilityHint="Abre la información completa del partido"
-            >
-              <ImageBackground
-                source={matchImage}
-                style={styles.matchCardBackground}
-                imageStyle={styles.matchCardImage}
-              >
-              <BlurView
-                intensity={14}
-                tint="dark"
-                experimentalBlurMethod="dimezisBlurView"
-                pointerEvents="none"
-                style={StyleSheet.absoluteFill}
-              />
-              <LinearGradient
-                colors={['rgba(8,10,14,0.24)', 'rgba(8,10,14,0.97)']}
-                style={styles.matchCardContent}
-              >
-              <View style={styles.matchCardTop}>
-                <View style={styles.matchCardBadges}>
-                  <View style={styles.dateBadge}>
-                    <Text style={styles.matchDate}>{formatDate(date)}</Text>
-                  </View>
-                  <View style={styles.statusBadge}>
-                    <Text style={styles.statusBadgeText}>{status}</Text>
-                  </View>
-                </View>
-                <View style={styles.cardArrow}>
-                  <Ionicons name="chevron-forward" size={22} color={TEXT} />
-                </View>
-              </View>
-
-              <Text style={styles.matchTitle}>{match.title || match.nombre || match.name || field.name}</Text>
-
-              <View style={styles.matchInfoGrid}>
-                <View style={styles.matchInfoItem}>
-                  <Ionicons name="time-outline" size={17} color={ORANGE} />
-                  <Text style={styles.matchInfoText}>{formatTime(startTime) || 'Hora pendiente'}</Text>
-                </View>
-
-                <View style={styles.matchInfoItem}>
-                  <Ionicons name="location-outline" size={17} color={ORANGE} />
-                  <Text style={styles.matchInfoText}>{field.name}</Text>
-                </View>
-
-                <View style={styles.matchInfoItem}>
-                  <Ionicons name="shirt-outline" size={17} color={ORANGE} />
-                  <Text style={styles.matchInfoText}>Camiseta {ticket}</Text>
-                </View>
-
-                <View style={styles.matchInfoItem}>
-                  <Ionicons name="checkmark-circle-outline" size={17} color={ORANGE} />
-                  <Text style={styles.matchInfoText}>{status}</Text>
-                </View>
-              </View>
-
-              {reservedEntry && (
-                <View style={styles.entryHintBox}>
-                  <Ionicons name="person-outline" size={16} color={ORANGE} />
-                  <Text style={styles.entryHintText}>Partido reservado por {reservedEntry.reserved_by_name || 'otro jugador'}</Text>
-                </View>
-              )}
-
-              {entryCount > 1 && (
-                <View style={styles.entryHintBox}>
-                  <Ionicons name="ticket-outline" size={16} color={ORANGE} />
-                  <Text style={styles.entryHintText}>Tienes {entryCount} entradas. Pulsa para verlas todas.</Text>
-                </View>
-              )}
-
-              {isPastCard && (
-                <View style={styles.entryHintBox}>
-                  <Ionicons name="stats-chart-outline" size={16} color={ORANGE} />
-                  <Text style={styles.entryHintText}>Pulsa para ver resultado, MVP y tus estadísticas.</Text>
-                </View>
-              )}
-              </LinearGradient>
-              </ImageBackground>
-            </TouchableOpacity>
-          );
-        })
-      )}
-    </ScrollView>
     </View>
   );
 }
@@ -1117,7 +996,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: DARK,
   },
-  listScroll: { flex: 1 },
   content: {
     width: '100%',
     maxWidth: layout.maxContentWidth,
@@ -1147,159 +1025,6 @@ const styles = StyleSheet.create({
     color: TEXT,
     marginTop: 12,
     fontSize: 15,
-  },
-  header: {
-    marginBottom: 18,
-  },
-  refreshButton: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: CARD,
-    borderWidth: 1,
-    borderColor: BORDER,
-    minHeight: layout.minTouchTarget,
-    borderRadius: radii.medium,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    marginBottom: 14,
-  },
-  refreshButtonText: {
-    color: TEXT,
-    fontWeight: '700',
-  },
-  emptyCard: {
-    backgroundColor: CARD,
-    borderRadius: radii.large,
-    borderWidth: 1,
-    borderColor: BORDER,
-    padding: 24,
-    alignItems: 'center',
-    marginTop: 18,
-  },
-  emptyTitle: {
-    color: TEXT,
-    fontSize: 20,
-    fontWeight: '900',
-    marginTop: 12,
-    textAlign: 'center',
-  },
-  emptyText: {
-    color: MUTED,
-    fontSize: 15,
-    textAlign: 'center',
-    lineHeight: 21,
-    marginTop: 8,
-  },
-  primaryButton: {
-    backgroundColor: ORANGE,
-    minHeight: layout.minTouchTarget,
-    borderRadius: radii.medium,
-    paddingVertical: 13,
-    paddingHorizontal: 18,
-    marginTop: 18,
-  },
-  primaryButtonText: {
-    color: TEXT,
-    fontWeight: '900',
-    fontSize: 15,
-  },
-  matchCard: {
-    backgroundColor: CARD,
-    borderRadius: radii.large,
-    borderWidth: 1,
-    borderColor: BORDER,
-    marginBottom: 14,
-    overflow: 'hidden',
-  },
-  matchCardBackground: {
-    minHeight: 260,
-  },
-  matchCardImage: {
-    resizeMode: 'cover',
-  },
-  matchCardContent: {
-    flex: 1,
-    minHeight: 260,
-    padding: spacing(2),
-    justifyContent: 'flex-end',
-  },
-  matchCardTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    marginBottom: 'auto',
-  },
-  matchCardBadges: {
-    flex: 1,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing(0.75),
-    marginRight: spacing(1),
-  },
-  dateBadge: {
-    paddingHorizontal: spacing(1.25),
-    paddingVertical: spacing(0.65),
-    borderRadius: radii.pill,
-    backgroundColor: ORANGE,
-  },
-  statusBadge: {
-    paddingHorizontal: spacing(1.25),
-    paddingVertical: spacing(0.65),
-    borderRadius: radii.pill,
-    backgroundColor: 'rgba(57,217,138,0.18)',
-    borderWidth: 1,
-    borderColor: 'rgba(57,217,138,0.50)',
-  },
-  statusBadgeText: {
-    color: TEXT,
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-  cardArrow: {
-    width: layout.minTouchTarget,
-    height: layout.minTouchTarget,
-    borderRadius: radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
-  },
-  matchDate: {
-    color: colors.black,
-    fontWeight: '900',
-    fontSize: 10,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-  },
-  matchTitle: {
-    color: TEXT,
-    fontSize: 23,
-    fontWeight: '900',
-    marginBottom: spacing(1.25),
-  },
-  matchInfoGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing(0.75),
-  },
-  matchInfoItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: spacing(1),
-    paddingVertical: spacing(0.75),
-    borderRadius: radii.pill,
-    backgroundColor: 'rgba(255,255,255,0.10)',
-  },
-  matchInfoText: {
-    color: TEXT,
-    fontSize: 12,
-    fontWeight: '700',
   },
   backButton: {
     flexDirection: 'row',
@@ -1475,47 +1200,6 @@ const styles = StyleSheet.create({
     color: MUTED,
     fontSize: 14,
     lineHeight: 22,
-  },
-  tabsContainer: {
-    flexDirection: 'row',
-    backgroundColor: CARD,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: BORDER,
-    padding: 4,
-    marginBottom: 14,
-  },
-  tabButton: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  tabButtonActive: {
-    backgroundColor: ORANGE,
-  },
-  tabButtonText: {
-    color: MUTED,
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  tabButtonTextActive: {
-    color: TEXT,
-  },
-  entryHintBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    backgroundColor: 'rgba(17,21,27,0.82)',
-    borderRadius: 12,
-    padding: 10,
-    marginTop: 12,
-  },
-  entryHintText: {
-    color: TEXT,
-    fontSize: 13,
-    fontWeight: '800',
-    flex: 1,
   },
   entryRow: {
     flexDirection: 'row',

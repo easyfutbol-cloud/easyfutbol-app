@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   section: { color: '#9b9ba1', fontSize: 11, fontWeight: '900', letterSpacing: 1.2, marginTop: 6, marginBottom: 9 },
   cardPublic: { borderColor: 'rgba(127,176,255,.35)' },
   publicIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(127,176,255,.14)', alignItems: 'center', justifyContent: 'center' },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 19, backgroundColor: '#17171a', borderWidth: 1, borderColor: '#26262b', marginBottom: 10 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 19, backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: '#26262b', marginBottom: 10 },
   cardInvited: { borderColor: 'rgba(255,90,0,.6)', backgroundColor: 'rgba(255,90,0,.07)' },
   leagueIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,90,0,.13)', alignItems: 'center', justifyContent: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },

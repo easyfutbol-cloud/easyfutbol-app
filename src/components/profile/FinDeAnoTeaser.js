@@ -13,6 +13,7 @@ import { api } from '../../api/client';
 import WeeklyCard from './WeeklyCard';
 import { SHIELD } from './PlayerCard';
 import { useReduceMotion } from './legendMotion';
+import StoryCircle from '../home/StoryCircle';
 import {
   TEASER_CARD, TEASER_PIECES, TEASER_REVEAL_AT, TEASER_THEME, WELCOME_RELEASE_AT, countdownText, nextPiece, teaserPhase, unlockedPieces, welcomeLine,
 } from './finDeAnoTeaserDates';
@@ -193,7 +194,7 @@ function shortLeft(target, now) {
 }
 
 /** Tarjeta de Inicio. No sale una vez repartida la carta. */
-export default function FinDeAnoTeaser({ enabled = true, active = true, name, avatarUrl, welcome: welcomeOverride, compactAfterFirst = false }) {
+export default function FinDeAnoTeaser({ enabled = true, active = true, name, avatarUrl, welcome: welcomeOverride, compactAfterFirst = false, circle = false }) {
   const now = useNow(30000, enabled && active);
   const [open, setOpen] = useState(false);
   const phase = teaserPhase(now);
@@ -202,6 +203,24 @@ export default function FinDeAnoTeaser({ enabled = true, active = true, name, av
   if (!enabled || !phase) return null;
   const mystery = phase === 'mystery';
   const modal = <FinDeAnoTeaserModal visible={open} onClose={() => setOpen(false)} name={name} avatarUrl={avatarUrl} welcome={welcome} />;
+  // Círculo de la fila de arriba del Inicio, con lo que falta en la etiqueta
+  if (circle) {
+    return (
+      <>
+        <StoryCircle
+          icon="sparkles"
+          label={mystery ? 'Carta secreta' : 'Fin de año'}
+          ring={GOLD}
+          fill="#1b1730"
+          iconColor={GOLD}
+          badge={shortLeft(mystery ? TEASER_REVEAL_AT : WELCOME_RELEASE_AT, now)}
+          accessibilityLabel={mystery ? 'Carta secreta: ver la carta tapada y la cuenta atrás' : 'Ver la carta de Fin de año 2026'}
+          onPress={() => setOpen(true)}
+        />
+        {modal}
+      </>
+    );
+  }
   if (compactAfterFirst && first === null) return null;
   if (compactAfterFirst && !first) {
     return (

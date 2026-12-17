@@ -169,7 +169,7 @@ export default function AdminCardEquipsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 16, paddingBottom: 48 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
   backText: { color: '#ccc', fontSize: 13, fontWeight: '700' },
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   error: { color: '#ff6b6b', marginTop: 20 },
   empty: { color: '#888', marginTop: 24, textAlign: 'center' },
   stats: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  stat: { flex: 1, backgroundColor: '#141414', borderRadius: 14, borderWidth: 1, borderColor: '#262626', padding: 12 },
+  stat: { flex: 1, backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 14, borderWidth: 1, borderColor: '#262626', padding: 12 },
   statValue: { color: '#ff7a32', fontSize: 22, fontWeight: '900' },
   statLabel: { color: '#aaa', fontSize: 11, fontWeight: '700', marginTop: 2 },
   notice: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: '#141414', borderRadius: 12, borderWidth: 1, borderColor: '#262626', padding: 12, marginBottom: 12 },
@@ -188,10 +188,10 @@ const styles = StyleSheet.create({
   tabActive: { backgroundColor: '#ff5a00', borderColor: '#ff5a00' },
   tabText: { color: '#ccc', fontSize: 12, fontWeight: '800' },
   tabTextActive: { color: '#000' },
-  cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#141414', borderRadius: 14, borderWidth: 1, borderColor: '#262626', padding: 10, marginBottom: 8 },
+  cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 14, borderWidth: 1, borderColor: '#262626', padding: 10, marginBottom: 8 },
   miniEmpty: { width: 44, height: 64, borderRadius: 8, backgroundColor: '#222', alignItems: 'center', justifyContent: 'center' },
   count: { color: '#fff', fontSize: 18, fontWeight: '900', marginRight: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#141414', borderRadius: 14, borderWidth: 1, borderColor: '#262626', padding: 10, marginBottom: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 14, borderWidth: 1, borderColor: '#262626', padding: 10, marginBottom: 8 },
   rowBody: { flex: 1 },
   rowName: { color: '#fff', fontSize: 14, fontWeight: '800' },
   meta: { color: '#999', fontSize: 12, marginTop: 2 },

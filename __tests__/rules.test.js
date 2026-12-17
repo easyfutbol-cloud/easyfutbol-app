@@ -1,7 +1,7 @@
 import { getCancellationPolicy, cancellationPolicyMessage } from '../src/utils/cancellationPolicy';
 import { buildCityOptions, canonicalCity, pickAsturiasCity } from '../src/utils/matchCityGroups';
 import { getPackSavings } from '../src/utils/easypassPackSavings';
-import { getActiveTab, shouldShowPrimaryNav } from '../src/navigation/appNavigation';
+import { getActiveTab, shouldShowPrimaryNav, usesSharedBackdrop } from '../src/navigation/appNavigation';
 
 // Mismos casos que easyfutbol-backend/test/cancellationPolicyService.test.js:
 // la app y el servidor tienen que decir lo mismo al jugador.
@@ -81,9 +81,21 @@ describe('barra inferior', () => {
     expect(getActiveTab('Ruta-que-no-existe')).toBeNull();
   });
 
-  test('el login y el panel admin no la muestran', () => {
+  test('el login no la muestra y el panel admin sí', () => {
     expect(shouldShowPrimaryNav('Access')).toBe(false);
-    expect(shouldShowPrimaryNav('AdminPanel')).toBe(false);
+    expect(shouldShowPrimaryNav('AdminPanel')).toBe(true);
+    expect(shouldShowPrimaryNav('AdminMatchLive')).toBe(true);
     expect(shouldShowPrimaryNav('Home')).toBe(true);
+  });
+});
+
+describe('fondo común', () => {
+  test('va detrás de las pantallas normales y no de las que tienen el suyo', () => {
+    expect(usesSharedBackdrop('MySeason')).toBe(true);
+    expect(usesSharedBackdrop('AdminPanel')).toBe(true);
+    expect(usesSharedBackdrop('Home')).toBe(false);
+    expect(usesSharedBackdrop('Wrapped')).toBe(false);
+    expect(usesSharedBackdrop('LeagueHome', true)).toBe(false);
+    expect(usesSharedBackdrop(undefined)).toBe(false);
   });
 });

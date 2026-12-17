@@ -59,7 +59,7 @@ export default function TeammateSuggestions({ players, onOpenPlayer, style }) {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 16, borderRadius: 18, backgroundColor: '#15171c', borderWidth: 1, borderColor: '#262931' },
+  card: { padding: 16, borderRadius: 18, backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: '#262931' },
   eyebrow: { color: '#ff5a00', fontSize: 9, fontWeight: '900', letterSpacing: 1 },
   title: { color: '#fff', fontSize: 16, fontWeight: '900', marginTop: 2 },
   sub: { color: '#8d9097', fontSize: 11, marginTop: 2, marginBottom: 6 },

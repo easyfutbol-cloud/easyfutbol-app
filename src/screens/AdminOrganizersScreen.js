@@ -85,8 +85,8 @@ export default function AdminOrganizersScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
-  centered: { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, backgroundColor: 'transparent' },
+  centered: { flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   content: { padding: 16, paddingBottom: 48 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
   backText: { color: '#ccc', fontSize: 13, fontWeight: '700' },
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   newButton: { height: 50, borderRadius: 14, backgroundColor: '#ff5a00', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 18 },
   newButtonText: { color: '#fff', fontSize: 14, fontWeight: '800' },
   error: { color: '#ff6b6b', marginBottom: 12 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#141414', borderRadius: 16, borderWidth: 1, borderColor: '#262626', padding: 12, marginBottom: 10 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 16, borderWidth: 1, borderColor: '#262626', padding: 12, marginBottom: 10 },
   avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#1a1a1a' },
   avatarEmpty: { alignItems: 'center', justifyContent: 'center' },
   cardBody: { flex: 1 },

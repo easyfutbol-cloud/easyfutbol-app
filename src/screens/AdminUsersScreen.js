@@ -238,7 +238,7 @@ export default function AdminUsersScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: 'transparent',
   },
   container: {
     flex: 1,
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
   summaryCard: {
     marginTop: 14,
     marginBottom: 10,
-    backgroundColor: '#111',
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderWidth: 1,
     borderColor: 'rgba(255,90,0,0.35)',
     borderRadius: 14,
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   card: {
-    backgroundColor: '#111',
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderRadius: 16,
     borderWidth: 1,
     borderColor: '#242424',

@@ -143,9 +143,9 @@ function Section({ title, events, emptyLabel }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 16, paddingBottom: 40 },
-  centeredContainer: { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
+  centeredContainer: { flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   loadingText: { marginTop: 12, color: '#fff', fontSize: 16 },
   screenTitle: { color: '#fff', fontSize: 24, fontWeight: '800' },
   screenSubtitle: { color: '#999', fontSize: 13, marginTop: 4, marginBottom: 20 },
@@ -153,13 +153,13 @@ const styles = StyleSheet.create({
   candidatesHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   candidatesTitle: { color: '#f4c95d', fontWeight: '800', fontSize: 14 },
   candidateLine: { color: '#e8d9ae', fontSize: 13, marginTop: 4 },
-  mvpBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#181818', borderRadius: 12, borderWidth: 1, borderColor: '#262626', padding: 12, marginBottom: 22 },
+  mvpBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 12, borderWidth: 1, borderColor: '#262626', padding: 12, marginBottom: 22 },
   mvpText: { color: '#f4c95d', fontSize: 14, fontWeight: '800' },
   section: { marginBottom: 22 },
   sectionTitle: { color: '#fff', fontSize: 16, fontWeight: '800', marginBottom: 10 },
   emptyText: { color: '#777', fontSize: 13 },
-  eventRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#111', borderRadius: 12, borderWidth: 1, borderColor: '#222', padding: 11, marginBottom: 8 },
-  eventMinuteBox: { minWidth: 38, paddingHorizontal: 8, height: 30, borderRadius: 8, backgroundColor: '#1a1a1a', alignItems: 'center', justifyContent: 'center' },
+  eventRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 12, borderWidth: 1, borderColor: '#222', padding: 11, marginBottom: 8 },
+  eventMinuteBox: { minWidth: 38, paddingHorizontal: 8, height: 30, borderRadius: 8, backgroundColor: 'rgba(20,20,24,0.55)', alignItems: 'center', justifyContent: 'center' },
   eventMinuteText: { color: '#fff', fontWeight: '800', fontSize: 12 },
   eventText: { flex: 1, color: '#ddd', fontSize: 13 },
   copyButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#ff5a00', borderRadius: 14, paddingVertical: 15, marginTop: 8 },

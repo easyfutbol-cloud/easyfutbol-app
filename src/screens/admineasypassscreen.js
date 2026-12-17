@@ -208,7 +208,7 @@ export default function AdminEasyPassScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.black,
+    backgroundColor: 'transparent',
   },
   content: {
     padding: spacing(2),
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   },
   card: {
     marginTop: spacing(2),
-    backgroundColor: '#111',
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderRadius: 18,
     padding: spacing(2),
     borderWidth: 1,
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
   },
   resultCard: {
     marginTop: spacing(2),
-    backgroundColor: '#111',
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderRadius: 18,
     padding: spacing(2),
     borderWidth: 1,

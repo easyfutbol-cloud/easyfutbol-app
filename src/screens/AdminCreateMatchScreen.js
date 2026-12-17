@@ -572,18 +572,18 @@ export default function AdminCreateMatchScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container:{ flex:1, backgroundColor:colors.black },
+  container:{ flex:1, backgroundColor:'transparent' },
   scrollContent:{ padding:spacing(2), paddingBottom:spacing(3) },
   title:{ color:colors.white, fontSize:22, fontWeight:'800', marginBottom:spacing(2), textAlign:'center' },
   scheduledLink:{ alignSelf:'center', borderWidth:1, borderColor:'rgba(255,90,0,0.5)', borderRadius:999, paddingHorizontal:14, paddingVertical:8, marginTop:-8, marginBottom:12 },
   scheduledLinkText:{ color:'#ff8c4d', fontWeight:'800', fontSize:13 },
   label:{ color:'#ddd', fontWeight:'700', marginTop:spacing(1), marginBottom:4 },
   input:{ backgroundColor:'#111', borderWidth:1, borderColor:'#222', color:'#fff', padding:spacing(1.2), borderRadius:10 },
-  autoTitleBox:{ backgroundColor:'#141414', borderWidth:1, borderColor:'rgba(255,90,0,0.35)', padding:spacing(1.2), borderRadius:10 },
+  autoTitleBox:{ backgroundColor:'rgba(20,20,24,0.55)', borderWidth:1, borderColor:'rgba(255,90,0,0.35)', padding:spacing(1.2), borderRadius:10 },
   autoTitleText:{ color:'#fff', fontWeight:'900', fontSize:15 },
   autoTitlePlaceholder:{ color:'#777', fontWeight:'700', fontSize:14 },
   picker:{ color:'#fff', backgroundColor:'#111', borderRadius:8 },
-  fixedInfoBox:{ backgroundColor:'#111', borderWidth:1, borderColor:'#222', padding:spacing(1.2), borderRadius:10 },
+  fixedInfoBox:{ backgroundColor:'rgba(20,20,24,0.55)', borderWidth:1, borderColor:'#222', padding:spacing(1.2), borderRadius:10 },
   fixedInfoText:{ color:'#fff', fontWeight:'700' },
   locationNoticeBox:{
     backgroundColor:'rgba(255,90,0,0.10)',
@@ -627,7 +627,7 @@ const styles = StyleSheet.create({
   scheduleNotice:{ backgroundColor:'#17110e', borderRadius:12, padding:13, marginTop:10, borderLeftWidth:3, borderLeftColor:colors.orange },
   scheduleNoticeLabel:{ color:'#a76a48', fontSize:10, fontWeight:'900', letterSpacing:0.8 },
   scheduleNoticeValue:{ color:'#fff', fontSize:15, fontWeight:'900', marginTop:4, textTransform:'capitalize' },
-  batchSection:{ marginTop:18, backgroundColor:'#111', borderRadius:16, borderWidth:1, borderColor:'#292929', padding:14 },
+  batchSection:{ marginTop:18, backgroundColor:'rgba(20,20,24,0.55)', borderRadius:16, borderWidth:1, borderColor:'#292929', padding:14 },
   batchTitle:{ color:'#fff', fontSize:17, fontWeight:'900', marginBottom:10 },
   batchItem:{ flexDirection:'row', alignItems:'center', borderTopWidth:1, borderTopColor:'#242424', paddingVertical:11, gap:10 },
   batchItemTitle:{ color:'#fff', fontWeight:'800', fontSize:14 },

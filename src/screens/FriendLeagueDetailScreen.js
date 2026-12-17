@@ -274,7 +274,7 @@ function TeamChip({ name, active, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#0b0b0d' },
+  page: { flex: 1, backgroundColor: 'transparent' },
   header: { paddingHorizontal: 16 },
   loader: { marginTop: 80 },
   content: { padding: 16, paddingTop: 2, paddingBottom: 110 },
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   authButton: { marginTop: 18, height: 48, paddingHorizontal: 26, borderRadius: 14, backgroundColor: '#ff5a00', alignItems: 'center', justifyContent: 'center' },
   joinCard: { padding: 16, borderRadius: 20, backgroundColor: 'rgba(255,90,0,.10)', borderWidth: 1, borderColor: 'rgba(255,90,0,.4)', marginBottom: 12 },
   joinButton: { flexDirection: 'row', gap: 5, marginTop: 13, height: 46, borderRadius: 13, backgroundColor: '#ff5a00', alignItems: 'center', justifyContent: 'center' },
-  moreRows: { alignItems: 'center', padding: 13, marginTop: 8, borderRadius: 13, backgroundColor: '#17171a' },
+  moreRows: { alignItems: 'center', padding: 13, marginTop: 8, borderRadius: 13, backgroundColor: 'rgba(20,20,24,0.55)' },
   fullNote: { color: '#ffb020', fontSize: 13, fontWeight: '800', textAlign: 'center', marginBottom: 12 },
   linkButton: { flexDirection: 'row', gap: 8, height: 46, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,122,50,.5)', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   linkText: { color: '#ff8b4b', fontSize: 14, fontWeight: '900' },
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   section: { color: '#9b9ba1', fontSize: 11, fontWeight: '900', letterSpacing: 1.2 },
   sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 },
   sectionActionText: { color: '#ff7a32', fontSize: 12, fontWeight: '900' },
-  card: { backgroundColor: '#17171a', borderRadius: 18, borderWidth: 1, borderColor: '#26262b', overflow: 'hidden' },
+  card: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 18, borderWidth: 1, borderColor: '#26262b', overflow: 'hidden' },
   divider: { borderTopWidth: 1, borderTopColor: '#26262b' },
   rowCopy: { flex: 1 },
   rowName: { color: '#fff', fontSize: 14, fontWeight: '800' },

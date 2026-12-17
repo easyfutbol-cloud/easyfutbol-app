@@ -19,7 +19,6 @@ const EASY_PASS_COST = 1;
 const SUPPORT_WHATSAPP_NUMBER = '34659152445';
 const SUPPORT_PHONE_DISPLAY = '+34 659 152 445';
 
-const SCREEN_BACKGROUND = require('../../assets/matches/match-6.jpg');
 const EASYPASS_LOGO = require('../../assets/easypass-logo.png');
 
 
@@ -732,12 +731,7 @@ export default function MatchScreen({ route, navigation }) {
     : null;
 
   return (
-    <ImageBackground
-      source={SCREEN_BACKGROUND}
-      style={styles.container}
-      imageStyle={styles.screenBgImage}
-    >
-      <View style={styles.screenOverlay} />
+    <View style={styles.container}>
       <StatusBar barStyle="light-content" />
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -1198,7 +1192,7 @@ export default function MatchScreen({ route, navigation }) {
         </Text>
       )}
       </ScrollView>
-    </ImageBackground>
+    </View>
   );
 }
 
@@ -1206,7 +1200,7 @@ const styles = StyleSheet.create({
   attendeeAdd: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 3, backgroundColor: colors.orange, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 3 },
   attendeeAddText: { color: '#fff', fontSize: 9, fontWeight: '900' },
   attendeeSentText: { color: '#7bcb90', fontSize: 9, fontWeight: '900', marginTop: 3 },
-  container:{ flex:1, backgroundColor:colors.background, paddingHorizontal:spacing(2) },
+  container:{ flex:1, backgroundColor:'transparent', paddingHorizontal:spacing(2) },
   screenBgImage: {
     resizeMode: 'cover',
     opacity: 0.72,
@@ -1265,7 +1259,7 @@ const styles = StyleSheet.create({
   matchSummary: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.large,
@@ -1306,7 +1300,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   aftergameCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderWidth: 1,
     borderColor: colors.orange,
     borderRadius: radii.medium,
@@ -1363,7 +1357,7 @@ const styles = StyleSheet.create({
     borderColor:colors.border,
     alignItems:'center',
     justifyContent: 'center',
-    backgroundColor:colors.surface,
+    backgroundColor:'rgba(20,20,24,0.55)',
     marginRight:spacing(1),
   },
   shirtOptionLast:{
@@ -1419,7 +1413,7 @@ const styles = StyleSheet.create({
     marginTop: spacing(2),
     padding: spacing(2),
     borderRadius: radii.large,
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -1438,7 +1432,7 @@ const styles = StyleSheet.create({
     marginTop: spacing(2),
     padding: spacing(2),
     borderRadius: radii.large,
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -1541,7 +1535,7 @@ const styles = StyleSheet.create({
   paddingBottom: spacing(1),
   paddingLeft: spacing(1.5),
   borderRadius: radii.large,
-  backgroundColor: colors.surface,
+  backgroundColor: 'rgba(20,20,24,0.55)',
   borderWidth: 1,
   borderColor: colors.border,
 },

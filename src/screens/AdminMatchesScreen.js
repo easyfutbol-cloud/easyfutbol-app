@@ -411,13 +411,13 @@ export default function AdminMatchesScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: 'transparent',
     paddingHorizontal: 16,
     paddingTop: 18,
   },
   centeredContainer: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   errorBox: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderWidth: 1,
     borderColor: '#ff5a00',
     borderRadius: 14,
@@ -499,7 +499,7 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   emptyState: {
-    backgroundColor: '#111',
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderRadius: 18,
     padding: 24,
     borderWidth: 1,
@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   card: {
-    backgroundColor: '#111',
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderRadius: 18,
     padding: 16,
     marginBottom: 14,
@@ -567,7 +567,7 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1,
-    backgroundColor: '#181818',
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 8,

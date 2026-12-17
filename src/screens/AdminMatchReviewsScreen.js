@@ -148,7 +148,7 @@ export default function AdminMatchReviewsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 16, paddingBottom: 48 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
   backText: { color: '#ccc', fontSize: 13, fontWeight: '700' },
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   periodTextActive: { color: '#000' },
   error: { color: '#ff6b6b', marginTop: 20 },
   empty: { color: '#888', marginTop: 24, textAlign: 'center' },
-  card: { backgroundColor: '#141414', borderRadius: 16, borderWidth: 1, borderColor: '#262626', padding: 14, marginBottom: 10 },
+  card: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 16, borderWidth: 1, borderColor: '#262626', padding: 14, marginBottom: 10 },
   matchHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   matchTitle: { color: '#fff', fontSize: 15, fontWeight: '900' },
   meta: { color: '#888', fontSize: 12, marginTop: 2 },

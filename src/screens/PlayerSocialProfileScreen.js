@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, ImageBackground, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,7 +18,6 @@ import { DEFAULT_SECTIONS, FOOT_LABELS, POSITION_LABELS, accentFor, withAlpha } 
 import ProfileCover from '../components/profile/ProfileCover';
 
 // Mismo fondo y tamaño de carta que el Perfil privado, para que se vean iguales.
-const FIELD_BG = require('../../assets/matches/match-1.jpg');
 const HERO_CARD_WIDTH = 230;
 
 const dateLabel = (value) => new Intl.DateTimeFormat('es-ES', {
@@ -295,8 +294,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
     .filter((key) => !(heroCard && key === 'card'));
   const openAlbum = () => navigation.navigate('WeeklyCardsAlbum', isOwner ? {} : { userId: data.user.id, name: data.user.name, nickname: publicData.user?.nickname, avatarUrl: data.user.avatar_url });
   return <View style={styles.page}>
-    <ImageBackground source={FIELD_BG} style={styles.bg} resizeMode="cover">
-    <LinearGradient colors={['rgba(8,10,14,0.78)', 'rgba(8,10,14,0.98)']} style={StyleSheet.absoluteFill} />
+    <View style={styles.bg}>
     <View style={styles.topBar}>
       <TouchableOpacity onPress={() => (navigation.canGoBack?.() ? navigation.goBack() : navigation.navigate('Social'))} style={styles.backButton} hitSlop={8} accessibilityRole="button" accessibilityLabel="Volver">
         <Ionicons name="chevron-back" size={24} color="#fff" />
@@ -444,7 +442,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
 
       {!publicData.is_owner && <View style={styles.safety}><TouchableOpacity style={styles.safetyButton} onPress={reportUser}><Ionicons name="flag-outline" color="#aaa" size={17}/><Text style={styles.safetyText}>Denunciar</Text></TouchableOpacity><TouchableOpacity style={styles.safetyButton} onPress={blockUser}><Ionicons name="ban-outline" color="#d66b6b" size={17}/><Text style={[styles.safetyText,{color:'#d66b6b'}]}>Bloquear</Text></TouchableOpacity></View>}
     </ScrollView>
-    </ImageBackground>
+    </View>
     {shareCard ? <ProfileShareModal
       visible
       onClose={() => setShareCard(null)}
@@ -469,15 +467,15 @@ const positionLabel = (value) => POSITION_LABELS[value] || 'Jugador';
 const footLabel = (value) => FOOT_LABELS[value] || '';
 
 const styles = StyleSheet.create({
-  page:{flex:1,backgroundColor:'#0b0b0d'},bg:{flex:1},topBar:{flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:12,paddingTop:6,paddingBottom:4,paddingRight:76},backButton:{width:40,height:40,borderRadius:20,alignItems:'center',justifyContent:'center',backgroundColor:'rgba(255,255,255,.08)'},topTitle:{color:'#fff',fontSize:20,fontWeight:'900'},identityWithCard:{marginTop:-56},
+  page:{flex:1,backgroundColor:'transparent'},bg:{flex:1},topBar:{flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:12,paddingTop:6,paddingBottom:4,paddingRight:76},backButton:{width:40,height:40,borderRadius:20,alignItems:'center',justifyContent:'center',backgroundColor:'rgba(255,255,255,.08)'},topTitle:{color:'#fff',fontSize:20,fontWeight:'900'},identityWithCard:{marginTop:-56},
   pillRow:{flexDirection:'row',gap:8,marginTop:14},pill:{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#26272c',borderRadius:999,paddingHorizontal:14,paddingVertical:9},pillText:{color:'#fff',fontSize:13,fontWeight:'800'},outlookWrap:{alignSelf:'stretch',marginTop:12},loader:{marginTop:80},content:{padding:18,paddingBottom:110},
   shirtBadge:{position:'absolute',right:2,bottom:6,minWidth:34,height:34,borderRadius:17,alignItems:'center',justifyContent:'center',paddingHorizontal:6,borderWidth:3,borderColor:'#171719'},shirtBadgeText:{color:'#fff',fontSize:14,fontWeight:'900'},
   nickname:{fontSize:14,fontWeight:'900',marginTop:2,letterSpacing:.4},bio:{color:'#c9cbd0',fontSize:13,lineHeight:19,textAlign:'center',marginTop:10,paddingHorizontal:6},
   hiddenBar:{flexDirection:'row',alignItems:'center',gap:7,marginBottom:14,padding:9,borderRadius:13,borderWidth:1,borderStyle:'dashed',backgroundColor:'#121214'},hiddenText:{color:'#a5a8ae',fontSize:11,fontWeight:'800',flex:1},
   hiddenButton:{borderRadius:10,paddingHorizontal:10,paddingVertical:7},hiddenButtonText:{color:'#fff',fontSize:11,fontWeight:'900'},
   cardWrap:{marginTop:18},cardHint:{color:'#77777e',fontSize:11,textAlign:'center',marginTop:14,lineHeight:16},cardInfoLink:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5,marginTop:10,paddingVertical:4},cardInfoText:{fontSize:12,fontWeight:'800'},
-  hero:{borderRadius:26,backgroundColor:'#171719',borderWidth:1,borderColor:'#29292d',overflow:'hidden',marginBottom:14},
-  heroBanner:{width:'100%',aspectRatio:16/9,overflow:'hidden',backgroundColor:'#1a1a1a'},
+  hero:{borderRadius:26,backgroundColor:'rgba(20,20,24,0.55)',borderWidth:1,borderColor:'#29292d',overflow:'hidden',marginBottom:14},
+  heroBanner:{width:'100%',aspectRatio:16/9,overflow:'hidden',backgroundColor:'rgba(20,20,24,0.55)'},
   streakPill:{marginTop:10,flexDirection:'row',alignItems:'center',gap:4,backgroundColor:'#ff5a00',borderRadius:999,paddingHorizontal:10,paddingVertical:5},streakPillText:{color:'#fff',fontWeight:'900',fontSize:12},
   identity:{alignItems:'center',paddingHorizontal:18,paddingBottom:18,marginTop:-64},heroAvatar:{borderRadius:999,padding:4,backgroundColor:'#171719'},
   nameRow:{flexDirection:'row',alignItems:'center',gap:8,marginTop:10,maxWidth:'100%'},name:{color:'#fff',fontSize:25,fontWeight:'900',flexShrink:1},plusName:{color:'#D9DFE8'},
@@ -497,14 +495,14 @@ const styles = StyleSheet.create({
   medalGrid:{flexDirection:'row',flexWrap:'wrap',marginTop:14,marginHorizontal:-4},medal:{width:'33.333%',alignItems:'center',paddingHorizontal:4,marginBottom:12},
   medalIcon:{width:48,height:48,borderRadius:24,backgroundColor:'#24211f',borderWidth:2,borderColor:'rgba(255,122,50,.55)',alignItems:'center',justifyContent:'center'},medalTitle:{color:'#d6d7db',fontSize:10,fontWeight:'800',textAlign:'center',marginTop:6},
     formMeta:{color:'#a5a8ae',fontSize:10,fontWeight:'800',marginTop:6},formHint:{color:'#66686e',fontSize:10,marginTop:12,textAlign:'center'},
-  card:{borderRadius:22,padding:19,backgroundColor:'#171719',borderWidth:1,borderColor:'#29292d',marginBottom:14},sectionTitle:{flexDirection:'row',alignItems:'center',gap:8},eyebrow:{color:'#ff7a32',fontWeight:'900',letterSpacing:1.3,fontSize:11},
+  card:{borderRadius:22,padding:19,backgroundColor:'rgba(20,20,24,0.55)',borderWidth:1,borderColor:'#29292d',marginBottom:14},sectionTitle:{flexDirection:'row',alignItems:'center',gap:8},eyebrow:{color:'#ff7a32',fontWeight:'900',letterSpacing:1.3,fontSize:11},
   metrics:{flexDirection:'row',marginTop:20},metric:{flex:1,alignItems:'center'},metricValue:{color:'#fff',fontSize:22,fontWeight:'900',marginTop:6},metricLabel:{color:'#888',fontSize:11,fontWeight:'700',marginTop:3},
   publicStatsGrid:{flexDirection:'row',flexWrap:'wrap',marginTop:16},publicStatTile:{width:'33.33%',alignItems:'center',marginBottom:14},
   compareHeader:{flexDirection:'row',justifyContent:'space-between',marginTop:18,paddingHorizontal:3},compareName:{color:'#aaa',fontSize:12,fontWeight:'800',maxWidth:'35%'},compareRow:{flexDirection:'row',alignItems:'center',paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#252528'},compareValue:{color:'#fff',fontSize:18,fontWeight:'900',width:55,textAlign:'center'},compareLabel:{color:'#aaa',fontSize:13,fontWeight:'700',flex:1,textAlign:'center'},
   togetherGrid:{flexDirection:'row',gap:9,marginTop:18},smallStat:{flex:1,backgroundColor:'#202023',paddingVertical:13,borderRadius:14,alignItems:'center'},smallValue:{color:'#fff',fontSize:21,fontWeight:'900'},smallLabel:{color:'#85858c',fontSize:10,fontWeight:'800',marginTop:3,textTransform:'uppercase'},balanceRow:{flexDirection:'row',justifyContent:'space-around',marginTop:15},balanceText:{color:'#aaa',fontSize:12,fontWeight:'700'},
   lastMatch:{marginTop:17,paddingTop:15,borderTopWidth:1,borderTopColor:'#29292c',flexDirection:'row',alignItems:'center',justifyContent:'space-between'},mutedLabel:{color:'#68686e',fontSize:9,fontWeight:'900',letterSpacing:1},lastMatchTitle:{color:'#fff',fontWeight:'800',marginTop:4},
   match:{flexDirection:'row',alignItems:'center',paddingTop:15,marginTop:4,borderTopWidth:1,borderTopColor:'#28282b'},dateBox:{width:45,height:49,borderRadius:13,backgroundColor:'#2a211d',alignItems:'center',justifyContent:'center'},dateDay:{color:'#fff',fontSize:18,fontWeight:'900'},dateMonth:{color:'#ff6a1a',fontSize:9,fontWeight:'900'},matchInfo:{flex:1,marginLeft:12},matchTitle:{color:'#fff',fontWeight:'800',fontSize:14},matchDate:{color:'#777',fontSize:11,marginTop:4,textTransform:'capitalize'},empty:{color:'#777',lineHeight:20,marginTop:16},
-  privateCard:{borderRadius:18,padding:18,backgroundColor:'#151517',flexDirection:'row',alignItems:'center',gap:12},privateText:{color:'#898990',lineHeight:20,flex:1,fontSize:13},
+  privateCard:{borderRadius:18,padding:18,backgroundColor:'rgba(20,20,24,0.55)',flexDirection:'row',alignItems:'center',gap:12},privateText:{color:'#898990',lineHeight:20,flex:1,fontSize:13},
   badgeWrap:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:16},publicBadge:{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'rgba(77,187,120,.11)',borderWidth:1,borderColor:'rgba(77,187,120,.25)',borderRadius:12,paddingHorizontal:10,paddingVertical:8},publicBadgeText:{color:'#b9dbc5',fontSize:11,fontWeight:'800'},reliabilityText:{color:'#777',fontSize:11,marginTop:13},
   reactionGrid:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:16},reaction:{width:'22.9%',flexGrow:1,alignItems:'center',paddingVertical:10,borderRadius:16,backgroundColor:'#1f1f23',borderWidth:1.5,borderColor:'#2c2c31'},reactionEmpty:{opacity:.55},
   reactionEmoji:{fontSize:26},reactionLabel:{color:'#c9cbd0',fontSize:9,fontWeight:'800',marginTop:4},reactionCount:{color:'#fff',fontSize:14,fontWeight:'900',marginTop:2},

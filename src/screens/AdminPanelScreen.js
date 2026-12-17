@@ -97,7 +97,7 @@ export default function AdminPanelScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', padding: layout.screenPadding, paddingBottom: spacing(5) },
   hero: { borderRadius: radii.large, borderWidth: 1, borderColor: 'rgba(255,90,0,0.28)', padding: spacing(2), marginBottom: spacing(3), ...shadows.card },
   back: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   section: { marginBottom: spacing(2.5) },
   sectionTitle: { color: colors.white, ...typography.heading, marginBottom: spacing(1.25) },
   grid: { gap: spacing(1) },
-  card: { minHeight: 74, flexDirection: 'row', alignItems: 'center', gap: spacing(1.25), padding: spacing(1.25), backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium },
+  card: { minHeight: 74, flexDirection: 'row', alignItems: 'center', gap: spacing(1.25), padding: spacing(1.25), backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium },
   cardIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,90,0,0.12)' },
   cardCopy: { flex: 1 },
   cardTitle: { color: colors.white, ...typography.bodyStrong },

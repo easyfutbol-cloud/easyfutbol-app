@@ -131,7 +131,7 @@ export default function ChallengesScreen({ navigation }) {
         </View>
       ) : null}
 
-      <LinearGradient colors={['#2a160a', '#111318']} style={styles.streakCard}>
+      <LinearGradient colors={['rgba(42,22,10,0.6)', 'rgba(17,19,24,0.55)']} style={styles.streakCard}>
         <View style={styles.streakTop}>
           <Ionicons name="flame" size={46} color={streak.current ? colors.orange : '#4a4d55'} />
           <View style={{ flex: 1 }}>
@@ -208,9 +208,9 @@ export default function ChallengesScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: spacing(2), paddingBottom: 120 },
-  loading: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
+  loading: { flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   muted: { color: colors.textMuted, fontWeight: '700', textAlign: 'center' },
   retry: { backgroundColor: colors.orange, paddingHorizontal: 20, paddingVertical: 11, borderRadius: 12 },
   retryText: { color: '#080808', fontWeight: '900' },
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
   shopButton: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.orange, borderRadius: radii.medium, paddingHorizontal: 14, paddingVertical: 11 },
   shopButtonText: { color: '#050505', fontWeight: '900', fontSize: 13 },
   sectionTitle: { color: '#fff', fontSize: 20, fontWeight: '900', marginBottom: 12 },
-  challenge: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#15171c', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: '#252830', marginBottom: 10 },
+  challenge: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: '#252830', marginBottom: 10 },
   challengeDone: { borderColor: 'rgba(255,90,0,.5)' },
   challengeIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,90,0,.12)', alignItems: 'center', justifyContent: 'center' },
   challengeIconDone: { backgroundColor: colors.orange },
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   rewardDone: { color: colors.orange },
   rewardLabel: { color: '#7d8088', fontSize: 8, fontWeight: '900', marginTop: 2 },
   footnote: { color: '#6d7078', fontSize: 11, lineHeight: 16, marginBottom: 22, marginTop: 2 },
-  history: { backgroundColor: '#15171c', borderRadius: 18, paddingHorizontal: 14, borderWidth: 1, borderColor: '#252830' },
+  history: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 18, paddingHorizontal: 14, borderWidth: 1, borderColor: '#252830' },
   historyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   historyBorder: { borderTopWidth: 1, borderTopColor: '#24272e' },
   historyText: { flex: 1, color: '#d6d7db', fontSize: 12, fontWeight: '700' },

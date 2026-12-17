@@ -117,7 +117,7 @@ export default function FaqScreen({ navigation }) {
     <View style={styles.screen}>
       <StatusBar barStyle="light-content" />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={['#261307', '#11151B']} style={styles.hero}>
+        <LinearGradient colors={['rgba(38,19,7,0.6)', 'rgba(17,21,27,0.55)']} style={styles.hero}>
           <TouchableOpacity style={styles.backButton} onPress={() => goBackOrFallback(navigation)} accessibilityRole="button">
             <Ionicons name="arrow-back" size={20} color={colors.white} />
             <Text style={styles.backText}>Volver</Text>
@@ -205,7 +205,7 @@ export default function FaqScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', padding: layout.screenPadding, paddingBottom: spacing(6) },
   hero: { borderRadius: radii.large, borderWidth: 1, borderColor: 'rgba(255,90,0,0.28)', padding: spacing(2), marginBottom: spacing(2), ...shadows.card },
   backButton: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: spacing(0.75), alignSelf: 'flex-start' },
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, color: colors.white, ...typography.body, paddingVertical: spacing(1) },
   categoryHeading: { color: colors.white, ...typography.heading, marginBottom: spacing(1) },
   categoryList: { gap: spacing(1), paddingBottom: spacing(2) },
-  categoryCard: { minWidth: 96, height: 74, alignItems: 'center', justifyContent: 'center', gap: spacing(0.6), backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, paddingHorizontal: spacing(1) },
+  categoryCard: { minWidth: 96, height: 74, alignItems: 'center', justifyContent: 'center', gap: spacing(0.6), backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, paddingHorizontal: spacing(1) },
   categoryCardActive: { backgroundColor: colors.orange, borderColor: colors.orange },
   categoryCardText: { color: colors.textMuted, ...typography.caption },
   categoryCardTextActive: { color: colors.black, fontWeight: '900' },
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   resultsTitle: { color: colors.white, ...typography.heading, marginTop: 3 },
   countBadge: { minWidth: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,90,0,0.12)' },
   countText: { color: colors.orange, fontWeight: '900' },
-  faqItem: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, padding: spacing(1.5), marginBottom: spacing(1) },
+  faqItem: { backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, padding: spacing(1.5), marginBottom: spacing(1) },
   faqItemOpen: { borderColor: 'rgba(255,90,0,0.38)', backgroundColor: '#13171D' },
   questionRow: { minHeight: layout.minTouchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing(1) },
   questionCopy: { flex: 1 },
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   expandButtonOpen: { backgroundColor: colors.orange },
   answerWrap: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing(1.25), paddingTop: spacing(1.25) },
   answer: { color: colors.textMuted, ...typography.body },
-  emptyState: { alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.large, padding: spacing(4) },
+  emptyState: { alignItems: 'center', backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: colors.border, borderRadius: radii.large, padding: spacing(4) },
   emptyTitle: { color: colors.white, ...typography.heading, marginTop: spacing(1.25), textAlign: 'center' },
   emptyText: { color: colors.textMuted, ...typography.body, marginTop: spacing(0.75), textAlign: 'center' },
   contactCard: { alignItems: 'center', borderRadius: radii.large, borderWidth: 1, borderColor: 'rgba(57,217,138,0.35)', padding: spacing(2.5), marginTop: spacing(2), ...shadows.card },

@@ -371,13 +371,13 @@ export default function AdminPopupEditScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
-  centered: { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, backgroundColor: 'transparent' },
+  centered: { flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   content: { padding: 16, paddingBottom: 60 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
   backText: { color: '#ccc', fontSize: 13, fontWeight: '700' },
   screenTitle: { color: '#fff', fontSize: 24, fontWeight: '900', marginBottom: 16 },
-  imageBox: { width: '100%', aspectRatio: 16 / 9, borderRadius: 16, overflow: 'hidden', backgroundColor: '#141414', borderWidth: 1, borderColor: '#262626' },
+  imageBox: { width: '100%', aspectRatio: 16 / 9, borderRadius: 16, overflow: 'hidden', backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: '#262626' },
   imagePreview: { width: '100%', height: '100%' },
   imagePlaceholder: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 },
   imagePlaceholderText: { color: '#777', fontSize: 12, fontWeight: '600' },

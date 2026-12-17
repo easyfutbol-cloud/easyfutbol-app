@@ -47,7 +47,9 @@ export default function AdminMatchLiveScreen({ navigation, route }) {
 
   const [roster, setRoster] = useState({ white: [], black: [] });
 
-  // picker: { mode: 'goal-scorer'|'goal-assist'|'save'|'mvp', occurredAt, scorer? }
+  // picker: { mode: 'goal-team'|'goal-scorer'|'goal-assist'|'save'|'mvp', occurredAt, team?, scorer? }
+  // El gol cuenta para el equipo elegido al principio (team), no para el de la
+  // convocatoria: a veces un jugador se cambia de equipo durante el partido.
   const [picker, setPicker] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -145,7 +147,12 @@ export default function AdminMatchLiveScreen({ navigation, route }) {
   const startGoalFlow = () => {
     resetOtherSearch();
     resetGuestForm();
-    setPicker({ mode: 'goal-scorer', occurredAt: new Date().toISOString() });
+    setPicker({ mode: 'goal-team', occurredAt: new Date().toISOString() });
+  };
+
+  const pickGoalTeam = (team) => {
+    setGuestColor(team);
+    setPicker((prev) => (prev ? { mode: 'goal-scorer', occurredAt: prev.occurredAt, team } : prev));
   };
 
   const startSaveFlow = () => {
@@ -193,11 +200,12 @@ export default function AdminMatchLiveScreen({ navigation, route }) {
     if (picker.mode === 'goal-scorer') {
       resetOtherSearch();
       resetGuestForm();
-      setPicker({ mode: 'goal-assist', occurredAt: picker.occurredAt, scorer: player });
+      setGuestColor(picker.team || null);
+      setPicker({ mode: 'goal-assist', occurredAt: picker.occurredAt, team: picker.team, scorer: player });
       return;
     }
     if (picker.mode === 'goal-assist') {
-      submitEvent({ type: 'goal', occurred_at: picker.occurredAt, ...playerIdentity(picker.scorer), ...assistIdentity(player), team_color: picker.scorer.color });
+      submitEvent({ type: 'goal', occurred_at: picker.occurredAt, ...playerIdentity(picker.scorer), ...assistIdentity(player), team_color: picker.team || picker.scorer.color });
       return;
     }
     if (picker.mode === 'save') {
@@ -210,7 +218,7 @@ export default function AdminMatchLiveScreen({ navigation, route }) {
   };
 
   const skipAssist = () => {
-    submitEvent({ type: 'goal', occurred_at: picker.occurredAt, ...playerIdentity(picker.scorer), team_color: picker.scorer.color });
+    submitEvent({ type: 'goal', occurred_at: picker.occurredAt, ...playerIdentity(picker.scorer), team_color: picker.team || picker.scorer.color });
   };
 
   const toggleCandidate = async (event) => {
@@ -396,7 +404,8 @@ export default function AdminMatchLiveScreen({ navigation, route }) {
         <View style={styles.pickerOverlay}>
           <View style={styles.pickerSheet}>
             <Text style={styles.pickerTitle}>
-              {picker?.mode === 'goal-scorer' && '¿Quién ha marcado?'}
+              {picker?.mode === 'goal-team' && '¿Qué equipo ha marcado?'}
+              {picker?.mode === 'goal-scorer' && `¿Quién ha marcado? · Gol de ${picker.team === 'white' ? 'blancos' : 'negros'}`}
               {picker?.mode === 'goal-assist' && '¿Alguna asistencia?'}
               {picker?.mode === 'save' && '¿Quién ha parado?'}
               {picker?.mode === 'mvp' && '¿Quién es el MVP?'}
@@ -409,17 +418,30 @@ export default function AdminMatchLiveScreen({ navigation, route }) {
               </TouchableOpacity>
             )}
 
-            {submitting ? (
+            {picker?.mode === 'goal-team' ? (
+              <View style={styles.teamChoiceRow}>
+                <TouchableOpacity style={[styles.resultButtonWhite, styles.teamChoice]} onPress={() => pickGoalTeam('white')} accessibilityRole="button" accessibilityLabel="Gol de blancos">
+                  <Text style={[styles.resultButtonWhiteText, styles.teamChoiceText]}>Blancos</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.resultButtonBlack, styles.teamChoice]} onPress={() => pickGoalTeam('black')} accessibilityRole="button" accessibilityLabel="Gol de negros">
+                  <Text style={[styles.resultButtonBlackText, styles.teamChoiceText]}>Negros</Text>
+                </TouchableOpacity>
+              </View>
+            ) : submitting ? (
               <ActivityIndicator color="#ff5a00" style={{ marginVertical: 20 }} />
             ) : (
               <ScrollView style={styles.pickerList}>
-                <Text style={styles.pickerTeamLabel}>Blancos</Text>
-                {roster.white.map((p) => (
-                  <PlayerRow key={`w-${p.user_id}`} player={{ ...p, color: 'white' }} onPress={handlePickPlayer} />
-                ))}
-                <Text style={styles.pickerTeamLabel}>Negros</Text>
-                {roster.black.map((p) => (
-                  <PlayerRow key={`b-${p.user_id}`} player={{ ...p, color: 'black' }} onPress={handlePickPlayer} />
+                {/* En un gol, primero el equipo que ha marcado; el otro debajo por si alguien se cambió. */}
+                {(picker?.team === 'black' ? ['black', 'white'] : ['white', 'black']).map((color, index) => (
+                  <View key={color}>
+                    <Text style={styles.pickerTeamLabel}>
+                      {color === 'white' ? 'Blancos' : 'Negros'}
+                      {picker?.team && index === 1 ? ' · si se ha cambiado de equipo' : ''}
+                    </Text>
+                    {roster[color].map((p) => (
+                      <PlayerRow key={`${color}-${p.user_id}`} player={{ ...p, color }} onPress={handlePickPlayer} />
+                    ))}
+                  </View>
                 ))}
 
                 <Text style={styles.pickerTeamLabel}>Otro jugador (no apuntado a este partido)</Text>
@@ -522,9 +544,9 @@ export default function AdminMatchLiveScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 16, paddingBottom: 40 },
-  centeredContainer: { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
+  centeredContainer: { flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   loadingText: { marginTop: 12, color: '#fff', fontSize: 16 },
   screenTitle: { color: '#fff', fontSize: 24, fontWeight: '800', marginBottom: 16 },
   timeHint: { color: '#888', fontSize: 13, lineHeight: 18, marginBottom: 14 },
@@ -538,10 +560,10 @@ const styles = StyleSheet.create({
   mvpButtonText: { flex: 1, color: '#f4c95d', fontSize: 14, fontWeight: '800' },
   mvpDeleteButton: { paddingHorizontal: 14, paddingVertical: 14 },
   sectionTitle: { color: '#fff', fontSize: 16, fontWeight: '800', marginBottom: 10 },
-  emptyState: { backgroundColor: '#111', borderRadius: 16, padding: 20, borderWidth: 1, borderColor: '#1f1f1f', alignItems: 'center' },
+  emptyState: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 16, padding: 20, borderWidth: 1, borderColor: '#1f1f1f', alignItems: 'center' },
   emptyText: { color: '#888', fontSize: 13, textAlign: 'center' },
-  eventRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#111', borderRadius: 14, borderWidth: 1, borderColor: '#222', padding: 12, marginBottom: 10, gap: 10 },
-  eventMinuteBox: { minWidth: 40, paddingHorizontal: 8, height: 34, borderRadius: 9, backgroundColor: '#1a1a1a', alignItems: 'center', justifyContent: 'center' },
+  eventRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 14, borderWidth: 1, borderColor: '#222', padding: 12, marginBottom: 10, gap: 10 },
+  eventMinuteBox: { minWidth: 40, paddingHorizontal: 8, height: 34, borderRadius: 9, backgroundColor: 'rgba(20,20,24,0.55)', alignItems: 'center', justifyContent: 'center' },
   eventMinuteText: { color: '#fff', fontWeight: '800', fontSize: 13 },
   eventBody: { flex: 1 },
   eventType: { color: '#fff', fontWeight: '700', fontSize: 14 },
@@ -555,6 +577,9 @@ const styles = StyleSheet.create({
   resultButtonDraw: { flex: 1, backgroundColor: '#222', borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
   resultButtonDrawText: { color: '#ccc', fontSize: 12, fontWeight: '900' },
   resultButtonBlack: { flex: 1, backgroundColor: '#000', borderWidth: 1, borderColor: '#333', borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
+  teamChoiceRow: { flexDirection: 'row', gap: 12, marginTop: 16, marginBottom: 8 },
+  teamChoice: { paddingVertical: 34, borderRadius: 16 },
+  teamChoiceText: { fontSize: 18 },
   resultButtonBlackText: { color: '#fff', fontSize: 12, fontWeight: '900' },
   summaryButton: { backgroundColor: '#fff', borderRadius: 14, paddingVertical: 15, alignItems: 'center' },
   summaryButtonText: { color: '#111', fontSize: 15, fontWeight: '800' },
@@ -570,7 +595,7 @@ const styles = StyleSheet.create({
   otherSearchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#141414', borderWidth: 1, borderColor: '#262626', borderRadius: 12, paddingHorizontal: 12, height: 42, marginBottom: 6 },
   otherSearchInput: { flex: 1, color: '#fff', fontSize: 13 },
   otherSearchEmpty: { color: '#555', fontSize: 12, textAlign: 'center', paddingVertical: 8 },
-  guestBox: { backgroundColor: '#141414', borderWidth: 1, borderColor: '#262626', borderRadius: 12, padding: 10, marginBottom: 10 },
+  guestBox: { backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: '#262626', borderRadius: 12, padding: 10, marginBottom: 10 },
   guestInput: { color: '#fff', fontSize: 13, height: 38, paddingHorizontal: 10, backgroundColor: '#1c1c1c', borderRadius: 10, marginBottom: 8 },
   guestRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   guestTeamChip: { paddingHorizontal: 12, height: 36, borderRadius: 10, borderWidth: 1, borderColor: '#333', alignItems: 'center', justifyContent: 'center' },
@@ -580,7 +605,7 @@ const styles = StyleSheet.create({
   guestAddButtonDisabled: { opacity: 0.4 },
   guestAddButtonText: { color: '#fff', fontSize: 12, fontWeight: '800' },
   guestHint: { color: '#666', fontSize: 10, marginTop: 8 },
-  playerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#1c1c1c', borderRadius: 14, padding: 12, marginBottom: 8, minHeight: 60 },
+  playerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 14, padding: 12, marginBottom: 8, minHeight: 60 },
   playerAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#333' },
   playerName: { flex: 1, color: '#fff', fontSize: 15, fontWeight: '700' },
   playerId: { color: '#666', fontSize: 11, fontWeight: '700' },

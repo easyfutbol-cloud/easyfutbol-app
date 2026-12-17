@@ -16,6 +16,7 @@ import {
   shadows,
   spacing,
   typography,
+  PHOTO_BLUR,
 } from '../theme';
 
 export default function SportsFeatureCard({
@@ -37,7 +38,7 @@ export default function SportsFeatureCard({
       accessibilityLabel={title}
       accessibilityHint={accessibilityHint || `Abre la sección ${title}`}
     >
-      <ImageBackground source={imageSource} style={styles.background} imageStyle={styles.image}>
+      <ImageBackground source={imageSource} blurRadius={PHOTO_BLUR} style={styles.background} imageStyle={styles.image}>
         <BlurView
           pointerEvents="none"
           intensity={14}

@@ -227,10 +227,10 @@ export default function WeeklyLineupNomineeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 16, paddingBottom: 48 },
   offscreen: { position: 'absolute', left: -10000, top: 0 },
-  centered: { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
+  centered: { flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14 },
   backFloating: { position: 'absolute', top: 16, left: 16, flexDirection: 'row', alignItems: 'center', gap: 6 },
   backText: { color: '#ccc', fontSize: 13, fontWeight: '700' },

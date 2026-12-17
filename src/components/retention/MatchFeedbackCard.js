@@ -153,7 +153,7 @@ export default function MatchFeedbackCard({ match, onDone, style }) {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 16, borderRadius: 18, backgroundColor: '#15171c', borderWidth: 1, borderColor: '#262931' },
+  card: { padding: 16, borderRadius: 18, backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: '#262931' },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 6 },
   eyebrow: { color: '#ff5a00', fontSize: 9, fontWeight: '900', letterSpacing: 1 },
   title: { color: '#fff', fontSize: 15, fontWeight: '900', marginTop: 2 },

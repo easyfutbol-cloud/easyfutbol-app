@@ -147,7 +147,7 @@ export default function FriendQrScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#0b0b0d' },
+  page: { flex: 1, backgroundColor: 'transparent' },
   back: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#191c22', borderWidth: 1, borderColor: '#30343c', alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginTop: 4, padding: 4, borderRadius: 16, backgroundColor: '#17171a' },
   tab: { flex: 1, height: 42, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   tabText: { color: '#999', fontWeight: '900', fontSize: 13 },
   tabTextOn: { color: '#fff' },
   body: { padding: 16, alignItems: 'center' },
-  codeCard: { alignSelf: 'stretch', alignItems: 'center', borderRadius: 26, padding: 20, backgroundColor: '#171719', borderWidth: 1, borderColor: '#29292d' },
+  codeCard: { alignSelf: 'stretch', alignItems: 'center', borderRadius: 26, padding: 20, backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: '#29292d' },
   codeName: { color: '#fff', fontSize: 20, fontWeight: '900', marginTop: 10 },
   qrBox: { width: 252, height: 252, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginTop: 16 },
   codeHint: { color: '#8d9097', fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 14, paddingHorizontal: 10 },

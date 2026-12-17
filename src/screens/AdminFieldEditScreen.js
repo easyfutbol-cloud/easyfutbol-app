@@ -292,12 +292,12 @@ export default function AdminFieldEditScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 16, paddingBottom: 40 },
-  centeredContainer: { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
+  centeredContainer: { flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   loadingText: { marginTop: 12, color: '#fff', fontSize: 16 },
   screenTitle: { color: '#fff', fontSize: 26, fontWeight: '800', marginBottom: 18 },
-  photoBox: { width: '100%', height: 180, borderRadius: 16, overflow: 'hidden', backgroundColor: '#111', borderWidth: 1, borderColor: '#222', marginBottom: 20 },
+  photoBox: { width: '100%', height: 180, borderRadius: 16, overflow: 'hidden', backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: '#222', marginBottom: 20 },
   photo: { width: '100%', height: '100%' },
   photoPlaceholder: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   photoPlaceholderText: { color: '#888', fontSize: 13, fontWeight: '600', textAlign: 'center' },

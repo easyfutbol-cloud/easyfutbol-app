@@ -41,38 +41,15 @@ const ROUTE_TAB = {
   WeeklyLineupNominee: 'home',
 };
 
+// Las pantallas del panel de admin también llevan la barra de abajo.
 const ROUTES_WITHOUT_PRIMARY_NAV = new Set([
   'Access',
   'VerifyEmail',
   'PrivacyPolicy',
-  'AdminPanel',
-  'AdminDashboard',
-  'AdminBusinessKpis',
-  'AdminMatchReviews',
-  'AdminCardEquips',
-  'AdminWeeklyCards',
   'WeeklyCardsAlbum',
-  'AdminMatches',
-  'AdminMatchEdit',
-  'AdminCreateMatch',
-  'AdminFields',
-  'AdminFieldEdit',
-  'AdminMatchLive',
-  'AdminMatchSummary',
   'ClaimTicket',
   'Wrapped',
   'CommunityWrapped',
-  'AdminWeeklyLineup',
-  'AdminPopups',
-  'AdminPopupEdit',
-  'AdminScheduledMatches',
-  'AdminMatchStats',
-  'AdminMatchStatsImport',
-  'AdminUsers',
-  'AdminNotify',
-  'AdminReports',
-  'AdminEasyPass',
-  'AdminPlusSubscribers',
 ]);
 
 export function getActiveTab(routeName) {
@@ -81,4 +58,16 @@ export function getActiveTab(routeName) {
 
 export function shouldShowPrimaryNav(routeName) {
   return Boolean(routeName) && !ROUTES_WITHOUT_PRIMARY_NAV.has(routeName);
+}
+
+// Fondo común (portada del jugador o el de EasyFutbol): el navegador lo pone detrás de
+// todas las pantallas salvo las que lo pintan ellas mismas y las que tienen un diseño
+// propio a pantalla completa (acceso, Wrapped, demo de liga, reglas del torneo en claro).
+const OWN_BACKDROP_ROUTES = new Set([
+  'Home', 'Matchs', 'MisPartidos', 'Social', 'Profile', 'EasyPass',
+  'Access', 'VerifyEmail', 'Wrapped', 'CommunityWrapped', 'TournamentRules',
+]);
+
+export function usesSharedBackdrop(routeName, isLeague = false) {
+  return Boolean(routeName) && !isLeague && !OWN_BACKDROP_ROUTES.has(routeName);
 }

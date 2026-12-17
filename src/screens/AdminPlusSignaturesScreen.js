@@ -209,7 +209,7 @@ export default function AdminPlusSignaturesScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 16, paddingBottom: 48 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
   backText: { color: '#ccc', fontSize: 13, fontWeight: '700' },
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   modalClose: { alignSelf: 'center', marginTop: 12, padding: 8 },
   empty: { alignItems: 'center', marginTop: 50, gap: 10 },
   emptyText: { color: '#888', fontSize: 15, fontWeight: '700' },
-  item: { backgroundColor: '#111114', borderRadius: 16, borderWidth: 1, borderColor: '#26262b', padding: 14, marginBottom: 14 },
+  item: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 16, borderWidth: 1, borderColor: '#26262b', padding: 14, marginBottom: 14 },
   who: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   name: { color: '#fff', fontSize: 16, fontWeight: '800' },
   meta: { color: '#999', fontSize: 12, marginTop: 2 },

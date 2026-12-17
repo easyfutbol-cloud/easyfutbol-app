@@ -1,30 +1,23 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import CoverBackdrop from '../components/CoverBackdrop';
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import useFocusLoad from '../utils/useFocusLoad';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../api/client';
-import ScreenHeader from '../components/ScreenHeader';
 import { EmptyState, FriendCard, SocialAvatar } from '../components/social/SocialComponents';
-import FriendTile, { shortMatchDate } from '../components/social/FriendTile';
+import FriendTile from '../components/social/FriendTile';
 import TopPlayers from '../components/social/TopPlayers';
 import FriendLeaguesList from '../components/social/FriendLeaguesList';
 import { isAdminUser } from '../utils/friendLeagueRules';
 import { trackFeature } from '../utils/featureUsage';
 import WrappedBanner from '../components/wrapped/WrappedBanner';
+import SocialHome from '../components/social/SocialHome';
 
 // Social: tus amigos (cuadrícula), tus ligas, los tops de jugadores, invitaciones y
 // solicitudes. Al escribir en el buscador se ven resultados en cualquier pestaña.
-const TABS = [
-  ['friends', 'Amigos', 'people'],
-  ['leagues', 'Ligas', 'podium'],
-  ['top', 'Top jugadores', 'trophy'],
-  ['invitations', 'Invitaciones', 'mail'],
-  ['requests', 'Solicitudes', 'person-add'],
-];
+const SUBTITLES = { allFriends: 'Tus amigos', leagues: 'Ligas', top: 'Top jugadores', invitations: 'Invitaciones', requests: 'Solicitudes' };
 const PERIODS = [['month', 'Este mes'], ['season', 'Temporada']];
-const SOON_MS = 7 * 24 * 60 * 60 * 1000;
 const LINKED_TABS = ['requests', 'invitations', 'top', 'leagues'];
 
 const matchDate = (value) => new Date(value).toLocaleString('es-ES', {
@@ -42,8 +35,6 @@ export default function SocialScreen({ navigation, route }) {
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(null);
-  const [inviteCount, setInviteCount] = useState(0);
-  const [requestCount, setRequestCount] = useState(0);
   const [suggestions, setSuggestions] = useState([]);
   const [top, setTop] = useState(null);
   const [topPeriod, setTopPeriod] = useState('month');
@@ -51,6 +42,11 @@ export default function SocialScreen({ navigation, route }) {
   const [topCategory, setTopCategory] = useState('goals');
   const [myId, setMyId] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [homeInvites, setHomeInvites] = useState(null);
+  const [homeRequests, setHomeRequests] = useState(null);
+  const [openMatches, setOpenMatches] = useState(() => new Map());
+  const [joinedIds, setJoinedIds] = useState(() => new Set());
   const searching = query.trim().length >= 2;
 
   useEffect(() => {
@@ -64,19 +60,18 @@ export default function SocialScreen({ navigation, route }) {
     const tabParam = route.params?.tab;
     if (LINKED_TABS.includes(tabParam)) setTab(tabParam);
   }, [route.params?.tab]);
+  // En una subpantalla (Top, Ligas, listas), el botón atrás de Android vuelve a la portada de Social.
+  useEffect(() => {
+    if (tab === 'friends') return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { setTab('friends'); return true; });
+    return () => sub.remove();
+  }, [tab]);
   useEffect(() => {
     if (tab === 'leagues') trackFeature('friend_leagues');
     if (tab === 'top') trackFeature('social_top');
   }, [tab]);
 
-  const loadSummary = useCallback(async () => {
-    try {
-      const response = await api.get('/social/summary');
-      setInviteCount(Number(response.data?.match_invitations || 0));
-      setRequestCount(Number(response.data?.pending_requests || 0));
-    } catch (_) {
-      setInviteCount(0);
-    }
+  const loadSummary = useCallback(() => {
     api.get('/friend-leagues').then((response) => setLeagueInvites(Number(response.data?.pending_invites || 0))).catch(() => setLeagueInvites(0));
   }, []);
 
@@ -107,6 +102,23 @@ export default function SocialScreen({ navigation, route }) {
     try {
       setLoading(true);
       if (tab === 'friends') {
+        // Portada: amigos + lo pendiente + partidos abiertos y los tuyos (para plazas y "Vas").
+        const [response, invitesRes, requestsRes, matchesRes, mineRes] = await Promise.all([
+          api.get('/social/friends/overview'),
+          api.get('/social/match-invitations').catch(() => null),
+          api.get('/social/requests/received').catch(() => null),
+          api.get('/matches', { params: { only_open: 1 } }).catch(() => null),
+          api.get('/me/inscriptions').catch(() => null),
+        ]);
+        setFriends(response.data?.items || []);
+        setHomeInvites(invitesRes?.data?.items || []);
+        setHomeRequests(requestsRes?.data?.items || []);
+        const listOf = (r) => (Array.isArray(r?.data?.data) ? r.data.data : Array.isArray(r?.data) ? r.data : []);
+        setOpenMatches(new Map(listOf(matchesRes).map((m) => [String(m.id), m])));
+        setJoinedIds(new Set(listOf(mineRes)
+          .filter((i) => ['', 'confirmed', 'confirmado', 'pending'].includes(String(i.status || '').toLowerCase()))
+          .map((i) => String(i.match_id))));
+      } else if (tab === 'allFriends') {
         const response = await api.get('/social/friends/overview');
         setFriends(response.data?.items || []);
       } else if (tab === 'leagues') {
@@ -161,7 +173,6 @@ export default function SocialScreen({ navigation, route }) {
   const openPlayer = (userId) => navigation.navigate('PlayerSocialProfile', { userId });
   const openMatch = (match) => navigation.navigate('Match', { id: match.id, matchId: match.id });
 
-  const playingSoon = useMemo(() => (friends || []).filter((f) => f.next_match && new Date(f.next_match.starts_at).getTime() - Date.now() < SOON_MS), [friends]);
   const category = top?.categories?.find((c) => c.key === topCategory) || top?.categories?.[0];
   const scopes = [['sede', top?.sede ? `Mi sede · ${top.sede}` : 'Mi sede'], ['all', 'Todas las sedes'], ['friends', 'Amigos']];
 
@@ -193,55 +204,51 @@ export default function SocialScreen({ navigation, route }) {
       </View>;
   };
 
-  const renderFriends = () => {
+  const openInvitation = async (item) => {
+    if (item.status === 'pending') {
+      try { await api.patch(`/social/match-invitations/${item.id}/view`); } catch (_) {}
+    }
+    navigation.navigate('Match', { id: item.match_id, matchId: item.match_id, invitationId: item.id });
+  };
+  const declineInvitation = (item) => Alert.alert('Rechazar invitación', 'Esta invitación dejará de aparecer como pendiente.', [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: 'Rechazar', style: 'destructive', onPress: () => act(`/social/match-invitations/${item.id}/decline`) },
+  ]);
+
+  const renderHome = () => {
     if (!friends) return <ActivityIndicator color="#ff5a00" style={styles.loading} />;
-    return <>
-      <View style={styles.quickRow}>
-        <QuickAction icon="qr-code-outline" label="Mi QR" onPress={()=>navigation.navigate('FriendQr',{mode:'code'})}/>
-        <QuickAction icon="scan-outline" label="Escanear" onPress={()=>navigation.navigate('FriendQr',{mode:'scan'})}/>
-        <QuickAction icon="paper-plane-outline" label="Invitar" onPress={shareInvite}/>
-      </View>
-      {requestCount>0?<TouchableOpacity style={styles.requestsBanner} onPress={()=>setTab('requests')} accessibilityRole="button">
-        <View style={styles.requestsDot}><Text style={styles.requestsDotText}>{requestCount}</Text></View>
-        <Text style={styles.requestsText}>{requestCount===1?'Tienes 1 solicitud de amistad':`Tienes ${requestCount} solicitudes de amistad`}</Text>
-        <Ionicons name="chevron-forward" color="#ff7a32" size={18}/>
-      </TouchableOpacity>:null}
+    return <SocialHome
+      friends={friends}
+      invitations={homeInvites}
+      requests={homeRequests}
+      openMatches={openMatches}
+      joinedIds={joinedIds}
+      suggestions={suggestions.map((item) => ({ ...item, reason: suggestionReason(item) }))}
+      leagueInvites={leagueInvites}
+      onOpenPlayer={openPlayer}
+      onOpenMatch={openMatch}
+      onOpenInvitation={openInvitation}
+      onDeclineInvitation={declineInvitation}
+      onAcceptRequest={(item) => act(`/social/requests/${item.friendship_id}/accept`)}
+      onRejectRequest={(item) => act(`/social/requests/${item.friendship_id}/reject`)}
+      onSeeInvitations={() => setTab('invitations')}
+      onSeeRequests={() => setTab('requests')}
+      onAddSuggestion={addSuggestion}
+      onQr={() => navigation.navigate('FriendQr', { mode: 'code' })}
+      onScan={() => navigation.navigate('FriendQr', { mode: 'scan' })}
+      onInvite={shareInvite}
+      onTop={() => setTab('top')}
+      onLeagues={() => setTab('leagues')}
+      onHall={() => navigation.navigate('HallOfFame')}
+      onAllFriends={() => setTab('allFriends')}
+    />;
+  };
 
-      {playingSoon.length?<View style={styles.block}>
-        <SectionHeading title="Juegan pronto" hint="Tus amigos con partido esta semana"/>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hRow}>
-          {playingSoon.map(friend=><TouchableOpacity key={friend.id} style={styles.soonCard} onPress={()=>openMatch(friend.next_match)} activeOpacity={.85} accessibilityRole="button">
-            <SocialAvatar uri={friend.avatar_url} name={friend.name} size={40}/>
-            <View style={{flex:1}}>
-              <Text numberOfLines={1} style={styles.soonName}>{friend.name.split(' ')[0]}</Text>
-              <Text numberOfLines={1} style={styles.soonDate}>{shortMatchDate(friend.next_match.starts_at)}</Text>
-              <Text numberOfLines={1} style={styles.soonTitle}>{friend.next_match.title}</Text>
-            </View>
-            <Ionicons name="chevron-forward" color="#ff7a32" size={16}/>
-          </TouchableOpacity>)}
-        </ScrollView>
-      </View>:null}
-
-      {suggestions.length?<View style={styles.block}>
-        <SectionHeading title="Quizá conozcas" hint="Jugadores con los que has coincidido y amigos de tus amigos"/>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggestionRow}>
-          {suggestions.map(item=><TouchableOpacity key={item.id} style={styles.suggestionCard} onPress={()=>openPlayer(item.id)} activeOpacity={.85}>
-            <SocialAvatar uri={item.avatar_url} name={item.name} size={58}/>
-            <Text style={[styles.suggestionName,item.is_plus&&styles.plusName]} numberOfLines={1}>{item.name}</Text>
-            <Text style={styles.suggestionReason} numberOfLines={2}>{suggestionReason(item)}</Text>
-            <TouchableOpacity disabled={item.sent} onPress={()=>addSuggestion(item)} style={[styles.suggestionAdd,item.sent&&styles.suggestionSent]} accessibilityRole="button" accessibilityLabel={`Añadir a ${item.name}`}>
-              <Ionicons name={item.sent?'checkmark':'person-add'} size={14} color={item.sent?'#7bcb90':'#fff'}/>
-              <Text style={[styles.suggestionAddText,item.sent&&{color:'#7bcb90'}]}>{item.sent?'Enviada':'Añadir'}</Text>
-            </TouchableOpacity>
-          </TouchableOpacity>)}
-        </ScrollView>
-      </View>:null}
-
-      <SectionHeading title={`Tus amigos${friends.length?` · ${friends.length}`:''}`} hint={friends.length?'Primero los que juegan pronto y con los que más has jugado':null}/>
-      {friends.length?<View style={styles.grid}>
-        {friends.map(friend=><FriendTile key={friend.id} friend={friend} style={styles.gridItem} onPress={()=>openPlayer(friend.id)} onOpenMatch={openMatch}/>)}
-      </View>:<EmptyState title="Todavía no tienes amigos" body="Escanea el QR de alguien en el campo o añade a los jugadores que te sugerimos."/>}
-    </>;
+  const renderAllFriends = () => {
+    if (!friends) return <ActivityIndicator color="#ff5a00" style={styles.loading} />;
+    return friends.length
+      ? <View style={styles.grid}>{friends.map(friend=><FriendTile key={friend.id} friend={friend} style={styles.gridItem} onPress={()=>openPlayer(friend.id)} onOpenMatch={openMatch}/>)}</View>
+      : <EmptyState title="Todavía no tienes amigos" body="Escanea el QR de alguien en el campo o añade a los jugadores que te sugerimos."/>;
   };
 
   const renderTop = () => <>
@@ -292,22 +299,31 @@ export default function SocialScreen({ navigation, route }) {
     return <FriendLeaguesList items={leagues} publicItems={publicLeagues} onOpen={(leagueId)=>navigation.navigate('FriendLeagueDetail',{leagueId})} onCreate={()=>navigation.navigate('FriendLeagueEdit')} onOpenDemo={isAdmin?()=>navigation.navigate('FriendLeagueDetail',{demo:true}):null}/>;
   };
 
-  const badge = (key) => (key === 'invitations' ? inviteCount : key === 'requests' ? requestCount : key === 'leagues' ? leagueInvites : 0);
-
   return (
     <View style={styles.page}>
       <CoverBackdrop />
-      <View style={styles.header}><ScreenHeader eyebrow="TU COMUNIDAD" title="Social" description="Tus amigos, quién juega pronto y los que más destacan." action={<TouchableOpacity accessibilityLabel="Privacidad social" style={styles.privacyButton} onPress={()=>navigation.navigate('SocialPrivacy')}><Ionicons name="shield-checkmark-outline" color="#fff" size={20}/></TouchableOpacity>} /></View>
-      <View style={[styles.search,searching&&styles.searchActive]}><Ionicons name="search" color={searching?'#ff6a1a':'#777'} size={16}/><TextInput value={query} onChangeText={setQuery} placeholder="Buscar jugadores por nombre o correo" placeholderTextColor="#666" style={styles.input} autoCapitalize="none" returnKeyType="search" />{query?<TouchableOpacity onPress={()=>setQuery('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Borrar búsqueda"><Ionicons name="close-circle" color="#777" size={17}/></TouchableOpacity>:null}</View>
-      {!searching?<ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs}>
-        {TABS.map(([key,label,icon]) => <TouchableOpacity key={key} onPress={() => setTab(key)} style={[styles.tab, tab === key && styles.tabOn]} accessibilityRole="tab" accessibilityState={{selected:tab===key}}>
-          <Ionicons name={tab===key?icon:`${icon}-outline`} size={15} color={tab===key?'#fff':'#999'}/>
-          <Text style={[styles.tabText, tab === key && styles.tabTextOn]}>{label}</Text>
-          {badge(key)?<View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{badge(key)}</Text></View>:null}
-        </TouchableOpacity>)}
-      </ScrollView>:null}
+      <View style={styles.topBar}>
+        {tab !== 'friends' && !searching ? (
+          <TouchableOpacity style={styles.backButton} onPress={() => setTab('friends')} accessibilityRole="button" accessibilityLabel="Volver a Social">
+            <Ionicons name="chevron-back" color="#fff" size={22}/>
+          </TouchableOpacity>
+        ) : null}
+        <Text style={[styles.topTitle, tab !== 'friends' && !searching && styles.topTitleSub]} numberOfLines={1}>{searching ? 'Buscar' : SUBTITLES[tab] || 'Social'}</Text>
+        {tab === 'friends' || searching ? <>
+          <TouchableOpacity style={[styles.topIcon, searchOpen && styles.topIconOn]} onPress={() => { setSearchOpen((v) => !v); setQuery(''); }} accessibilityRole="button" accessibilityLabel={searchOpen ? 'Cerrar búsqueda' : 'Buscar jugadores'}>
+            <Ionicons name={searchOpen ? 'close' : 'search'} color="#fff" size={18}/>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.topIcon} onPress={() => navigation.navigate('FriendQr', { mode: 'code' })} accessibilityRole="button" accessibilityLabel="Mi QR para añadir amigos">
+            <Ionicons name="qr-code-outline" color="#fff" size={18}/>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.topIcon} onPress={() => navigation.navigate('SocialPrivacy')} accessibilityRole="button" accessibilityLabel="Privacidad social">
+            <Ionicons name="shield-checkmark-outline" color="#fff" size={18}/>
+          </TouchableOpacity>
+        </> : null}
+      </View>
+      {searchOpen ? <View style={[styles.search,searching&&styles.searchActive]}><Ionicons name="search" color={searching?'#ff6a1a':'#777'} size={16}/><TextInput value={query} onChangeText={setQuery} autoFocus placeholder="Buscar jugadores por nombre o correo" placeholderTextColor="#666" style={styles.input} autoCapitalize="none" returnKeyType="search" />{query?<TouchableOpacity onPress={()=>setQuery('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Borrar búsqueda"><Ionicons name="close-circle" color="#777" size={17}/></TouchableOpacity>:null}</View> : null}
       <ScrollView style={styles.list} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); loadSummary(); loadSuggestions(); }} tintColor="#ff5a00" />}>
-        {searching ? renderSearch() : tab === 'friends' ? renderFriends() : tab === 'leagues' ? renderLeagues() : tab === 'top' ? renderTop() : renderList()}
+        {searching ? renderSearch() : tab === 'friends' ? renderHome() : tab === 'allFriends' ? renderAllFriends() : tab === 'leagues' ? renderLeagues() : tab === 'top' ? renderTop() : renderList()}
       </ScrollView>
     </View>
   );
@@ -318,10 +334,6 @@ const suggestionReason = (item) => [
   item.mutual_friends ? `${item.mutual_friends} ${item.mutual_friends === 1 ? 'amigo' : 'amigos'} en común` : null,
 ].filter(Boolean).join(' · ');
 
-function QuickAction({ icon, label, onPress }) {
-  return <TouchableOpacity style={styles.quickAction} onPress={onPress} accessibilityRole="button"><View style={styles.quickIcon}><Ionicons name={icon} color="#ff6a1a" size={21}/></View><Text style={styles.quickLabel}>{label}</Text></TouchableOpacity>;
-}
-
 function SectionHeading({ title, hint }) {
   return <View style={styles.resultsHeading}><Text style={styles.resultsTitle}>{title}</Text>{hint?<Text style={styles.resultsHint}>{hint}</Text>:null}</View>;
 }
@@ -331,17 +343,7 @@ function Chip({ label, active, onPress, small }) {
 }
 
 const styles = StyleSheet.create({
-  page:{flex:1,backgroundColor:'#0b0b0d'}, header:{paddingHorizontal:16}, tabsScroll:{flexGrow:0,maxHeight:58}, tabs:{paddingHorizontal:16,paddingVertical:10,gap:8}, tabOn:{backgroundColor:'#ff5a00'}, tabText:{color:'#999',fontWeight:'800',fontSize:12}, tabTextOn:{color:'#fff'}, search:{marginHorizontal:16,marginTop:2,marginBottom:2,backgroundColor:'#18181b',borderRadius:12,height:40,flexDirection:'row',alignItems:'center',paddingHorizontal:12,gap:7,borderWidth:1,borderColor:'#28282d'},searchActive:{borderColor:'rgba(255,90,0,.55)',backgroundColor:'#1d1815'}, input:{flex:1,color:'#fff',fontSize:14,paddingVertical:0}, list:{flex:1}, content:{padding:16,paddingTop:8,paddingBottom:110},resultsHeading:{marginBottom:12},resultsTitle:{color:'#fff',fontSize:17,fontWeight:'900'},resultsHint:{color:'#77777e',fontSize:11,marginTop:3},frequentCard:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'rgba(255,255,255,.055)',borderColor:'rgba(255,255,255,.09)',borderWidth:1,borderRadius:18,padding:13,marginBottom:10},frequentCopy:{flex:1},playedTogether:{flexDirection:'row',alignItems:'center',gap:5,marginTop:4},playedText:{color:'#ff8b4b',fontSize:11,fontWeight:'800'},frequentLocation:{color:'#77777e',fontSize:10,marginTop:3},addFrequent:{backgroundColor:'#ff5a00',borderRadius:11,paddingHorizontal:12,paddingVertical:9},addFrequentText:{color:'#fff',fontSize:11,fontWeight:'900'},friendPill:{flexDirection:'row',alignItems:'center',gap:3,backgroundColor:'#202b23',borderRadius:10,paddingHorizontal:9,paddingVertical:7},friendPillText:{color:'#7bcb90',fontSize:9,fontWeight:'900'}, loading:{marginTop:50}, matchCard:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'rgba(255,255,255,.055)',borderColor:'rgba(255,255,255,.09)',borderWidth:1,borderRadius:18,padding:13,marginBottom:10}, matchCopy:{flex:1}, friendName:{color:'#fff',fontSize:16,fontWeight:'900'}, plusName:{color:'#D9DFE8'}, matchTitle:{color:'#d4d4d7',fontSize:13,fontWeight:'700',marginTop:3}, matchDate:{color:'#ff7a32',fontSize:11,fontWeight:'800',marginTop:4,textTransform:'capitalize'}, statsCard:{backgroundColor:'rgba(255,255,255,.055)',borderColor:'rgba(255,255,255,.09)',borderWidth:1,borderRadius:18,padding:14,marginBottom:10}, statsIdentity:{flexDirection:'row',alignItems:'center',gap:12}, metrics:{flexDirection:'row',marginTop:14,paddingTop:12,borderTopWidth:1,borderTopColor:'rgba(255,255,255,.08)'}, metric:{flex:1,alignItems:'center'}, metricValue:{color:'#fff',fontSize:20,fontWeight:'900',marginTop:3}, metricLabel:{color:'#888',fontSize:10,fontWeight:'700',marginTop:1}, invitationCard:{backgroundColor:'#17191e',borderRadius:21,borderWidth:1,borderColor:'#30343d',padding:15,marginBottom:11},invitationInactive:{opacity:.58},invitationTop:{flexDirection:'row',alignItems:'center',gap:11},invitationEyebrow:{color:'#ff6a1a',fontSize:8,fontWeight:'900',letterSpacing:1,marginBottom:3},newPill:{backgroundColor:'#ff5a00',borderRadius:9,paddingHorizontal:8,paddingVertical:5},newPillText:{color:'#fff',fontSize:8,fontWeight:'900'},invitationMatch:{marginTop:13,padding:13,borderRadius:15,backgroundColor:'#101216'},invitationTitle:{color:'#fff',fontSize:15,fontWeight:'900'},invitationCapacity:{flexDirection:'row',alignItems:'center',gap:5,marginTop:9},capacityText:{color:'#70c98a',fontSize:10,fontWeight:'800'},invitationActions:{flexDirection:'row',gap:8,marginTop:12},openInvite:{flex:1,minHeight:43,borderRadius:13,backgroundColor:'#ff5a00',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6},openInviteText:{color:'#080808',fontWeight:'900',fontSize:12},declineInvite:{minHeight:43,paddingHorizontal:15,borderRadius:13,borderWidth:1,borderColor:'#3b3e46',alignItems:'center',justifyContent:'center'},declineInviteText:{color:'#a8abb2',fontWeight:'800',fontSize:11},closedStatus:{color:'#777b84',fontSize:11,fontWeight:'800',marginTop:12,textAlign:'right'},
-  quickRow:{flexDirection:'row',gap:9,marginBottom:12},quickAction:{flex:1,alignItems:'center',gap:7,paddingVertical:13,borderRadius:18,backgroundColor:'#17171a',borderWidth:1,borderColor:'#26262b'},quickIcon:{width:40,height:40,borderRadius:14,backgroundColor:'rgba(255,90,0,.13)',alignItems:'center',justifyContent:'center'},quickLabel:{color:'#fff',fontSize:12,fontWeight:'900'},
-  requestsBanner:{flexDirection:'row',alignItems:'center',gap:10,padding:13,borderRadius:16,backgroundColor:'rgba(255,90,0,.10)',borderWidth:1,borderColor:'rgba(255,90,0,.35)',marginBottom:12},requestsDot:{minWidth:26,height:26,borderRadius:13,backgroundColor:'#ff5a00',alignItems:'center',justifyContent:'center',paddingHorizontal:6},requestsDotText:{color:'#fff',fontWeight:'900',fontSize:12},requestsText:{color:'#fff',fontWeight:'800',fontSize:13,flex:1},
-  suggestions:{marginBottom:10},suggestionRow:{gap:10,paddingTop:12,paddingBottom:4},suggestionCard:{width:142,alignItems:'center',padding:13,borderRadius:20,backgroundColor:'rgba(255,255,255,.055)',borderWidth:1,borderColor:'rgba(255,255,255,.09)'},suggestionName:{color:'#fff',fontSize:13,fontWeight:'900',marginTop:9,maxWidth:'100%'},suggestionReason:{color:'#ff8b4b',fontSize:10,fontWeight:'800',textAlign:'center',marginTop:4,minHeight:26},
-  suggestionAdd:{flexDirection:'row',alignItems:'center',gap:5,marginTop:10,backgroundColor:'#ff5a00',borderRadius:11,paddingHorizontal:12,paddingVertical:8},suggestionSent:{backgroundColor:'#202b23'},suggestionAddText:{color:'#fff',fontSize:11,fontWeight:'900'},
-  privacyButton:{width:42,height:42,borderRadius:14,backgroundColor:'#202024',alignItems:'center',justifyContent:'center'},
-  tab:{height:38,paddingHorizontal:14,borderRadius:19,backgroundColor:'#19191c',flexDirection:'row',alignItems:'center',gap:6},
-  tabBadge:{minWidth:18,height:18,borderRadius:9,backgroundColor:'#ff5a00',alignItems:'center',justifyContent:'center',paddingHorizontal:5},tabBadgeText:{color:'#fff',fontSize:10,fontWeight:'900'},
-  block:{marginBottom:6},hRow:{gap:10,paddingTop:12,paddingBottom:8},
-  soonCard:{width:230,flexDirection:'row',alignItems:'center',gap:10,padding:12,borderRadius:18,backgroundColor:'#141417',borderWidth:1,borderColor:'rgba(255,90,0,.3)'},
-  soonName:{color:'#fff',fontSize:13,fontWeight:'900'},soonDate:{color:'#ff8b4b',fontSize:11,fontWeight:'900',marginTop:2},soonTitle:{color:'#8d9097',fontSize:10,fontWeight:'700',marginTop:2},
+  page:{flex:1,backgroundColor:'#0b0b0d'}, topBar:{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:16,paddingTop:4,paddingBottom:8}, topTitle:{flex:1,color:'#fff',fontSize:30,fontWeight:'900'}, topTitleSub:{fontSize:24}, topIcon:{width:38,height:38,borderRadius:19,backgroundColor:'rgba(255,255,255,0.08)',alignItems:'center',justifyContent:'center'}, topIconOn:{backgroundColor:'#ff5a00'}, backButton:{width:38,height:38,borderRadius:19,backgroundColor:'rgba(255,255,255,0.08)',alignItems:'center',justifyContent:'center'}, search:{marginHorizontal:16,marginTop:2,marginBottom:2,backgroundColor:'#18181b',borderRadius:12,height:40,flexDirection:'row',alignItems:'center',paddingHorizontal:12,gap:7,borderWidth:1,borderColor:'#28282d'},searchActive:{borderColor:'rgba(255,90,0,.55)',backgroundColor:'#1d1815'}, input:{flex:1,color:'#fff',fontSize:14,paddingVertical:0}, list:{flex:1}, content:{padding:16,paddingTop:8,paddingBottom:110},resultsHeading:{marginBottom:12},resultsTitle:{color:'#fff',fontSize:17,fontWeight:'900'},resultsHint:{color:'#77777e',fontSize:11,marginTop:3}, loading:{marginTop:50}, friendName:{color:'#fff',fontSize:16,fontWeight:'900'}, matchDate:{color:'#ff7a32',fontSize:11,fontWeight:'800',marginTop:4,textTransform:'capitalize'}, invitationCard:{backgroundColor:'#17191e',borderRadius:21,borderWidth:1,borderColor:'#30343d',padding:15,marginBottom:11},invitationInactive:{opacity:.58},invitationTop:{flexDirection:'row',alignItems:'center',gap:11},invitationEyebrow:{color:'#ff6a1a',fontSize:8,fontWeight:'900',letterSpacing:1,marginBottom:3},newPill:{backgroundColor:'#ff5a00',borderRadius:9,paddingHorizontal:8,paddingVertical:5},newPillText:{color:'#fff',fontSize:8,fontWeight:'900'},invitationMatch:{marginTop:13,padding:13,borderRadius:15,backgroundColor:'#101216'},invitationTitle:{color:'#fff',fontSize:15,fontWeight:'900'},invitationCapacity:{flexDirection:'row',alignItems:'center',gap:5,marginTop:9},capacityText:{color:'#70c98a',fontSize:10,fontWeight:'800'},invitationActions:{flexDirection:'row',gap:8,marginTop:12},openInvite:{flex:1,minHeight:43,borderRadius:13,backgroundColor:'#ff5a00',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6},openInviteText:{color:'#080808',fontWeight:'900',fontSize:12},declineInvite:{minHeight:43,paddingHorizontal:15,borderRadius:13,borderWidth:1,borderColor:'#3b3e46',alignItems:'center',justifyContent:'center'},declineInviteText:{color:'#a8abb2',fontWeight:'800',fontSize:11},closedStatus:{color:'#777b84',fontSize:11,fontWeight:'800',marginTop:12,textAlign:'right'},
   grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:12,marginTop:4},gridItem:{width:'48.3%'},
   hallBanner:{flexDirection:'row',alignItems:'center',gap:13,padding:15,borderRadius:18,backgroundColor:'#1a160c',borderWidth:1,borderColor:'rgba(244,201,93,.4)',marginBottom:14},hallTitle:{color:'#f4c95d',fontSize:16,fontWeight:'900'},hallText:{color:'#b9a878',fontSize:12,fontWeight:'700',marginTop:2},
   filterRow:{flexDirection:'row',gap:8,marginBottom:10},filterScroll:{gap:7,paddingBottom:12},

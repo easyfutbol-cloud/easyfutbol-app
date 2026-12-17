@@ -148,7 +148,7 @@ function Chip({ label, active, onPress }) {
 
 function RecordCard({ record, onOpen }) {
   return (
-    <LinearGradient colors={['#2a2010', '#141417']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.record}>
+    <LinearGradient colors={['rgba(42,32,16,0.6)', 'rgba(20,20,23,0.55)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.record}>
       <View style={styles.recordTop}>
         <Text style={styles.recordTitle}>{record.emoji}  {record.title}</Text>
         <View style={styles.recordValueWrap}>
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   cardsScroll: { marginHorizontal: -16 },
   cardsRow: { gap: 10, paddingTop: 22, paddingBottom: 34, paddingHorizontal: 16 },
   cardItem: { width: CARD_WIDTH },
-  page: { flex: 1, backgroundColor: '#0b0b0d' },
+  page: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 16, paddingBottom: 120 },
   awardsLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderRadius: 16, backgroundColor: '#1a160c', borderWidth: 1, borderColor: 'rgba(244,201,93,.4)', marginBottom: 14 },
   awardsLinkText: { color: '#fff', fontSize: 14, fontWeight: '900' },
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
   ring: { borderWidth: 2, borderColor: GOLD, borderRadius: 999, padding: 2 },
   holderName: { color: '#fff', fontSize: 15, fontWeight: '900' },
   holderMeta: { color: '#8d9097', fontSize: 11, fontWeight: '700', marginTop: 2 },
-  club: { borderRadius: 20, backgroundColor: '#141417', borderWidth: 1, borderColor: '#232327', padding: 15, marginBottom: 12 },
+  club: { borderRadius: 20, backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: '#232327', padding: 15, marginBottom: 12 },
   clubTitle: { color: '#fff', fontSize: 16, fontWeight: '900' },
   bar: { height: 7, borderRadius: 4, backgroundColor: '#29292d', marginTop: 12, overflow: 'hidden' },
   barFill: { height: 7, borderRadius: 4, backgroundColor: '#ff5a00' },

@@ -30,9 +30,8 @@ import AppPopupHost from '../components/AppPopupHost';
 import PostMatchCardHost from '../components/PostMatchCardHost';
 import SurveyHost from '../components/SurveyHost';
 import StreakStrip from '../components/engagement/StreakStrip';
-import WrappedBanner from '../components/wrapped/WrappedBanner';
-import FinDeAnoTeaser from '../components/profile/FinDeAnoTeaser';
 import MatchFeedbackPrompt from '../components/retention/MatchFeedbackPrompt';
+import HomeDashboard from '../components/home/HomeDashboard';
 import {
   colors,
   gradients,
@@ -134,6 +133,18 @@ export default function HomeScreen({ navigation }) {
       setDisplayName(user?.username || user?.name || '');
 
       if (token) {
+        // La foto guardada al iniciar sesión puede ser antigua: se pide la actual.
+        api.get('/me/profile')
+          .then(({ data }) => {
+            const url = data?.user?.avatar_url || null;
+            if (!url) return;
+            const absolute = url.startsWith('/') ? `${String(api?.defaults?.baseURL || '').replace(/\/+$/, '').replace(/\/api$/, '')}${url}` : url;
+            setAvatar(absolute);
+            if (user && user.avatar_url !== url) {
+              AsyncStorage.setItem('user', JSON.stringify({ ...user, avatar_url: url })).catch(() => {});
+            }
+          })
+          .catch(() => {});
         api.get('/social/notifications')
           .then(({ data }) => {
             const count = Math.max(0, Number(data?.unread_count) || 0);
@@ -223,45 +234,12 @@ export default function HomeScreen({ navigation }) {
       accent: true,
     }] : []),
     {
-      key: 'upcoming',
-      title: 'Próximos partidos',
-      eyebrow: 'JUEGA ESTA SEMANA',
-      description: 'Encuentra tu próximo partido y reserva tu plaza.',
-      imageSource: CARD_IMAGES.upcoming,
-      onPress: () => requireAuth('Matchs'),
-    },
-    {
-      key: 'myMatches',
-      title: 'Mis partidos',
-      eyebrow: 'TU AGENDA',
-      description: 'Consulta camiseta, ubicación, hora e información importante antes de jugar.',
-      imageSource: CARD_IMAGES.myMatches,
-      onPress: () => requireAuth('MisPartidos'),
-    },
-    {
       key: 'stats',
-      title: 'Estadísticas',
-      eyebrow: 'TU RENDIMIENTO',
-      description: 'Consulta tus goles, asistencias, MVP y rankings completos.',
+      title: 'Rankings',
+      eyebrow: 'COMPITE',
+      description: 'Goleadores, asistentes, MVP y todos los rankings de EasyFutbol.',
       imageSource: CARD_IMAGES.stats,
       onPress: () => navigation.navigate('Stats'),
-    },
-    {
-      key: 'easyPass',
-      title: 'EasyPass',
-      eyebrow: 'JUEGA MÁS',
-      description: 'Compra packs de EasyPass y reserva tus partidos más rápido.',
-      imageSource: CARD_IMAGES.easyPass,
-      onPress: () => requireAuth('EasyPass'),
-      accent: true,
-    },
-    {
-      key: 'weeklyLineup',
-      title: 'El 8 de la semana',
-      eyebrow: 'VOTA A TUS FAVORITOS',
-      description: 'Elige el mejor once entre los candidatos de esta semana.',
-      imageSource: CARD_IMAGES.stats,
-      onPress: () => requireAuth('WeeklyLineupVote'),
     },
   ];
 
@@ -287,7 +265,7 @@ export default function HomeScreen({ navigation }) {
               <View style={styles.brandCopy}>
                 <Text style={styles.brandName}>EASYFUTBOL</Text>
                 <Text numberOfLines={1} style={styles.userName}>
-                  {isLogged ? `Hola, ${displayName || 'jugador'}` : 'Fútbol para todos'}
+                  Fútbol para todos
                 </Text>
               </View>
             </View>
@@ -333,19 +311,9 @@ export default function HomeScreen({ navigation }) {
             </View>
           </View>
 
-          <StreakStrip navigation={navigation} enabled={isLogged} />
-          {/* Wrapped, carta secreta y Plus: botones pequeños, sin tarjetas grandes en Inicio */}
-          {isLogged ? (
-            <View style={styles.quickRow}>
-              <TouchableOpacity activeOpacity={0.85} onPress={() => navigation.navigate('Plus')} accessibilityRole="button" accessibilityLabel="EasyFutbol Plus y sorteo mensual" style={styles.plusPill}>
-                <Ionicons name="diamond" size={16} color="#1d2129" />
-                <Text style={styles.plusPillText}>Plus</Text>
-              </TouchableOpacity>
-              <WrappedBanner navigation={navigation} enabled={isLogged} compact />
-              <FinDeAnoTeaser enabled={isLogged} active={isFocused} name={displayName} avatarUrl={avatar} compactAfterFirst />
-            </View>
-          ) : null}
+          <HomeDashboard navigation={navigation} isLogged={isLogged} isFocused={isFocused} requireAuth={requireAuth} displayName={displayName} avatar={avatar} />
           <MatchFeedbackPrompt enabled={isLogged} />
+          <StreakStrip navigation={navigation} enabled={isLogged} />
 
           {isAdmin ? (
             <View style={styles.adminSection}>
@@ -415,9 +383,6 @@ export default function HomeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  plusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 13, borderRadius: 18, backgroundColor: '#D9DFE8' },
-  plusPillText: { color: '#1d2129', fontSize: 14, fontWeight: '900' },
-  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14, marginBottom: 14 },
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -589,7 +554,7 @@ const styles = StyleSheet.create({
     width: '50%',
   },
   whatsappOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', alignItems: 'center', justifyContent: 'center', padding: spacing(2.5) },
-  whatsappCard: { width: '100%', maxWidth: 400, backgroundColor: colors.surface, borderRadius: radii.large, borderWidth: 1, borderColor: colors.border, padding: spacing(2.5), alignItems: 'center' },
+  whatsappCard: { width: '100%', maxWidth: 400, backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: radii.large, borderWidth: 1, borderColor: colors.border, padding: spacing(2.5), alignItems: 'center' },
   whatsappIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(37,211,102,0.14)', alignItems: 'center', justifyContent: 'center', marginBottom: spacing(1.5) },
   whatsappTitle: { color: colors.white, ...typography.heading, textAlign: 'center' },
   whatsappText: { color: colors.textMuted, ...typography.body, textAlign: 'center', marginTop: spacing(1), marginBottom: spacing(2) },

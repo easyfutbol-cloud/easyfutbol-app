@@ -397,9 +397,9 @@ export default function AdminWeeklyLineupScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 16, paddingBottom: 40 },
-  centeredContainer: { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
+  centeredContainer: { flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   loadingText: { marginTop: 12, color: '#fff', fontSize: 16 },
   screenTitle: { color: '#fff', fontSize: 26, fontWeight: '800' },
   screenSubtitle: { color: '#999', fontSize: 13, marginTop: 6, marginBottom: 16, lineHeight: 19 },
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
   deletePollButtonText: { color: '#ff6b6b', fontSize: 12, fontWeight: '700' },
   readOnlyNotice: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(244,201,93,0.08)', borderWidth: 1, borderColor: 'rgba(244,201,93,0.3)', borderRadius: 12, padding: 12, marginBottom: 16 },
   readOnlyText: { color: '#e8d9ae', fontSize: 12, flex: 1 },
-  positionBlock: { backgroundColor: '#111', borderRadius: 16, borderWidth: 1, borderColor: '#222', padding: 14, marginBottom: 14 },
+  positionBlock: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 16, borderWidth: 1, borderColor: '#222', padding: 14, marginBottom: 14 },
   positionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   positionTitle: { color: '#fff', fontSize: 15, fontWeight: '800' },
   positionSlots: { color: '#888', fontSize: 11, fontWeight: '600' },

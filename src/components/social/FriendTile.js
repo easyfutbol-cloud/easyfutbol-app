@@ -63,7 +63,7 @@ export default function FriendTile({ friend, onPress, onOpenMatch, style }) {
 }
 
 const styles = StyleSheet.create({
-  tile: { borderRadius: 22, backgroundColor: '#141417', borderWidth: 1, overflow: 'hidden', alignItems: 'center', paddingBottom: 12 },
+  tile: { borderRadius: 22, backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, overflow: 'hidden', alignItems: 'center', paddingBottom: 12 },
   band: { position: 'absolute', top: 0, left: 0, right: 0, height: 46, opacity: 0.9 },
   avatarWrap: { marginTop: 14 },
   shirt: { position: 'absolute', right: -4, bottom: -2, minWidth: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 2, borderColor: '#141417' },

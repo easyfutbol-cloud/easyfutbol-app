@@ -380,9 +380,9 @@ export default function WeeklyLineupVoteScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: 'transparent' },
   content: { paddingHorizontal: 16, paddingBottom: 30 },
-  centeredContainer: { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
+  centeredContainer: { flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
   loadingText: { marginTop: 12, color: '#fff', fontSize: 16 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 },
@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
   screenSubtitle: { color: '#999', fontSize: 13, marginTop: 6, marginBottom: 18, lineHeight: 19 },
   countInline: { color: '#ff8c4d', fontWeight: '900' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 22 },
-  fallbackCard: { borderRadius: 18, backgroundColor: '#161616', borderWidth: 1, borderColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center', padding: 12 },
+  fallbackCard: { borderRadius: 18, backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center', padding: 12 },
   fallbackName: { color: '#fff', fontSize: 15, fontWeight: '800', marginTop: 12, textAlign: 'center' },
   fallbackLocation: { color: '#888', fontSize: 11, fontWeight: '700', marginTop: 3 },
   plusName: { color: '#D9DFE8' },

@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppBottomNavigation from '../components/AppBottomNavigation';
 import LeagueBottomNavigation from '../components/LeagueBottomNavigation';
 import { isLeagueRoute } from '../navigation/leagueNavigation';
+import { usesSharedBackdrop } from '../navigation/appNavigation';
+import CoverBackdrop from '../components/CoverBackdrop';
 import { navigationRef } from './navigationRef';
 import AppMenu from './AppMenu';
 
@@ -128,6 +130,13 @@ export default function AppShell({ currentRouteName }) {
     <View style={{ flex: 1 }}>
       <Stack.Navigator
         initialRouteName="Home"
+        // Mismo fondo en toda la app: cada pantalla lleva el fondo común detrás.
+        screenLayout={({ route, children }) => (usesSharedBackdrop(route.name, isLeagueRoute(route.name)) ? (
+          <View style={{ flex: 1 }}>
+            <CoverBackdrop />
+            {children}
+          </View>
+        ) : children)}
         screenOptions={{
           headerShown: false,
           // Las pantallas que quedan debajo en la pila (al cambiar de pestaña se

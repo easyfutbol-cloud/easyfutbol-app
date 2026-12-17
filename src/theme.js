@@ -80,3 +80,7 @@ export const layout = {
   maxContentWidth: 980,
   minTouchTarget: 48,
 };
+
+// Desenfoque de las fotos de partidos y de las tarjetas con foto (en toda la app).
+export const PHOTO_BLUR = 7;
+export const PHOTO_BLUR_SMALL = 3;

@@ -368,7 +368,7 @@ export default function PlusScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', padding: layout.screenPadding, paddingBottom: spacing(6) },
   hero: { borderRadius: radii.large, borderWidth: 1, borderColor: 'rgba(244,201,93,0.34)', padding: spacing(2), marginBottom: spacing(3), overflow: 'hidden', ...shadows.card },
   backButton: { minHeight: layout.minTouchTarget, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing(0.75) },
@@ -447,7 +447,7 @@ const styles = StyleSheet.create({
   proPlanButton: { backgroundColor:'#FFB91F' },
   planButtonDisabled: { backgroundColor:colors.surfaceElevated, opacity:0.75 },
   planButtonText: { color:'#161109', ...typography.bodyStrong, fontWeight:'900' },
-  benefitCard: { minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: spacing(1.25), backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, padding: spacing(1.5) },
+  benefitCard: { minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: spacing(1.25), backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, padding: spacing(1.5) },
   benefitIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(244,201,93,0.10)' },
   benefitCopy: { flex: 1 },
   benefitTitle: { color: colors.white, ...typography.bodyStrong },

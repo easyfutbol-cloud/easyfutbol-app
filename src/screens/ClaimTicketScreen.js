@@ -142,7 +142,7 @@ export default function ClaimTicketScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  centeredContainer: { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
+  centeredContainer: { flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
   eyebrow: { color: '#ff8c4d', fontSize: 12, fontWeight: '800', marginTop: 16, textAlign: 'center' },
   title: { color: '#fff', fontSize: 20, fontWeight: '800', marginTop: 8, textAlign: 'center' },
   subtitle: { color: '#999', fontSize: 13, marginTop: 6, textAlign: 'center', lineHeight: 19 },

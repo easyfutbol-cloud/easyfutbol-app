@@ -191,8 +191,8 @@ export default function MySeasonScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  loading: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
+  screen: { flex: 1, backgroundColor: 'transparent' },
+  loading: { flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   content: { padding: spacing(2), paddingBottom: 60 },
   back: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#191c22', borderWidth: 1, borderColor: '#30343c' },
   heroCard: { borderRadius: 26, padding: 22, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,106,23,.3)', marginBottom: 22 },
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   sectionTitle: { color: '#fff', fontSize: 18, fontWeight: '900', marginBottom: 12 },
   empty: { alignItems: 'center', paddingVertical: 40, gap: 10 },
   emptyText: { color: '#777', fontSize: 13, textAlign: 'center' },
-  matchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#15171c', borderRadius: 16, borderWidth: 1, borderColor: '#252830', padding: 12, marginBottom: 10 },
+  matchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 16, borderWidth: 1, borderColor: '#252830', padding: 12, marginBottom: 10 },
   matchDateBox: { width: 48, alignItems: 'center' },
   matchDateText: { color: '#ddd', fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
   matchBody: { flex: 1 },

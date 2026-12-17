@@ -329,7 +329,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#0b0b0d' },
+  page: { flex: 1, backgroundColor: 'transparent' },
   header: { flexDirection: 'row', alignItems: 'center', paddingTop: 56, paddingHorizontal: 12, paddingBottom: 10 },
   back: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { flex: 1, color: '#fff', fontSize: 19, fontWeight: '800', textAlign: 'center' },
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
   bar: { height: 7, backgroundColor: '#232326', borderRadius: 4, marginTop: 8, overflow: 'hidden' },
   barFill: { height: 7, backgroundColor: ORANGE, borderRadius: 4 },
   rules: { color: '#a1a1aa', fontSize: 13, lineHeight: 19, marginTop: 12 },
-  currentBox: { borderWidth: 1, borderColor: '#3a2416', backgroundColor: '#17120e', borderRadius: 14, padding: 14, marginTop: 16 },
+  currentBox: { borderWidth: 1, borderColor: '#3a2416', backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 14, padding: 14, marginTop: 16 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   currentKicker: { color: '#fdba74', fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
   currentTitle: { color: '#fff', fontSize: 18, fontWeight: '800', marginTop: 4 },

@@ -83,7 +83,7 @@ export default function WeeklyAwardsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#0b0b0d' },
+  page: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 16, paddingBottom: 120 },
   back: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#202024', alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', gap: 8, marginBottom: 14 },
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   tabTextOn: { color: '#fff' },
   week: { marginBottom: 14 },
   weekLabel: { color: GOLD, fontSize: 12, fontWeight: '900', letterSpacing: 1, marginBottom: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#151517', borderRadius: 16, padding: 11, borderWidth: 1, borderColor: '#26262a', marginBottom: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 16, padding: 11, borderWidth: 1, borderColor: '#26262a', marginBottom: 8 },
   name: { color: '#fff', fontSize: 15, fontWeight: '900' },
   meta: { color: '#8d8d92', fontSize: 12, fontWeight: '600', marginTop: 2 },
   video: { width: 36, height: 36, borderRadius: 12, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },

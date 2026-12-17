@@ -3,6 +3,7 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { WRAPPED_YEAR, isWrappedSeason } from '../../utils/wrapped';
+import StoryCircle from '../home/StoryCircle';
 
 const LOGO_ORANGE = require('../../../assets/wrapped/logo-orange.png');
 
@@ -24,9 +25,13 @@ const VARIANTS = {
 // Acceso al wrapped (personal o de la comunidad). `always` lo muestra también
 // fuera de la temporada (p. ej. en Estadísticas); si no, solo sale en
 // diciembre y enero.
-export default function WrappedBanner({ navigation, enabled = true, always = false, variant = 'personal', compact = false, style }) {
+export default function WrappedBanner({ navigation, enabled = true, always = false, variant = 'personal', compact = false, circle = false, style }) {
   if (!enabled || (!always && !isWrappedSeason())) return null;
   const copy = VARIANTS[variant] || VARIANTS.personal;
+  // Círculo de la fila de arriba del Inicio
+  if (circle) {
+    return <StoryCircle icon="play" label={`Tu ${WRAPPED_YEAR}`} ring="#FF5A00" fill="#FF5A00" iconColor="#000" accessibilityLabel={copy.label} onPress={() => navigation.navigate(copy.route, { year: WRAPPED_YEAR })} />;
+  }
   // Botón pequeño (Inicio): solo icono y "Tu 2026", sin tarjeta grande.
   if (compact) {
     return (

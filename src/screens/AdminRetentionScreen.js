@@ -182,7 +182,7 @@ export default function AdminRetentionScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 16, paddingBottom: 48 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
   backText: { color: '#ccc', fontSize: 13, fontWeight: '700' },
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   periodTextActive: { color: '#000' },
   error: { color: '#ff6b6b', marginTop: 20 },
   section: { color: '#fff', fontSize: 17, fontWeight: '900', marginTop: 18, marginBottom: 10 },
-  card: { backgroundColor: '#141414', borderRadius: 16, borderWidth: 1, borderColor: '#262626', padding: 14, marginBottom: 10 },
+  card: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 16, borderWidth: 1, borderColor: '#262626', padding: 14, marginBottom: 10 },
   rowCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   cardTitle: { color: '#fff', fontSize: 14, fontWeight: '800', marginBottom: 2 },
   meta: { color: '#888', fontSize: 12 },

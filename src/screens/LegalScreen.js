@@ -165,7 +165,7 @@ export default function LegalScreen() {
 const privacyStyles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0b0b0d',
+    backgroundColor: 'transparent',
   },
   content: {
     paddingHorizontal: 20,

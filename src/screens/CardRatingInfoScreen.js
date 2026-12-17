@@ -156,14 +156,14 @@ function Bullet({ children }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#0b0b0d' },
+  page: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 17, paddingBottom: 110 },
   step: { flexDirection: 'row', gap: 12, marginTop: 24, marginBottom: 12 },
   stepNumber: { width: 26, height: 26, borderRadius: 13, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   stepNumberText: { color: '#fff', fontWeight: '900', fontSize: 13 },
   stepTitle: { color: '#fff', fontSize: 16, fontWeight: '900' },
   stepText: { color: '#9a9aa0', fontSize: 13, lineHeight: 19, marginTop: 4 },
-  card: { backgroundColor: '#171719', borderRadius: 18, paddingHorizontal: 15, borderWidth: 1, borderColor: '#29292d' },
+  card: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 18, paddingHorizontal: 15, borderWidth: 1, borderColor: '#29292d' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   divider: { borderTopWidth: 1, borderTopColor: '#29292d' },
   badge: { width: 44, height: 30, borderRadius: 8, backgroundColor: '#2b211c', alignItems: 'center', justifyContent: 'center' },

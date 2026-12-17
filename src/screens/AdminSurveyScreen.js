@@ -176,7 +176,7 @@ export default function AdminSurveyScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 16, paddingBottom: 48 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
   backText: { color: '#ccc', fontSize: 13, fontWeight: '700' },
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   screenSubtitle: { color: '#999', fontSize: 13, marginTop: 4, marginBottom: 16 },
   error: { color: '#ff6b6b', marginTop: 20 },
   section: { color: '#fff', fontSize: 17, fontWeight: '900', marginTop: 8, marginBottom: 10 },
-  card: { backgroundColor: '#141414', borderRadius: 16, borderWidth: 1, borderColor: '#262626', padding: 14, marginBottom: 10 },
+  card: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 16, borderWidth: 1, borderColor: '#262626', padding: 14, marginBottom: 10 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   cardTitle: { color: '#fff', fontSize: 14, fontWeight: '800' },
   meta: { color: '#888', fontSize: 12, marginTop: 4 },

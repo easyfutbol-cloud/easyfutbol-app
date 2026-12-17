@@ -150,7 +150,7 @@ export default function AdminNotifyScreen({ route, navigation }) {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar barStyle="light-content" />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <LinearGradient colors={['#261307', '#11151B']} style={styles.hero}>
+        <LinearGradient colors={['rgba(38,19,7,0.6)', 'rgba(17,21,27,0.55)']} style={styles.hero}>
           <TouchableOpacity style={styles.backButton} onPress={() => goBackOrFallback(navigation, 'AdminPanel')}>
             <Ionicons name="arrow-back" size={20} color={colors.white} />
             <Text style={styles.backText}>Volver</Text>
@@ -273,7 +273,7 @@ function Metric({label,value,danger}){return <View style={styles.metric}><Text s
 function Delivery({label,value,good,danger}){return<View style={styles.delivery}><Text style={[styles.deliveryValue,good&&{color:colors.success},danger&&{color:colors.danger}]}>{Number(value)||0}</Text><Text style={styles.deliveryLabel}>{label}</Text></View>}
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', padding: layout.screenPadding, paddingBottom: spacing(6) },
   hero: { borderRadius: radii.large, borderWidth: 1, borderColor: 'rgba(255,90,0,0.28)', padding: spacing(2), marginBottom: spacing(2), ...shadows.card },
   backButton: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: spacing(0.75), alignSelf: 'flex-start' },
@@ -282,9 +282,9 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.orange, ...typography.overline, marginTop: spacing(1.5) },
   title: { color: colors.white, ...typography.display, marginTop: spacing(0.75) },
   description: { color: colors.textMuted, ...typography.body, marginTop: spacing(0.75) },
-  healthCard:{backgroundColor:colors.surface,borderRadius:radii.large,borderWidth:1,borderColor:colors.border,padding:spacing(1.5),marginBottom:spacing(2)},
+  healthCard:{backgroundColor:'rgba(20,20,24,0.55)',borderRadius:radii.large,borderWidth:1,borderColor:colors.border,padding:spacing(1.5),marginBottom:spacing(2)},
   healthTop:{flexDirection:'row',alignItems:'center',gap:8,marginBottom:12},healthTitle:{color:colors.white,...typography.bodyStrong},metrics:{flexDirection:'row'},metric:{flex:1,alignItems:'center'},metricValue:{color:colors.white,fontSize:18,fontWeight:'900'},metricLabel:{color:colors.textSubtle,fontSize:8,fontWeight:'800',marginTop:3},
-  card: { backgroundColor: colors.surface, borderRadius: radii.large, borderWidth: 1, borderColor: colors.border, padding: spacing(2), marginBottom: spacing(2), ...shadows.card },
+  card: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: radii.large, borderWidth: 1, borderColor: colors.border, padding: spacing(2), marginBottom: spacing(2), ...shadows.card },
   stepHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing(1.25), marginBottom: spacing(1.5) },
   stepNumber: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.orange },
   stepNumberText: { color: colors.white, fontWeight: '900' },
@@ -316,6 +316,6 @@ const styles = StyleSheet.create({
   disabledButton: { opacity: 0.4 },
   sendText: { color: colors.white, ...typography.bodyStrong },
   safety: { color: colors.textSubtle, ...typography.caption, textAlign: 'center', marginTop: spacing(1) },
-  historyHeader:{marginTop:spacing(3),marginBottom:spacing(1.25)},historyTitle:{color:colors.white,...typography.heading},historyHelp:{color:colors.textSubtle,...typography.caption,marginTop:3},emptyHistory:{padding:spacing(2),borderRadius:radii.medium,backgroundColor:colors.surface,alignItems:'center'},historyCard:{backgroundColor:colors.surface,borderWidth:1,borderColor:colors.border,borderRadius:radii.large,padding:spacing(1.5),marginBottom:spacing(1.25)},historyTop:{flexDirection:'row',alignItems:'center',gap:10},historyIcon:{width:35,height:35,borderRadius:11,backgroundColor:'rgba(255,90,0,.12)',alignItems:'center',justifyContent:'center'},historyItemTitle:{color:colors.white,...typography.bodyStrong},historyTarget:{color:colors.textSubtle,fontSize:10,marginTop:3},historyBody:{color:colors.textMuted,...typography.caption,lineHeight:17,marginTop:10},deliveryRow:{flexDirection:'row',borderTopWidth:1,borderTopColor:colors.border,marginTop:12,paddingTop:11},delivery:{flex:1,alignItems:'center'},deliveryValue:{color:colors.white,fontSize:15,fontWeight:'900'},deliveryLabel:{color:colors.textSubtle,fontSize:7,fontWeight:'900',marginTop:3},author:{color:colors.textSubtle,fontSize:9,textAlign:'right',marginTop:10},
+  historyHeader:{marginTop:spacing(3),marginBottom:spacing(1.25)},historyTitle:{color:colors.white,...typography.heading},historyHelp:{color:colors.textSubtle,...typography.caption,marginTop:3},emptyHistory:{padding:spacing(2),borderRadius:radii.medium,backgroundColor:'rgba(20,20,24,0.55)',alignItems:'center'},historyCard:{backgroundColor:'rgba(20,20,24,0.55)',borderWidth:1,borderColor:colors.border,borderRadius:radii.large,padding:spacing(1.5),marginBottom:spacing(1.25)},historyTop:{flexDirection:'row',alignItems:'center',gap:10},historyIcon:{width:35,height:35,borderRadius:11,backgroundColor:'rgba(255,90,0,.12)',alignItems:'center',justifyContent:'center'},historyItemTitle:{color:colors.white,...typography.bodyStrong},historyTarget:{color:colors.textSubtle,fontSize:10,marginTop:3},historyBody:{color:colors.textMuted,...typography.caption,lineHeight:17,marginTop:10},deliveryRow:{flexDirection:'row',borderTopWidth:1,borderTopColor:colors.border,marginTop:12,paddingTop:11},delivery:{flex:1,alignItems:'center'},deliveryValue:{color:colors.white,fontSize:15,fontWeight:'900'},deliveryLabel:{color:colors.textSubtle,fontSize:7,fontWeight:'900',marginTop:3},author:{color:colors.textSubtle,fontSize:9,textAlign:'right',marginTop:10},
   statusBadge:{backgroundColor:'#3a2a12',borderRadius:8,paddingHorizontal:7,paddingVertical:5},statusSent:{backgroundColor:'#153722'},statusText:{color:colors.white,fontSize:7,fontWeight:'900'},pendingActions:{flexDirection:'row',gap:8,marginTop:12},smallAction:{flex:1,borderWidth:1,borderColor:colors.border,borderRadius:10,padding:10,alignItems:'center'},smallActionText:{color:colors.orange,fontSize:9,fontWeight:'900'},
 });

@@ -130,7 +130,7 @@ export default function FriendSearchCard({ friendsCount = 0, groupsCount = 0, pe
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: 'rgba(17,21,27,0.94)', borderRadius: radii.large, padding: spacing(2), marginBottom: spacing(2), borderWidth: 1, borderColor: 'rgba(255,90,0,.35)' },
+  card: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: radii.large, padding: spacing(2), marginBottom: spacing(2), borderWidth: 1, borderColor: 'rgba(255,90,0,.35)' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 46, height: 46, borderRadius: 15, backgroundColor: 'rgba(255,90,0,.16)', alignItems: 'center', justifyContent: 'center' },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },

@@ -127,7 +127,7 @@ function LeagueDetail({ item, detail }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#0b0b0d' },
+  page: { flex: 1, backgroundColor: 'transparent' },
   header: { paddingHorizontal: 16 },
   loader: { marginTop: 60 },
   content: { padding: 16, paddingTop: 2, paddingBottom: 110 },
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   filterText: { color: '#a5a8ae', fontSize: 12, fontWeight: '900' },
   filterTextOn: { color: '#fff' },
   empty: { color: '#85878d', fontSize: 13, textAlign: 'center', marginTop: 30 },
-  card: { backgroundColor: '#17171a', borderRadius: 17, borderWidth: 1, borderColor: '#26262b', marginBottom: 9, overflow: 'hidden' },
+  card: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 17, borderWidth: 1, borderColor: '#26262b', marginBottom: 9, overflow: 'hidden' },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 13 },
   cardCopy: { flex: 1 },
   name: { color: '#fff', fontSize: 15, fontWeight: '900' },

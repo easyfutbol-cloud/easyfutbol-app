@@ -108,7 +108,7 @@ export default function AdminAppErrorsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 16, paddingBottom: 48 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10, minHeight: 32 },
   backText: { color: '#ccc', fontSize: 13, fontWeight: '700' },
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   tabTextActive: { color: '#000' },
   error: { color: '#ff6b6b', marginTop: 20 },
   empty: { color: '#888', marginTop: 24, textAlign: 'center' },
-  card: { backgroundColor: '#141414', borderRadius: 16, borderWidth: 1, borderColor: '#262626', padding: 14, marginBottom: 10 },
+  card: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 16, borderWidth: 1, borderColor: '#262626', padding: 14, marginBottom: 10 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
   fatal: { backgroundColor: 'rgba(229,72,77,.18)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   fatalText: { color: '#ff7b7f', fontSize: 11, fontWeight: '800' },

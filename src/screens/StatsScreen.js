@@ -1,8 +1,7 @@
 // src/screens/StatsScreen.js
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, StatusBar, FlatList, TouchableOpacity, ImageBackground, ActivityIndicator, Image, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, StatusBar, FlatList, TouchableOpacity, ActivityIndicator, Image, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { colors, layout, radii, spacing, typography } from '../theme';
 import { api } from '../api/client';
 import ScreenHeader from '../components/ScreenHeader';
@@ -29,7 +28,6 @@ function buildAvatarUrl(rawAvatar) {
   return assetBase ? `${assetBase}/${value.replace(/^\/+/, '')}` : value;
 }
 
-const SCREEN_BACKGROUND = require('../../assets/matches/match-5.jpg');
 
 const PERIODS = [
   { key: 'monthly', label: 'Mensual' },
@@ -145,8 +143,7 @@ export default function StatsScreen({ navigation }) {
   return (
     <View style={styles.flex1}>
       <StatusBar barStyle="light-content" />
-      <ImageBackground source={SCREEN_BACKGROUND} style={styles.bg} resizeMode="cover" imageStyle={styles.backgroundImage}>
-        <LinearGradient colors={['rgba(8,10,14,0.80)', 'rgba(8,10,14,0.98)']} style={StyleSheet.absoluteFill} />
+      <View style={styles.bg}>
         <View style={styles.safe}>
           <ScreenHeader
             eyebrow="RANKING EASYFUTBOL"
@@ -219,13 +216,13 @@ export default function StatsScreen({ navigation }) {
             )}
           </View>
         </View>
-      </ImageBackground>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex1: { flex: 1, backgroundColor: colors.background },
+  flex1: { flex: 1, backgroundColor: 'transparent' },
   bg: { flex: 1 },
   backgroundImage: { opacity: 0.58 },
   safe: { flex: 1, width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', paddingHorizontal: spacing(2), paddingTop: spacing(1) },
@@ -286,7 +283,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(20,20,24,0.55)',
     padding: spacing(1.5),
     borderRadius: radii.medium,
     marginBottom: spacing(1),

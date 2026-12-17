@@ -592,7 +592,7 @@ export default function AdminMatchEditScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: 'transparent',
   },
   contentContainer: {
     padding: 16,
@@ -600,7 +600,7 @@ const styles = StyleSheet.create({
   },
   centeredContainer: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   errorBox: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderWidth: 1,
     borderColor: '#ff5a00',
     borderRadius: 14,
@@ -653,7 +653,7 @@ const styles = StyleSheet.create({
   },
   infoCard: {
     flex: 1,
-    backgroundColor: '#111',
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
@@ -670,7 +670,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   section: {
-    backgroundColor: '#111',
+    backgroundColor: 'rgba(20,20,24,0.55)',
     borderRadius: 18,
     padding: 16,
     marginBottom: 16,

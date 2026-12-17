@@ -29,7 +29,7 @@ export default function TopPlayers({ category, onOpenPlayer, myId }) {
 
   return (
     <View>
-      <LinearGradient colors={['#2a1206', '#141417']} style={styles.podiumCard}>
+      <LinearGradient colors={['rgba(42,18,6,0.6)', 'rgba(20,20,23,0.55)']} style={styles.podiumCard}>
         <Text style={styles.podiumTitle}>{category.emoji} {category.title}</Text>
         <View style={styles.podium}>
           {podiumOrder.map((item) => {
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   podiumRank: { color: '#141417', fontSize: 22, fontWeight: '900' },
   plusName: { color: '#D9DFE8' },
   meName: { color: '#ff8a3d' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#141417', borderRadius: 16, borderWidth: 1, borderColor: '#232327', paddingHorizontal: 13, paddingVertical: 10, marginBottom: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 16, borderWidth: 1, borderColor: '#232327', paddingHorizontal: 13, paddingVertical: 10, marginBottom: 8 },
   rowMine: { borderColor: 'rgba(255,90,0,.55)', backgroundColor: 'rgba(255,90,0,.08)' },
   rowRank: { color: '#8d9097', fontSize: 14, fontWeight: '900', width: 24, textAlign: 'center' },
   rowName: { color: '#fff', fontSize: 14, fontWeight: '800' },
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   rowUnit: { color: '#8d9097', fontSize: 10, fontWeight: '800', width: 62 },
   meIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,90,0,.14)', alignItems: 'center', justifyContent: 'center' },
   notIn: { color: '#77777e', fontSize: 12, textAlign: 'center', marginTop: 6, marginBottom: 10 },
-  empty: { alignItems: 'center', padding: 30, borderRadius: 22, backgroundColor: '#141417', borderWidth: 1, borderColor: '#232327' },
+  empty: { alignItems: 'center', padding: 30, borderRadius: 22, backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: '#232327' },
   emptyEmoji: { fontSize: 36 },
   emptyTitle: { color: '#fff', fontSize: 16, fontWeight: '900', marginTop: 10 },
   emptyBody: { color: '#8d9097', fontSize: 12, textAlign: 'center', marginTop: 6, lineHeight: 18 },

@@ -144,8 +144,8 @@ export default function AdminScheduledMatchesScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#080808', paddingHorizontal: 16 },
-  center: { flex: 1, backgroundColor: '#080808', alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, backgroundColor: 'transparent', paddingHorizontal: 16 },
+  center: { flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'flex-start', paddingTop: 10, marginBottom: 18 },
   backButton: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#171717', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   backText: { color: '#fff', fontSize: 35, lineHeight: 37, marginTop: -3 },
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: '#fff', fontSize: 15, fontWeight: '900' },
   list: { paddingBottom: 36 },
   emptyList: { flexGrow: 1, justifyContent: 'center', paddingBottom: 90 },
-  card: { backgroundColor: '#121212', borderRadius: 20, borderWidth: 1, borderColor: '#242424', padding: 16, marginBottom: 14 },
+  card: { backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 20, borderWidth: 1, borderColor: '#242424', padding: 16, marginBottom: 14 },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   cardTitle: { flex: 1, color: '#fff', fontSize: 18, lineHeight: 23, fontWeight: '900' },
   badge: { backgroundColor: 'rgba(255,90,0,0.14)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 5 },
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   line: { height: 1, backgroundColor: '#292929', marginVertical: 10 },
   cancelButton: { borderWidth: 1, borderColor: '#642b21', borderRadius: 12, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 13 },
   cancelText: { color: '#ff8c73', fontWeight: '800' },
-  emptyCard: { alignItems: 'center', backgroundColor: '#111', borderRadius: 22, borderWidth: 1, borderColor: '#222', padding: 28 },
+  emptyCard: { alignItems: 'center', backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 22, borderWidth: 1, borderColor: '#222', padding: 28 },
   emptyIcon: { color: ORANGE, fontSize: 40, marginBottom: 10 },
   emptyTitle: { color: '#fff', fontSize: 20, fontWeight: '900', marginBottom: 7 },
   emptyText: { color: '#999', fontSize: 14, lineHeight: 20, textAlign: 'center' },
