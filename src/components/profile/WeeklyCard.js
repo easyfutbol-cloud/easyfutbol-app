@@ -191,7 +191,9 @@ function LiveMotif({ kind, colors, seed, clock, u }) {
 
 // animated: las legendarias y las de edición especial se mueven (brillo que cruza, estrellas, ilustración).
 // Ponlo a false para capturas o listas largas.
-export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, width = 230, animated = true }) {
+// compact (cartas pequeñas, como en el campo del 8): sin estadísticas; en su
+// sitio va subtitle (la sede), igual que en la carta clásica compacta.
+export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, width = 230, animated = true, compact = false, subtitle }) {
   const height = width * CARD_RATIO;
   const u = width / 200;
   const id = `wc-${theme.key}`;
@@ -333,7 +335,9 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
           : [{ top: (127 + nameShift) * u, left: 16 * u, right: 16 * u, fontSize: 19 * u }, ink ? { color: ink.name } : null]]}>{displayName}</Text>
       )}
 
-      <View style={[styles.attributes, { top: 158 * u, left: 26 * u, right: 26 * u }]}>
+      {compact ? (
+        subtitle ? <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.compactSubtitle, glowStyle, { top: 172 * u, left: 24 * u, right: 24 * u, fontSize: 22 * u, color: ink ? ink.name : '#ffffff' }]}>{subtitle}</Text> : null
+      ) : <View style={[styles.attributes, { top: 158 * u, left: 26 * u, right: 26 * u }]}>
         {columns.map((column, index) => (
           <View key={index} style={[styles.column, index === 1 && { borderLeftWidth: 1, borderLeftColor: `${theme.accent}55` }]}>
             {column.map((attribute) => (
@@ -348,7 +352,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
             ))}
           </View>
         ))}
-      </View>
+      </View>}
 
       {/* Pie: tema y año; debajo, el rango que tenía esa semana */}
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.footer, { top: (footerTop + (footerSize < 8.5 ? (8.5 - footerSize) * 0.6 : 0)) * u, left: footerSide * u, right: footerSide * u, fontSize: footerSize * u, letterSpacing: footerSpacing * u, color: theme.accent }]}>
@@ -380,6 +384,7 @@ const styles = StyleSheet.create({
   attribute: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   attributeValue: { color: '#fff', fontWeight: '900' },
   attributeLabel: { fontWeight: '800' },
+  compactSubtitle: { position: 'absolute', fontWeight: '900', textAlign: 'center', letterSpacing: 0.6 },
   crown: { position: 'absolute', transform: [{ rotate: '-25deg' }] },
   footer: { position: 'absolute', textAlign: 'center', fontWeight: '900' },
   signature: { position: 'absolute', transform: [{ rotate: '-3deg' }], shadowColor: '#000', shadowOpacity: 0.9, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },

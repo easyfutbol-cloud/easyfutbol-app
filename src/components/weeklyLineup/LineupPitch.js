@@ -45,7 +45,8 @@ function PlayerPin({ player, spot, containerWidth, onOpen }) {
         accessibilityRole="button"
         accessibilityLabel={`Ver perfil de ${player.name}`}
       >
-        {/* Su carta especial si lleva una puesta, con su animación (capas nativas, como en el perfil). */}
+        {/* Su carta especial si lleva una puesta, quieta (el campo se comparte como imagen) y en versión
+            compacta como la clásica: sin estadísticas y con la sede. */}
         {player.equipped_card_key && CARD_BY_KEY[player.equipped_card_key] && !player.card.provisional ? (
           <WeeklyCard
             theme={CARD_BY_KEY[player.equipped_card_key]}
@@ -54,6 +55,9 @@ function PlayerPin({ player, spot, containerWidth, onOpen }) {
             nickname={player.nickname}
             avatarUrl={player.avatar_url}
             width={cardWidth}
+            animated={false}
+            compact
+            subtitle={player.location}
           />
         ) : (
           <PlayerCard
