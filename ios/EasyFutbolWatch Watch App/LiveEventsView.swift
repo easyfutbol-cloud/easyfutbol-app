@@ -1,15 +1,19 @@
 import SwiftUI
 
 private enum PickerMode: Identifiable {
-    case goalScorer(at: Date)
-    case goalAssist(scorer: TeamPlayer, at: Date)
-    case goalConfirm(scorer: TeamPlayer, assist: TeamPlayer?, at: Date)
+    // El gol cuenta para el equipo elegido primero, no para el de la convocatoria:
+    // a veces un jugador se cambia de equipo durante el partido.
+    case goalTeam(at: Date)
+    case goalScorer(team: String, at: Date)
+    case goalAssist(team: String, scorer: TeamPlayer, at: Date)
+    case goalConfirm(team: String, scorer: TeamPlayer, assist: TeamPlayer?, at: Date)
     case save(at: Date)
     case saveConfirm(player: TeamPlayer, at: Date)
     case mvp
 
     var id: String {
         switch self {
+        case .goalTeam: return "goalTeam"
         case .goalScorer: return "goalScorer"
         case .goalAssist: return "goalAssist"
         case .goalConfirm: return "goalConfirm"
@@ -39,7 +43,7 @@ struct LiveEventsView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
 
-                Button(action: { pickerMode = .goalScorer(at: Date()) }) {
+                Button(action: { pickerMode = .goalTeam(at: Date()) }) {
                     Label("GOL", systemImage: "soccerball")
                         .frame(maxWidth: .infinity)
                         .font(.headline)
@@ -69,19 +73,23 @@ struct LiveEventsView: View {
         .sheet(item: $pickerMode) { mode in
             NavigationStack {
                 switch mode {
-                case .goalScorer(let at):
-                    PlayerPickerView(title: "¿Quién marca?", players: players, showSkip: false, onSkip: nil) { player in
-                        pickerMode = .goalAssist(scorer: player, at: at)
+                case .goalTeam(let at):
+                    TeamPickerView { team in
+                        pickerMode = .goalScorer(team: team, at: at)
                     }
-                case .goalAssist(let scorer, let at):
+                case .goalScorer(let team, let at):
+                    PlayerPickerView(title: "¿Quién marca?", players: players, showSkip: false, onSkip: nil, firstTeam: team) { player in
+                        pickerMode = .goalAssist(team: team, scorer: player, at: at)
+                    }
+                case .goalAssist(let team, let scorer, let at):
                     PlayerPickerView(title: "¿Asistencia?", players: players, showSkip: true, onSkip: {
-                        pickerMode = .goalConfirm(scorer: scorer, assist: nil, at: at)
-                    }) { assist in
-                        pickerMode = .goalConfirm(scorer: scorer, assist: assist, at: at)
+                        pickerMode = .goalConfirm(team: team, scorer: scorer, assist: nil, at: at)
+                    }, firstTeam: team) { assist in
+                        pickerMode = .goalConfirm(team: team, scorer: scorer, assist: assist, at: at)
                     }
-                case .goalConfirm(let scorer, let assist, let at):
+                case .goalConfirm(let team, let scorer, let assist, let at):
                     EventConfirmView(occurredAt: at, candidateLabel: "Gol de la semana") { isCandidate in
-                        logEvent(type: .goal, userId: scorer.userId, assistUserId: assist?.userId, teamColor: scorer.color, occurredAt: at, isCandidate: isCandidate)
+                        logEvent(type: .goal, userId: scorer.userId, assistUserId: assist?.userId, teamColor: team, occurredAt: at, isCandidate: isCandidate)
                         pickerMode = nil
                     }
                 case .save(let at):
@@ -145,5 +153,26 @@ struct LiveEventsView: View {
         )
         store.enqueue(event)
         Task { await sync.syncNow() }
+    }
+}
+
+/// Primer paso del gol: qué equipo ha marcado.
+private struct TeamPickerView: View {
+    let onPick: (String) -> Void
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Button(action: { onPick("white") }) {
+                Text("Blancos").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.white)
+            Button(action: { onPick("black") }) {
+                Text("Negros").font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Color(white: 0.15))
+        }
+        .navigationTitle("¿Qué equipo?")
     }
 }

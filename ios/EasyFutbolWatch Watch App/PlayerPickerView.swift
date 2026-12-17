@@ -7,7 +7,16 @@ struct PlayerPickerView: View {
     let players: [TeamPlayer]
     let showSkip: Bool
     let onSkip: (() -> Void)?
+    /// En un gol: el equipo que ha marcado va primero; el otro debajo por si alguien se cambió.
+    var firstTeam: String? = nil
     let onPick: (TeamPlayer) -> Void
+
+    private var order: [String] { firstTeam == "black" ? ["black", "white"] : ["white", "black"] }
+
+    private func label(_ color: String) -> String {
+        let name = color == "white" ? "Blancos" : "Negros"
+        return firstTeam != nil && color != firstTeam ? "\(name) · si se cambió" : name
+    }
 
     var body: some View {
         List {
@@ -17,17 +26,12 @@ struct PlayerPickerView: View {
                 }
                 .tint(.gray)
             }
-            Section("Blancos") {
-                ForEach(players.filter { $0.color == "white" }) { player in
-                    Button(action: { onPick(player) }) {
-                        Text(player.name)
-                    }
-                }
-            }
-            Section("Negros") {
-                ForEach(players.filter { $0.color == "black" }) { player in
-                    Button(action: { onPick(player) }) {
-                        Text(player.name)
+            ForEach(order, id: \.self) { color in
+                Section(label(color)) {
+                    ForEach(players.filter { $0.color == color }) { player in
+                        Button(action: { onPick(player) }) {
+                            Text(player.name)
+                        }
                     }
                 }
             }
