@@ -284,8 +284,10 @@ export default function WeeklyLineupVoteScreen({ navigation }) {
               <Text style={styles.kicker}>EL 8 DE LA SEMANA</Text>
               <Text style={styles.screenTitle}>Tu alineación</Text>
               <Text style={styles.screenSubtitle}>Así queda tu 8 con tus votos. Puedes cambiarlo hasta el miércoles a las 19:00.</Text>
-              <View ref={pitchRef} collapsable={false} style={styles.pitch} onLayout={(e) => setPitchWidth(e.nativeEvent.layout.width)}>
-                <LineupPitch key={`pitch-${step}`} lineup={myLineup} containerWidth={pitchWidth} />
+              <View style={styles.pitchRound}>
+                <View ref={pitchRef} collapsable={false} style={styles.pitch} onLayout={(e) => setPitchWidth(e.nativeEvent.layout.width)}>
+                  <LineupPitch key={`pitch-${step}`} lineup={myLineup} containerWidth={pitchWidth} />
+                </View>
               </View>
               <Text style={styles.changeLabel}>Cambiar votos</Text>
               <View style={styles.changeRow}>
@@ -414,7 +416,9 @@ const styles = StyleSheet.create({
   nomineeBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,90,0,0.1)', borderWidth: 1, borderColor: '#ff5a00', borderRadius: 14, padding: 13, marginBottom: 18, marginTop: 4 },
   nomineeTitle: { color: '#fff', fontSize: 14, fontWeight: '800' },
   nomineeText: { color: '#ffb488', fontSize: 12, fontWeight: '600', marginTop: 2 },
-  pitch: { width: '100%', aspectRatio: TEMPLATE_ASPECT_RATIO, borderRadius: 16, overflow: 'hidden', backgroundColor: '#c1410a' },
+  // Redondeo por fuera: la vista que se captura es recta (si no, esquinas blancas al compartir)
+  pitchRound: { borderRadius: 16, overflow: 'hidden' },
+  pitch: { width: '100%', aspectRatio: TEMPLATE_ASPECT_RATIO, overflow: 'hidden', backgroundColor: '#c1410a' },
   changeLabel: { color: '#888', fontSize: 12, fontWeight: '800', marginTop: 18, marginBottom: 8, letterSpacing: 0.5 },
   changeRow: { flexDirection: 'row', gap: 8, marginBottom: 18 },
   changeChip: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 12, backgroundColor: '#121212', borderWidth: 1, borderColor: '#262626' },

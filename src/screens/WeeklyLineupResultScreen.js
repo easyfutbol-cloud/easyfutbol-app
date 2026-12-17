@@ -114,13 +114,17 @@ export default function WeeklyLineupResultScreen({ navigation }) {
       </TouchableOpacity>
       <Text style={styles.screenSubtitle}>{formatWeek(poll.week_start, poll.week_end)}</Text>
 
-      <View
-        ref={shareCardRef}
-        collapsable={false}
-        style={styles.templateWrap}
-        onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
-      >
-        <LineupPitch lineup={winners} containerWidth={containerWidth} onOpen={(userId) => navigation.navigate('PlayerSocialProfile', { userId })} />
+      {/* Las esquinas redondeadas van por fuera: la vista que se captura es recta,
+          si no al compartir salen las esquinas transparentes (en blanco). */}
+      <View style={styles.templateRound}>
+        <View
+          ref={shareCardRef}
+          collapsable={false}
+          style={styles.templateWrap}
+          onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
+        >
+          <LineupPitch lineup={winners} containerWidth={containerWidth} onOpen={(userId) => navigation.navigate('PlayerSocialProfile', { userId })} />
+        </View>
       </View>
 
       <TouchableOpacity style={styles.shareButton} onPress={handleShare} disabled={sharing}>
@@ -146,7 +150,8 @@ const styles = StyleSheet.create({
   emptyTitle: { color: '#fff', fontSize: 18, fontWeight: '800', marginTop: 14, textAlign: 'center' },
   emptySubtitle: { color: '#888', fontSize: 13, marginTop: 6, textAlign: 'center', lineHeight: 19 },
   screenSubtitle: { color: '#999', fontSize: 13, marginBottom: 14, textAlign: 'center' },
-  templateWrap: { width: '100%', aspectRatio: TEMPLATE_ASPECT_RATIO, borderRadius: 16, overflow: 'hidden', backgroundColor: '#c1410a' },
+  templateRound: { borderRadius: 16, overflow: 'hidden' },
+  templateWrap: { width: '100%', aspectRatio: TEMPLATE_ASPECT_RATIO, overflow: 'hidden', backgroundColor: '#c1410a' },
   shareButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#ff5a00', borderRadius: 14, paddingVertical: 15, marginTop: 20 },
   shareButtonText: { color: '#fff', fontSize: 15, fontWeight: '800' },
 });
