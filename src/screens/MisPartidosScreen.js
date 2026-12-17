@@ -697,9 +697,21 @@ export default function MisPartidosScreen({ navigation }) {
       } catch {
         me = null;
       }
+      // La foto guardada al iniciar sesión puede ser antigua (y el servidor
+      // borra la anterior al cambiarla): se pide la actual.
+      let avatarUrl = me?.avatar_url || null;
+      try {
+        const { data } = await api.get('/me/profile');
+        if (data?.user) {
+          avatarUrl = data.user.avatar_url || null;
+          if (me && me.avatar_url !== avatarUrl) {
+            AsyncStorage.setItem('user', JSON.stringify({ ...me, avatar_url: avatarUrl })).catch(() => {});
+          }
+        }
+      } catch {}
       setStatsCard({
         name: me?.name || me?.username || 'Jugador',
-        avatarUrl: me?.avatar_url || null,
+        avatarUrl,
         goals,
         assists,
         isMvp: personalMvp,

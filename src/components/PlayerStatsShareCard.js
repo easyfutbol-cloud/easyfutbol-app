@@ -28,6 +28,8 @@ export function PlayerStatsCard({ name, avatarUrl, goals, assists, isMvp, date, 
   const [width, setWidth] = useState(0);
   const k = width / TEMPLATE_WIDTH;
   const avatarUri = resolveSocialAvatarUrl(avatarUrl);
+  // Si la foto no carga (borrada, sin red), la de por defecto en vez de un círculo negro.
+  const [failedUri, setFailedUri] = useState(null);
 
   const box = (centerX, centerY, w, h) => ({
     position: 'absolute',
@@ -58,7 +60,8 @@ export function PlayerStatsCard({ name, avatarUrl, goals, assists, isMvp, date, 
             ]}
           >
             <Image
-              source={avatarSource(avatarUri)}
+              source={avatarSource(avatarUri && avatarUri !== failedUri ? avatarUri : null)}
+              onError={() => setFailedUri(avatarUri)}
               style={styles.avatarImage}
               resizeMode="cover"
             />

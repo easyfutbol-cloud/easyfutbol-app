@@ -532,6 +532,14 @@ export default function ProfileScreen({ navigation }) {
           const userPrev = p.user || {};
           return { ...p, user: { ...userPrev, avatar_url: rawAvatar } };
         });
+        // El usuario guardado también, que otras pantallas (tarjeta para
+        // compartir de Mis partidos) lo leen y la foto vieja ya no existe.
+        AsyncStorage.getItem('user')
+          .then((stored) => {
+            const u = stored ? JSON.parse(stored) : null;
+            if (u) return AsyncStorage.setItem('user', JSON.stringify({ ...u, avatar_url: rawAvatar }));
+          })
+          .catch(() => {});
       }
 
       Alert.alert('Foto actualizada');
