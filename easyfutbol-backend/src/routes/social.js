@@ -4,6 +4,8 @@ import { requireAuth, requireAdmin } from '../middlewares/auth.js';
 import { areFriends, createSocialNotification, expireMatchInvitations, getFriendshipStatus, positiveId } from '../services/socialService.js';
 import { getBestTeammates, getFrequentPlayers, getFriendSuggestions, getPairStats } from '../services/socialStatsService.js';
 import { getHeadToHead } from '../services/headToHeadService.js';
+import { getTeamDuel } from '../services/teamDuelService.js';
+import { canViewPrivateMatch } from '../services/waitlistService.js';
 import { createFriendQrToken, verifyFriendQrToken } from '../services/friendQrService.js';
 import { getFriendsOverview, getSocialTops } from '../services/socialHubService.js';
 import { ensureProfileSlug, isValidSlug, profileShareUrl } from '../services/profileShareService.js';
@@ -264,6 +266,16 @@ router.get('/users/:userId/head-to-head', async (req,res) => {
     if(await isBlocked(pool,req.user.id,otherId))return fail(res,403,'Este perfil no está disponible');
     res.json({ok:true,data:await getHeadToHead(pool,Number(req.user.id),otherId)});
   } catch(error) { console.error('[SOCIAL head to head]',error); fail(res,500,'No se pudo calcular el cara a cara'); }
+});
+
+// Duelo de equipos antes del partido. data null: aún no hay 3 jugadores con media en cada color, o ya ha empezado.
+router.get('/matches/:matchId/team-duel', async (req,res) => {
+  const matchId=positiveId(req.params.matchId); if(!matchId) return fail(res,400,'Partido no válido');
+  try {
+    const [[match]]=await pool.query('SELECT COALESCE(is_private,0) AS is_private FROM matches WHERE id=?',[matchId]);
+    if(!match || (Number(match.is_private)===1 && !await canViewPrivateMatch(pool,matchId,req.user)))return fail(res,404,'Partido no encontrado');
+    res.json({ok:true,data:await getTeamDuel(pool,matchId,Number(req.user.id))});
+  } catch(error) { console.error('[SOCIAL team duel]',error); fail(res,500,'No se pudo preparar el duelo'); }
 });
 
 router.get('/best-teammates', async (req,res) => {

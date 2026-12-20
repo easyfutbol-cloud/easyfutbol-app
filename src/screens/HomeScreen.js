@@ -27,6 +27,7 @@ import { publishUnreadNotifications, subscribeUnreadNotifications } from '../uti
 import { syncNotificationBadge } from '../utils/notifications';
 import AppPopupHost from '../components/AppPopupHost';
 import PostMatchCardHost from '../components/PostMatchCardHost';
+import CardPackHost from '../components/profile/CardPackHost';
 import SurveyHost from '../components/SurveyHost';
 import StreakStrip from '../components/engagement/StreakStrip';
 import MatchFeedbackPrompt from '../components/retention/MatchFeedbackPrompt';
@@ -73,6 +74,8 @@ export default function HomeScreen({ navigation }) {
   const whatsAppPromptCheckedRef = useRef(false);
   const [postMatchSettled, setPostMatchSettled] = useState(false);
   const handlePostMatchSettled = useCallback(() => setPostMatchSettled(true), []);
+  const [packsSettled, setPacksSettled] = useState(false);
+  const handlePacksSettled = useCallback(() => setPacksSettled(true), []);
   const [surveySettled, setSurveySettled] = useState(false);
   const handleSurveySettled = useCallback(() => setSurveySettled(true), []);
   const isFocused = useIsFocused();
@@ -352,7 +355,8 @@ export default function HomeScreen({ navigation }) {
       </ScrollView>
 
       <PostMatchCardHost navigation={navigation} enabled={isFocused && isLogged && whatsAppPromptChecked && !showWhatsAppPrompt} onSettled={handlePostMatchSettled} />
-      <SurveyHost enabled={isLogged && whatsAppPromptChecked && !showWhatsAppPrompt && postMatchSettled} onSettled={handleSurveySettled} />
+      <CardPackHost enabled={isFocused && isLogged && whatsAppPromptChecked && !showWhatsAppPrompt && postMatchSettled} onSettled={handlePacksSettled} />
+      <SurveyHost enabled={isLogged && whatsAppPromptChecked && !showWhatsAppPrompt && packsSettled} onSettled={handleSurveySettled} />
       <AppPopupHost navigation={navigation} enabled={isLogged && whatsAppPromptChecked && !showWhatsAppPrompt && postMatchSettled && surveySettled} />
       <Modal visible={showWhatsAppPrompt} transparent animationType="fade" onRequestClose={dismissWhatsAppPrompt}>
         <View style={styles.whatsappOverlay}>

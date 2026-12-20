@@ -4,6 +4,7 @@ import { getLineupRecord } from '../services/weeklyLineupService.js';
 import { requireAuth } from '../middlewares/auth.js';
 import { activePlusSql } from '../services/subscriptionService.js';
 import { getLocationFilter, getPeriodBounds } from '../services/rankingScope.js';
+import { getSeasonHighlights } from '../services/seasonHighlightsService.js';
 import { getWrapped } from '../services/wrappedService.js';
 import { getCommunityWrapped } from '../services/communityWrappedService.js';
 
@@ -152,6 +153,16 @@ router.get('/stats/me/month', requireAuth, async (req, res) => {
       ok: false,
       msg: 'Error cargando estadísticas mensuales',
     });
+  }
+});
+
+/** GET /api/stats/me/highlights — tu pareja ideal y en qué estás entre los mejores de tu sede. */
+router.get('/stats/me/highlights', requireAuth, async (req, res) => {
+  try {
+    res.json({ ok: true, data: await getSeasonHighlights(pool, Number(req.user.id)) });
+  } catch (e) {
+    console.error('Error en /stats/me/highlights:', e);
+    res.status(500).json({ ok: false, msg: 'No se pudo cargar lo mejor de tu temporada' });
   }
 });
 

@@ -21,18 +21,19 @@ export function settleAngle(start, dx, vx) {
 // El meneo que enseña que la carta se gira sale una vez por sesión, no en cada perfil.
 let hintShown = false;
 
+// startTurned: empieza enseñando el reverso (la carta recién salida del sobre).
 // overlay: botones encima del anverso (la cámara de la foto); se apagan en cuanto la carta se mueve.
-export default function FlipCard({ width = 230, back, children, label = 'Carta de jugador', hint = false, onFlip, overlay = null }) {
+export default function FlipCard({ width = 230, back, children, label = 'Carta de jugador', hint = false, onFlip, overlay = null, startTurned = false }) {
   const height = width * CARD_RATIO;
   const reduceMotion = useReduceMotion();
   const reduceRef = useRef(reduceMotion);
   reduceRef.current = reduceMotion;
   // El reverso y el brillo no se montan hasta que se usan: la mayoría de cartas solo se miran.
-  const [used, setUsed] = useState(false);
-  const [showingBack, setShowingBack] = useState(false);
-  const turn = useRef(new Animated.Value(0)).current;
+  const [used, setUsed] = useState(startTurned);
+  const [showingBack, setShowingBack] = useState(startTurned);
+  const turn = useRef(new Animated.Value(startTurned ? 180 : 0)).current;
   const tilt = useRef(new Animated.Value(0)).current;
-  const target = useRef(0);
+  const target = useRef(startTurned ? 180 : 0);
   const start = useRef(0);
   const touched = useRef(false);
 

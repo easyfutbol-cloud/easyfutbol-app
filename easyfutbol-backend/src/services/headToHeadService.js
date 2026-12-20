@@ -9,12 +9,22 @@ const TEAMS_SQL = `SELECT i.match_id, CASE WHEN MIN(i.ticket_type)=MAX(i.ticket_
   GROUP BY i.match_id`;
 
 /** Qué enseña `otherId` a `userId`: lo público de su perfil o, si son amigos, lo que comparte con amigos. */
-async function visibleStatsFor(db, userId, otherId) {
+export async function visibleStatsFor(db, userId, otherId) {
   const [[privacy]] = await db.query('SELECT visible_stats, show_stats_to_friends FROM user_social_privacy WHERE user_id=?', [otherId]);
   const publicStats = String(privacy?.visible_stats || '').split(',').map((key) => key.trim());
   const friendship = await getFriendshipStatus(db, userId, otherId);
   const asFriend = friendship.status === 'friends' && Number(privacy?.show_stats_to_friends ?? 1) === 1;
   return { goals: asFriend || publicStats.includes('goals'), assists: asFriend || publicStats.includes('assists') };
+}
+
+/** Goles que se han dado entre ellos (en esos partidos, o en todos). */
+export async function assistLinks(db, userId, otherId, matchIds = null) {
+  const [[row]] = await db.query(
+    `SELECT COALESCE(SUM(user_id=? AND assist_user_id=?),0) AS to_me, COALESCE(SUM(user_id=? AND assist_user_id=?),0) AS from_me
+     FROM match_live_events WHERE type='goal' AND ${matchIds ? 'match_id IN (?)' : 'user_id IN (?)'}`,
+    [userId, otherId, otherId, userId, matchIds || [userId, otherId]]
+  );
+  return { to_me: Number(row.to_me), from_me: Number(row.from_me) };
 }
 
 export async function getHeadToHead(db, userId, otherId) {
@@ -38,12 +48,7 @@ export async function getHeadToHead(db, userId, otherId) {
   const show = await visibleStatsFor(db, userId, otherId);
   let links = {};
   if (rows.length && show.goals && show.assists) {
-    const [[row]] = await db.query(
-      `SELECT COALESCE(SUM(user_id=? AND assist_user_id=?),0) AS to_me, COALESCE(SUM(user_id=? AND assist_user_id=?),0) AS from_me
-       FROM match_live_events WHERE type='goal' AND match_id IN (?)`,
-      [userId, otherId, otherId, userId, rows.map((item) => item.match_id)]
-    );
-    links = row;
+    links = await assistLinks(db, userId, otherId, rows.map((item) => item.match_id));
   }
   return { me: person(userId), them: person(otherId), ...buildHeadToHead(rows, { show, links }) };
 }

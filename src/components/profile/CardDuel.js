@@ -8,6 +8,7 @@ import EquippedPlayerCard from './EquippedPlayerCard';
 import { Rays } from './CardProgressReveal';
 import { CARD_RATIO } from './PlayerCard';
 import { useReduceMotion } from './legendMotion';
+import { DuelShareModal } from './CardStories';
 import { buildCardDuel, duelResultText } from '../../utils/cardDuel';
 
 const ME = '#ff5a00';
@@ -34,14 +35,16 @@ function useValues() {
   }).current;
 }
 
-// player: { card, equippedKey, name, nickname, avatarUrl, shirtNumber }
-export default function CardDuel({ visible, me, them, onClose }) {
+/**
+ * El escenario del duelo, para dos cartas o dos equipos. duel: buildCardDuel().
+ * names y colors: { me, them }. renderSide(side, width, animated) pinta cada lado,
+ * tanto aquí como en la imagen para compartir. result y shareResult: { title, sub }.
+ */
+export function DuelStage({ visible, duel, heading, names, colors = { me: ME, them: THEM }, result, shareResult = result, shareNames = names, shareCta, shareMessage, renderSide, onClose }) {
   const { width, height } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
   const cardWidth = Math.max(96, Math.min((width - 60) / 2, 190, (height - 440) / CARD_RATIO));
-  const duel = useMemo(() => buildCardDuel(me.card, them.card), [me.card, them.card]);
-  const rivalName = String(them.name || 'Rival').split(' ')[0];
-  const result = duelResultText(duel, rivalName);
+  const [sharing, setSharing] = useState(false);
 
   const v = useValues();
   const rows = useRef(duel.rounds.map(() => new Animated.Value(0))).current;
@@ -155,9 +158,9 @@ export default function CardDuel({ visible, me, them, onClose }) {
     };
   };
 
-  const renderCard = (side, player) => (
+  const renderCard = (side) => (
     <Animated.View style={[{ width: cardWidth, height: cardHeight }, cardStyle(side)]}>
-      <EquippedPlayerCard equippedKey={player.equippedKey} card={player.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} shirtNumber={player.shirtNumber} width={cardWidth} animated={done && duel.winner === side} />
+      {renderSide(side, cardWidth, done && duel.winner === side)}
     </Animated.View>
   );
 
@@ -168,10 +171,10 @@ export default function CardDuel({ visible, me, them, onClose }) {
           <View style={styles.header}>
             {done ? (
               <Animated.View style={{ alignItems: 'center', opacity: v.final, transform: [{ scale: v.final.interpolate({ inputRange: [0, 1], outputRange: [1.7, 1] }) }] }} accessibilityLiveRegion="polite">
-                <Text style={[styles.result, duel.winner === 'me' && { color: ME }]} numberOfLines={1} adjustsFontSizeToFit>{result.title}</Text>
+                <Text style={[styles.result, duel.winner === 'me' && { color: colors.me }]} numberOfLines={1} adjustsFontSizeToFit>{result.title}</Text>
                 <Text style={styles.resultSub}>{result.sub}</Text>
               </Animated.View>
-            ) : <Text style={styles.heading}>DUELO DE CARTAS</Text>}
+            ) : <Text style={styles.heading}>{heading}</Text>}
           </View>
 
           <Animated.View style={[styles.arena, { height: cardHeight, transform: [{ translateX: v.shake.interpolate({ inputRange: [-1, 1], outputRange: [-9, 9] }) }] }]}>
@@ -182,12 +185,12 @@ export default function CardDuel({ visible, me, them, onClose }) {
                 opacity: v.final.interpolate({ inputRange: [0, 1], outputRange: [0, 0.4], extrapolate: 'clamp' }),
                 transform: [{ rotate: v.spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }],
               }]}>
-                <Rays color={duel.winner === 'me' ? ME : THEM} size={burst} />
+                <Rays color={colors[duel.winner]} size={burst} />
               </Animated.View>
             ) : null}
-            {renderCard('me', me)}
+            {renderCard('me')}
             <View style={styles.gap} />
-            {renderCard('them', them)}
+            {renderCard('them')}
             <View pointerEvents="none" style={styles.center}>
               {Array.from({ length: SPARKS }, (_, i) => {
                 const angle = (i / SPARKS) * Math.PI * 2 + (i % 3) * 0.2;
@@ -213,17 +216,17 @@ export default function CardDuel({ visible, me, them, onClose }) {
             </View>
           </Animated.View>
 
-          <View style={styles.scoreRow} accessible accessibilityLabel={`Tú ${score.me}, ${rivalName} ${score.them}`}>
-            <Text style={styles.scoreName} numberOfLines={1}>Tú</Text>
-            <Text style={[styles.score, { color: ME }]}>{score.me}</Text>
+          <View style={styles.scoreRow} accessible accessibilityLabel={`${names.me} ${score.me}, ${names.them} ${score.them}`}>
+            <Text style={styles.scoreName} numberOfLines={1}>{names.me}</Text>
+            <Text style={[styles.score, { color: colors.me }]}>{score.me}</Text>
             <Text style={styles.scoreDash}>–</Text>
-            <Text style={[styles.score, { color: THEM }]}>{score.them}</Text>
-            <Text style={[styles.scoreName, styles.right]} numberOfLines={1}>{rivalName}</Text>
+            <Text style={[styles.score, { color: colors.them }]}>{score.them}</Text>
+            <Text style={[styles.scoreName, styles.right]} numberOfLines={1}>{names.them}</Text>
           </View>
 
           <View style={styles.rounds}>
             {duel.rounds.map((item, index) => (
-              <RoundRow key={item.key} item={item} progress={rows[index]} solved={index <= round} />
+              <RoundRow key={item.key} item={item} progress={rows[index]} solved={index <= round} colors={colors} />
             ))}
           </View>
         </Pressable>
@@ -232,20 +235,45 @@ export default function CardDuel({ visible, me, them, onClose }) {
           {done ? (
             <>
               <TouchableOpacity onPress={() => setReplay((n) => n + 1)} style={[styles.button, styles.secondary]} accessibilityRole="button"><Text style={styles.buttonText}>Repetir</Text></TouchableOpacity>
-              <TouchableOpacity onPress={onClose} style={[styles.button, { backgroundColor: ME }]} accessibilityRole="button"><Text style={styles.buttonText}>Cerrar</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => setSharing(true)} style={[styles.button, { flex: 1.25, backgroundColor: ME }]} accessibilityRole="button"><Text style={styles.buttonText}>Compartir</Text></TouchableOpacity>
+              <TouchableOpacity onPress={onClose} style={[styles.button, styles.secondary]} accessibilityRole="button"><Text style={styles.buttonText}>Cerrar</Text></TouchableOpacity>
             </>
           ) : <Text style={styles.skip}>Toca para saltar</Text>}
         </View>
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#fff', opacity: v.flash }]} />
       </LinearGradient>
+      {/* Dentro del Modal del duelo: en iOS un Modal solo se abre encima de otro si va dentro. */}
+      <DuelShareModal visible={sharing} onClose={() => setSharing(false)} duel={duel} names={shareNames} colors={colors} result={shareResult} cta={shareCta} message={shareMessage} renderSide={renderSide} />
     </Modal>
+  );
+}
+
+// player: { card, equippedKey, name, nickname, avatarUrl, shirtNumber }
+export default function CardDuel({ visible, me, them, onClose }) {
+  const duel = useMemo(() => buildCardDuel(me.card, them.card), [me.card, them.card]);
+  const rivalName = String(them.name || 'Rival').split(' ')[0];
+  const result = duelResultText(duel, rivalName);
+  const sides = { me, them };
+  const renderSide = (side, width, animated) => {
+    const player = sides[side];
+    return <EquippedPlayerCard equippedKey={player.equippedKey} card={player.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} shirtNumber={player.shirtNumber} width={width} animated={animated} />;
+  };
+  return (
+    <DuelStage
+      visible={visible} duel={duel} heading="DUELO DE CARTAS" names={{ me: 'Tú', them: rivalName }} result={result}
+      // Fuera de la app "tu carta" no se entiende: en la imagen habla quien la comparte.
+      shareResult={duel.winner === 'me' ? { title: '¡GANA MI CARTA!', sub: null } : duel.winner ? { ...result, sub: null } : { ...result, sub: 'Nuestras cartas están igualadas' }}
+      shareNames={{ me: 'Yo', them: rivalName }} shareCta="¿Y tu carta?"
+      shareMessage={`⚡ Duelo de cartas en EasyFutbol: mi ${me.card.overall} contra el ${them.card.overall} de ${rivalName}. ¿Y la tuya?`}
+      renderSide={renderSide} onClose={onClose}
+    />
   );
 }
 
 // De 45 (mínimo de la carta) a 99 (tope)
 const barSize = (value) => Math.max(0.06, Math.min(1, (value - 40) / 59));
 
-function RoundRow({ item, progress, solved }) {
+function RoundRow({ item, progress, solved, colors }) {
   const side = (value, color, who) => {
     const lost = solved && item.winner && item.winner !== who;
     return (
@@ -262,9 +290,9 @@ function RoundRow({ item, progress, solved }) {
   return (
     <Animated.View style={[styles.round, { opacity: progress }]} accessible accessibilityLabel={`${item.label}: ${item.mine} a ${item.theirs}`}>
       {number(item.mine, 'me')}
-      {side(item.mine, ME, 'me')}
+      {side(item.mine, colors.me, 'me')}
       <Text style={[styles.label, item.key === 'overall' && styles.labelFinal]} numberOfLines={1} adjustsFontSizeToFit>{item.label}</Text>
-      {side(item.theirs, THEM, 'them')}
+      {side(item.theirs, colors.them, 'them')}
       {number(item.theirs, 'them')}
     </Animated.View>
   );

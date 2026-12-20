@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { api } from '../api/client';
 import ScreenHeader from '../components/ScreenHeader';
 import WrappedBanner from '../components/wrapped/WrappedBanner';
+import SeasonHighlights from '../components/profile/SeasonHighlights';
 import { colors, radii, spacing } from '../theme';
 
 const RESULT_LABEL = { win: 'Victoria', loss: 'Derrota', draw: 'Empate' };
@@ -166,6 +167,8 @@ export default function MySeasonScreen({ navigation }) {
           </View>
         ) : null}
       </LinearGradient>
+
+      <SeasonHighlights navigation={navigation} refreshKey={season?.matches_played} />
 
       <Text style={styles.sectionTitle}>Historial de partidos</Text>
 

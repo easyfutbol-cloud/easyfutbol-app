@@ -10,6 +10,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { registerForPushNotificationsAsync } from '../utils/notifications';
 import InviteFriendsModal from '../components/social/InviteFriendsModal';
 import PlayerPreviewModal from '../components/social/PlayerPreviewModal';
+import TeamDuel from '../components/matches/TeamDuel';
 import AssignTicketsModal from '../components/AssignTicketsModal';
 
 
@@ -905,6 +906,7 @@ export default function MatchScreen({ route, navigation }) {
           ))}
         </ScrollView>
       )}
+      <TeamDuel matchId={matchId} enabled={!isGuest && attendeesNormalized.length >= 6} refreshKey={attendeesNormalized.map((p) => `${p.id}${p.ticketColor}`).join(',')} style={{ marginTop: spacing(2), marginRight: spacing(1.5) }} />
       <InviteFriendsModal visible={inviteFriendsVisible} onClose={()=>setInviteFriendsVisible(false)} matchId={matchId}/>
       <PlayerPreviewModal
         player={previewPlayer}
