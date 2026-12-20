@@ -216,6 +216,6 @@ export default function App() {
 
 const styles = StyleSheet.create({
   splashRoot: { flex: 1, backgroundColor: '#000000' },
-  updating: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.88)', alignItems: 'center', justifyContent: 'center', gap: 14, zIndex: 100 },
+  updating: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.88)', alignItems: 'center', justifyContent: 'center', gap: 14, zIndex: 100 },
   updatingText: { color: '#fff', fontSize: 16, fontWeight: '800' },
 });

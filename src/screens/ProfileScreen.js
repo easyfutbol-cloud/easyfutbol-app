@@ -17,6 +17,10 @@ import { FramedAvatar, PlayerTitleBadge } from '../components/engagement/Cosmeti
 import FriendSearchCard from '../components/social/FriendSearchCard';
 import ProfileCover from '../components/profile/ProfileCover';
 import EquippedPlayerCard from '../components/profile/EquippedPlayerCard';
+import FlipCard from '../components/profile/FlipCard';
+import CardBack from '../components/profile/CardBack';
+import { profileCardBack } from '../utils/cardBack';
+import { CARD_BY_KEY } from '../utils/weeklyCards';
 import CoverBackdrop from '../components/CoverBackdrop';
 import { saveSplashCard } from '../utils/splashCard';
 import { setCover } from '../utils/coverTheme';
@@ -617,6 +621,15 @@ export default function ProfileScreen({ navigation }) {
     );
   }
 
+  const photoButton = (
+    <TouchableOpacity onPress={pickImage} disabled={uploading} activeOpacity={0.8} hitSlop={12} style={[styles.cardCamera, { right: HERO_CARD_U * 26 - 8, top: HERO_CARD_U * (38 + 81) - 26 }]} accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil" accessibilityState={{ disabled: uploading, busy: uploading }}>
+      <Ionicons name={uploading ? 'hourglass-outline' : 'camera'} size={14} color="#fff" />
+    </TouchableOpacity>
+  );
+  const heroCard = showCard ? (
+    <EquippedPlayerCard equippedKey={publicProfile.user?.equipped_card_key} card={publicProfile.card} name={user?.name} nickname={publicProfile.user?.nickname} avatarUrl={avatarUrl || publicProfile.user?.avatar_url} shirtNumber={publicProfile.user?.shirt_number} width={HERO_CARD_WIDTH} />
+  ) : null;
+
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="light-content" />
@@ -634,14 +647,14 @@ export default function ProfileScreen({ navigation }) {
 
             <View style={[styles.pubIdentity, showCard && styles.pubIdentityWithCard]}>
               {showCard ? (
-                // La foto se cambia en la propia carta: así la cabecera no repite la foto en grande.
+                // Al tocarla se gira; la foto se cambia con la cámara que lleva encima.
                 <View style={{ width: HERO_CARD_WIDTH }}>
-                  <TouchableOpacity onPress={pickImage} disabled={uploading} activeOpacity={0.9} accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil" accessibilityState={{ disabled: uploading, busy: uploading }}>
-                    <EquippedPlayerCard equippedKey={publicProfile.user?.equipped_card_key} card={publicProfile.card} name={user?.name} nickname={publicProfile.user?.nickname} avatarUrl={avatarUrl || publicProfile.user?.avatar_url} shirtNumber={publicProfile.user?.shirt_number} width={HERO_CARD_WIDTH} />
-                  </TouchableOpacity>
-                  <View pointerEvents="none" style={[styles.cardCamera, { right: HERO_CARD_U * 26 - 8, top: HERO_CARD_U * (38 + 81) - 26 }]}>
-                    <Ionicons name={uploading ? 'hourglass-outline' : 'camera'} size={14} color="#fff" />
-                  </View>
+                  {publicProfile.card?.provisional ? <>{heroCard}{photoButton}</> : (
+                    <FlipCard width={HERO_CARD_WIDTH} hint overlay={photoButton} label={`Tu carta, media ${publicProfile.card?.overall}`}
+                      back={<CardBack theme={CARD_BY_KEY[publicProfile.user?.equipped_card_key]} card={publicProfile.card} name={publicProfile.user?.nickname || user?.name} back={profileCardBack({ back: publicProfile.card_back, card: publicProfile.card, theme: CARD_BY_KEY[publicProfile.user?.equipped_card_key] })} width={HERO_CARD_WIDTH} />}>
+                      {heroCard}
+                    </FlipCard>
+                  )}
                 </View>
               ) : (
                 <View style={styles.pubAvatar}>

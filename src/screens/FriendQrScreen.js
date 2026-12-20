@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   secondaryText: { color: '#fff', fontWeight: '900', fontSize: 13 },
   cameraBox: { width: '100%', aspectRatio: 1, borderRadius: 26, overflow: 'hidden', backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
   frame: { width: '62%', aspectRatio: 1, borderRadius: 24, borderWidth: 3, borderColor: '#ff5a00' },
-  connecting: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,.6)', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  connecting: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,.6)', alignItems: 'center', justifyContent: 'center', gap: 8 },
   connectingText: { color: '#fff', fontWeight: '900' },
   permission: { alignItems: 'center', padding: 28, marginTop: 20 },
   permissionTitle: { color: '#fff', fontSize: 20, fontWeight: '900', marginTop: 14, textAlign: 'center' },

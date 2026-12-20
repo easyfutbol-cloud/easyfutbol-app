@@ -1206,7 +1206,7 @@ const styles = StyleSheet.create({
     opacity: 0.72,
   },
   screenOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(5,7,10,0.82)',
   },
   scrollContent:{ width:'100%', maxWidth:layout.maxContentWidth, alignSelf:'center', paddingTop:spacing(1), paddingBottom:spacing(5) },
@@ -1231,7 +1231,7 @@ const styles = StyleSheet.create({
     resizeMode: 'cover',
   },
   heroOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(5,7,10,0.48)',
   },
   heroContent: {

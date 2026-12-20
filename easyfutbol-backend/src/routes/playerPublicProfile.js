@@ -61,13 +61,15 @@ router.get('/:userId', async (req, res) => {
 
     const [[user]] = await pool.query(
       `SELECT u.id, u.name, u.avatar_url, u.preferred_location, u.primary_position, u.secondary_position, u.dominant_foot,
-              u.equipped_frame, u.equipped_title, u.equipped_card_key, u.equipped_cover, u.public_slug, u.nickname, u.shirt_number, u.bio, u.favorite_team, u.profile_accent,
+              u.equipped_frame, u.equipped_title, u.equipped_card_key, u.equipped_cover, u.public_slug, u.nickname, u.shirt_number, u.bio, u.favorite_team, u.profile_accent, u.created_at,
               ${activePlusSql('u.id')} AS is_plus
        FROM users u WHERE u.id=?`,
       [targetId]
     );
     if (!user) return fail(res, 404, 'Usuario no encontrado');
     user.is_plus = Boolean(Number(user.is_plus));
+    const memberSince = user.created_at || null;
+    delete user.created_at;
     user.cosmetics = equippedCosmetics(user.equipped_frame, user.equipped_title);
     delete user.equipped_frame;
     delete user.equipped_title;
@@ -133,6 +135,17 @@ router.get('/:userId', async (req, res) => {
         })),
       }
       : null;
+    // Reverso de la carta: solo los números que el jugador enseña (el dueño ve todos).
+    const backStat = (key) => (isOwner || visibleStats.includes(key) ? Number(seasonStats[key] || 0) : null);
+    const cardBack = card ? {
+      member_since: memberSince,
+      matches: seasonStats.matches_played,
+      best_streak: streak?.best ?? null,
+      goals: backStat('goals'),
+      assists: backStat('assists'),
+      saves: backStat('saves'),
+      mvps: backStat('mvp_count'),
+    } : null;
     // Solo para el dueño: qué le falta para subir (nunca lo que le baja).
     const cardOutlook = isOwner
       ? await getSeasonTotals(pool, targetId)
@@ -163,6 +176,7 @@ router.get('/:userId', async (req, res) => {
       visible_stats: visibleStats,
       sections,
       card,
+      card_back: cardBack,
       card_outlook: cardOutlook,
       evolution,
       all_stats: isOwner ? seasonStats : undefined,

@@ -3,6 +3,7 @@ import { pool } from '../config/db.js';
 import { requireAuth, requireAdmin } from '../middlewares/auth.js';
 import { areFriends, createSocialNotification, expireMatchInvitations, getFriendshipStatus, positiveId } from '../services/socialService.js';
 import { getBestTeammates, getFrequentPlayers, getFriendSuggestions, getPairStats } from '../services/socialStatsService.js';
+import { getHeadToHead } from '../services/headToHeadService.js';
 import { createFriendQrToken, verifyFriendQrToken } from '../services/friendQrService.js';
 import { getFriendsOverview, getSocialTops } from '../services/socialHubService.js';
 import { ensureProfileSlug, isValidSlug, profileShareUrl } from '../services/profileShareService.js';
@@ -253,6 +254,16 @@ router.get('/users/:userId/stats', async (req,res) => {
     }
     res.json(response);
   } catch(error) { console.error('[SOCIAL pair stats]',error); fail(res,500,'No se pudieron calcular las estadísticas'); }
+});
+
+// Cara a cara: lo que ha pasado en los partidos en los que han coincidido los dos.
+// El resultado lo conocen ambos; goles y asistencias del otro, solo si los enseña.
+router.get('/users/:userId/head-to-head', async (req,res) => {
+  const otherId=positiveId(req.params.userId); if (!otherId || otherId===Number(req.user.id)) return fail(res,400,'Usuario no válido');
+  try {
+    if(await isBlocked(pool,req.user.id,otherId))return fail(res,403,'Este perfil no está disponible');
+    res.json({ok:true,data:await getHeadToHead(pool,Number(req.user.id),otherId)});
+  } catch(error) { console.error('[SOCIAL head to head]',error); fail(res,500,'No se pudo calcular el cara a cara'); }
 });
 
 router.get('/best-teammates', async (req,res) => {

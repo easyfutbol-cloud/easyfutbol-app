@@ -189,6 +189,6 @@ function EventCover({ code, idBase, animated = true, extras = null }) {
   );
 }
 
-const styles = StyleSheet.create({ root: { ...StyleSheet.absoluteFillObject, overflow: 'hidden' } });
+const styles = StyleSheet.create({ root: { ...StyleSheet.absoluteFill, overflow: 'hidden' } });
 
 export default memo(EventCover);

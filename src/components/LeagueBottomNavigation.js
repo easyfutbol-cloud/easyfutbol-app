@@ -36,7 +36,7 @@ export default function LeagueBottomNavigation({ currentRouteName, onNavigate })
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, zIndex: 900 },
   bar: { flexDirection: 'row', paddingVertical: 7, paddingHorizontal: 4, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
-  shade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(14,15,19,0.72)' },
+  shade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(14,15,19,0.72)' },
   tab: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
   iconWrap: { width: 46, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   iconActive: { backgroundColor: 'rgba(255,90,0,0.16)' },

@@ -47,7 +47,7 @@ export function progressLines(progress) {
   return lines;
 }
 
-function Rays({ color, size }) {
+export function Rays({ color, size }) {
   const rays = useMemo(() => Array.from({ length: RAYS }, (_, i) => {
     const a = (i / RAYS) * Math.PI * 2;
     const b = a + Math.PI / RAYS / 1.6;

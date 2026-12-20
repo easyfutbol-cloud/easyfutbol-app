@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   screenTitle: { color: '#fff', fontSize: 24, fontWeight: '900', marginBottom: 18 },
   photoBox: { alignSelf: 'center', width: 120, height: 120, borderRadius: 60, overflow: 'hidden', backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: '#262626', alignItems: 'center', justifyContent: 'center' },
   photo: { width: '100%', height: '100%' },
-  photoOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
+  photoOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
   photoHint: { color: '#888', fontSize: 12, textAlign: 'center', marginTop: 8, marginBottom: 6 },
   label: { color: '#c2c2c2', fontSize: 13, fontWeight: '700', marginBottom: 6, marginTop: 14 },
   input: { backgroundColor: '#111', borderWidth: 1, borderColor: '#222', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: '#fff', fontSize: 15 },

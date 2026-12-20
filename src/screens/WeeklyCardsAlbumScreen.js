@@ -6,6 +6,9 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path } from 'react-native-svg';
 import { api } from '../api/client';
 import WeeklyCard from '../components/profile/WeeklyCard';
+import FlipCard from '../components/profile/FlipCard';
+import CardBack from '../components/profile/CardBack';
+import { albumCardBack } from '../utils/cardBack';
 import { SHIELD } from '../components/profile/PlayerCard';
 import { hasCoverArt } from '../components/profile/ProfileCover';
 import { FinDeAnoAlbumSlot } from '../components/profile/FinDeAnoTeaser';
@@ -222,6 +225,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
   };
 
   const openTheme = open ? CARD_BY_KEY[open.key] : null;
+  const openWidth = open ? Math.min(screenWidth - 80, 300, (screenHeight - (mine && (hofNeedsSignature(open.card) || open.key === PLUS_CARD_KEY) ? 470 : 400)) / 1.45) : 0;
   return (
     <View style={styles.page}>
       <View style={styles.header}>
@@ -298,7 +302,10 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
             <Pressable style={styles.modalBody} onPress={() => {}}>
               {openTheme.level === 'legendary' ? <Text style={styles.legendTag}>Legendaria</Text> : null}
               {openTheme.level === 'special' ? <Text style={styles.specialTag}>Edición especial</Text> : null}
-              <WeeklyCard theme={openTheme} card={open.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} width={Math.min(screenWidth - 80, 300, (screenHeight - (mine && (hofNeedsSignature(open.card) || open.key === PLUS_CARD_KEY) ? 470 : 400)) / 1.45)} animated />
+              <FlipCard key={open.key} width={openWidth} hint label={`${openTheme.title}, media ${open.card?.overall}`}
+                back={<CardBack theme={openTheme} card={open.card} name={player.nickname || player.name} back={albumCardBack({ card: open.card, theme: openTheme })} width={openWidth} />}>
+                <WeeklyCard theme={openTheme} card={open.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} width={openWidth} animated />
+              </FlipCard>
               <Text style={styles.modalTitle}>{openTheme.title}</Text>
               <Text style={styles.modalSub}>{openTheme.week ? `Semana ${openTheme.week} · ${openTheme.dates}` : open.key === PLUS_CARD_KEY ? (monthYear(open.card?.plus?.since) ? `Plus desde ${monthYear(open.card.plus.since)} · ${openTheme.dates}` : openTheme.dates) : open.card?.founder_no ? `Founder Nº ${open.card.founder_no} · ${openTheme.dates}` : open.card?.hof?.no ? `Hall of Fame Nº ${open.card.hof.no} · ${openTheme.dates}` : open.card?.club ? openTheme.dates : 'Carta especial · 2026'}</Text>
               <Text style={styles.modalSub}>{VIA_LABELS[open.via] || ''} · media de entonces</Text>

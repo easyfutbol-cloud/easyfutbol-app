@@ -411,7 +411,7 @@ const styles = StyleSheet.create({
   ambient: { position: 'absolute', top: 0, left: 0, right: 0, height: 420 },
   content: { paddingHorizontal: 16, paddingBottom: 130 },
   header: { position: 'absolute', top: 0, left: 0, right: 0, paddingBottom: 10, zIndex: 10 },
-  headerShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8,9,12,0.55)' },
+  headerShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(8,9,12,0.55)' },
   headerLine: { position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.12)' },
   staticHeader: { paddingBottom: 10 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 36 },

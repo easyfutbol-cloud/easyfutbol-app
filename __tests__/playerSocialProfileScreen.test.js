@@ -65,8 +65,9 @@ it('pone la carta pública sobre la portada, sin repetirla abajo', async () => {
   expect(all).toContain('3 semanas');
   expect(all).toContain('«La Pulga»');
 
-  const album = tree.root.findAll((n) => n.props?.accessibilityLabel === 'Ver el álbum de cartas de Lucía' && n.props?.onPress)[0];
-  renderer.act(() => album.props.onPress());
+  // El álbum se abre desde su botón; tocar la carta la gira y enseña sus números
+  const pressable = (label) => tree.root.findAll((n) => n.props?.onPress && n.props.accessibilityRole === 'button' && JSON.stringify(texts({ root: n })).includes(label))[0];
+  renderer.act(() => pressable('Su álbum').props.onPress());
   expect(navigation.navigate).toHaveBeenCalledWith('WeeklyCardsAlbum', expect.objectContaining({ userId: 7 }));
   tree.unmount();
 });

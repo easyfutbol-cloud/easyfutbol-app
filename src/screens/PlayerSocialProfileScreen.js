@@ -11,6 +11,14 @@ import PhotoGrid from '../components/profile/PhotoGrid';
 import { connectByFriendQr } from '../utils/friendQr';
 import CardOutlook from '../components/profile/CardOutlook';
 import EquippedPlayerCard from '../components/profile/EquippedPlayerCard';
+import HeadToHeadCard from '../components/social/HeadToHeadCard';
+import CardDuel from '../components/profile/CardDuel';
+import { canDuel } from '../utils/cardDuel';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import FlipCard from '../components/profile/FlipCard';
+import CardBack from '../components/profile/CardBack';
+import { profileCardBack } from '../utils/cardBack';
+import { CARD_BY_KEY } from '../utils/weeklyCards';
 import HallOfFamePlaques from '../components/hallOfFame/HallOfFamePlaques';
 import WeeklyAwardsCard from '../components/weeklyAwards/WeeklyAwardsCard';
 import EvolutionChart from '../components/profile/EvolutionChart';
@@ -39,6 +47,8 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
   const [reacting, setReacting] = useState(null);
 
   const [shareCard, setShareCard] = useState(null);
+  const [duel, setDuel] = useState(null); // mi lado del duelo de cartas
+  const [loadingDuel, setLoadingDuel] = useState(false);
   const userId = route.params?.userId;
   const slug = route.params?.slug;
   const qrToken = route.params?.qr;
@@ -261,15 +271,46 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
       : !isOwner && reactions.can_react ? <Text style={styles.reactionHint}>Toca un emoji para reaccionar. Puedes dar varios y quitarlos cuando quieras.</Text> : null}
   </View> : null;
   const card = publicData.card;
+  const cardPlayer = (profile, shownCard) => ({
+    card: shownCard, equippedKey: profile.equipped_card_key, name: profile.name, nickname: profile.nickname, avatarUrl: profile.avatar_url, shirtNumber: profile.shirt_number,
+  });
+  const openDuel = async () => {
+    if (loadingDuel) return;
+    try {
+      setLoadingDuel(true);
+      const stored = JSON.parse((await AsyncStorage.getItem('user')) || 'null');
+      const myId = stored?.id || stored?.user_id;
+      if (!myId) throw new Error('sin sesión');
+      const res = await api.get(`/player-profile/${myId}`);
+      if (!canDuel(res.data?.card)) {
+        Alert.alert('Duelo de cartas', 'Todavía no tienes media. Juega 3 partidos y podrás retar a cualquiera.');
+        return;
+      }
+      setDuel(cardPlayer(res.data.user, res.data.card));
+    } catch (error) {
+      Alert.alert('Duelo de cartas', error.response?.data?.msg || 'No se pudo cargar tu carta');
+    } finally {
+      setLoadingDuel(false);
+    }
+  };
+  // Se gira con el dedo; detrás van sus números (solo los que enseña) y desde cuándo está.
+  const flippable = (shown, front, width, hint = false) => {
+    if (shown.provisional) return front;
+    const theme = CARD_BY_KEY[publicData.user?.equipped_card_key] || null;
+    return (
+      <FlipCard width={width} hint={hint} label={`Carta de ${data.user.name}, media ${shown.overall}`}
+        back={<CardBack theme={theme} card={shown} name={publicData.user?.nickname || data.user.name} back={profileCardBack({ back: publicData.card_back, card: shown, theme })} width={width} />}>
+        {front}
+      </FlipCard>
+    );
+  };
   // Si la carta es pública va arriba, sobre la portada, como en el Perfil privado.
   // Si el dueño la tiene oculta se queda abajo con el aviso "Solo tú lo ves".
   const heroCard = card && sections.includes('card') ? card : null;
   const cardSection = card && !heroCard ? <View style={styles.card}>
     {hiddenBar('card')}
     <SectionTitle color={accent.color} icon="id-card-outline" title="CARTA DE JUGADOR" />
-    <View style={styles.cardWrap}>
-      <EquippedPlayerCard equippedKey={publicData.user?.equipped_card_key} card={card} name={data.user.name} nickname={publicData.user?.nickname} avatarUrl={data.user.avatar_url} shirtNumber={publicData.user?.shirt_number} />
-    </View>
+    <View style={styles.cardWrap}>{flippable(card, <EquippedPlayerCard equippedKey={publicData.user?.equipped_card_key} card={card} name={data.user.name} nickname={publicData.user?.nickname} avatarUrl={data.user.avatar_url} shirtNumber={publicData.user?.shirt_number} />, HERO_CARD_WIDTH)}</View>
     <TouchableOpacity onPress={() => navigation.navigate('WeeklyCardsAlbum', isOwner ? {} : { userId: data.user.id, name: data.user.name, nickname: publicData.user?.nickname, avatarUrl: data.user.avatar_url })} style={styles.cardInfoLink} accessibilityRole="button">
       <Ionicons name="albums-outline" size={15} color={accent.color} />
       <Text style={[styles.cardInfoText, { color: accent.color }]}>{isOwner ? 'Mi álbum de cartas' : 'Ver su álbum de cartas'}</Text>
@@ -301,6 +342,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
       </TouchableOpacity>
       <Text style={styles.topTitle}>Perfil de jugador</Text>
     </View>
+    {duel && heroCard ? <CardDuel visible me={duel} them={cardPlayer({ ...data.user, ...publicData.user, name: data.user.name, avatar_url: data.user.avatar_url }, heroCard)} onClose={() => setDuel(null)} /> : null}
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.hero}>
         <View style={styles.heroBanner}>
@@ -310,9 +352,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
 
         <View style={[styles.identity, heroCard && styles.identityWithCard]}>
           {heroCard ? (
-            <TouchableOpacity onPress={openAlbum} activeOpacity={0.9} style={{ width: HERO_CARD_WIDTH }} accessibilityRole="button" accessibilityLabel={isOwner ? 'Mi álbum de cartas' : `Ver el álbum de cartas de ${data.user.name}`}>
-              <EquippedPlayerCard equippedKey={publicData.user?.equipped_card_key} card={heroCard} name={data.user.name} nickname={publicData.user?.nickname} avatarUrl={data.user.avatar_url} shirtNumber={publicData.user?.shirt_number} width={HERO_CARD_WIDTH} />
-            </TouchableOpacity>
+            flippable(heroCard, <EquippedPlayerCard equippedKey={publicData.user?.equipped_card_key} card={heroCard} name={data.user.name} nickname={publicData.user?.nickname} avatarUrl={data.user.avatar_url} shirtNumber={publicData.user?.shirt_number} width={HERO_CARD_WIDTH} />, HERO_CARD_WIDTH, true)
           ) : (
             <View style={styles.heroAvatar}>
               <FramedAvatar frame={cosmetics.frame} size={112} ring={5}><SocialAvatar uri={data.user.avatar_url} name={data.user.name} size={112} /></FramedAvatar>
@@ -330,6 +370,12 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
                 <Text style={styles.pillText}>¿Cómo se calcula?</Text>
               </TouchableOpacity>
             </View>
+          ) : null}
+          {!isOwner && canDuel(heroCard) ? (
+            <TouchableOpacity style={[styles.duelButton, { backgroundColor: accent.color }]} onPress={openDuel} disabled={loadingDuel} activeOpacity={0.85} accessibilityRole="button" accessibilityState={{ busy: loadingDuel }}>
+              {loadingDuel ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="flash" size={17} color="#fff" />}
+              <Text style={styles.duelButtonText}>Duelo de cartas</Text>
+            </TouchableOpacity>
           ) : null}
           <View style={styles.nameRow}>
             <Text style={[styles.name, publicData.user?.is_plus && styles.plusName]} numberOfLines={1}>{data.user.name}</Text>
@@ -402,17 +448,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
         </TouchableOpacity>
       ) : null}
 
-      {orderedSections.map((key) => <React.Fragment key={key}>{sectionViews[key]}</React.Fragment>)}
-
-      {status === 'friends' && <>
-        {!data.stats_private && <View style={styles.card}>
-          <SectionTitle color={accent.color} icon="swap-horizontal-outline" title="COMPARATIVA" />
-          <View style={styles.compareHeader}><Text style={styles.compareName}>Tú</Text><Text style={styles.compareName}>{data.user.name.split(' ')[0]}</Text></View>
-          <CompareRow label="Goles" mine={data.my_stats?.goals} theirs={data.stats?.goals} />
-          <CompareRow label="Asistencias" mine={data.my_stats?.assists} theirs={data.stats?.assists} />
-          <CompareRow label="Partidos ganados" mine={data.my_stats?.wins} theirs={data.stats?.wins} />
-        </View>}
-
+      {!isOwner ? <HeadToHeadCard userId={data.user.id} accent={accent.color} isFriend={status === 'friends'} navigation={navigation} fallback={status === 'friends' ? (
         <View style={styles.card}>
           <SectionTitle color={accent.color} icon="people-outline" title="VUESTROS PARTIDOS" />
           <View style={styles.togetherGrid}>
@@ -426,6 +462,18 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
             <Ionicons name="chevron-forward" color="#777" size={20} />
           </TouchableOpacity>}
         </View>
+      ) : null} /> : null}
+
+      {orderedSections.map((key) => <React.Fragment key={key}>{sectionViews[key]}</React.Fragment>)}
+
+      {status === 'friends' && <>
+        {!data.stats_private && <View style={styles.card}>
+          <SectionTitle color={accent.color} icon="swap-horizontal-outline" title="COMPARATIVA" />
+          <View style={styles.compareHeader}><Text style={styles.compareName}>Tú</Text><Text style={styles.compareName}>{data.user.name.split(' ')[0]}</Text></View>
+          <CompareRow label="Goles" mine={data.my_stats?.goals} theirs={data.stats?.goals} />
+          <CompareRow label="Asistencias" mine={data.my_stats?.assists} theirs={data.stats?.assists} />
+          <CompareRow label="Partidos ganados" mine={data.my_stats?.wins} theirs={data.stats?.wins} />
+        </View>}
 
         <View style={styles.card}>
           <SectionTitle color={accent.color} icon="calendar-outline" title="PRÓXIMOS PARTIDOS" />
@@ -468,6 +516,7 @@ const footLabel = (value) => FOOT_LABELS[value] || '';
 
 const styles = StyleSheet.create({
   page:{flex:1,backgroundColor:'transparent'},bg:{flex:1},topBar:{flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:12,paddingTop:6,paddingBottom:4,paddingRight:76},backButton:{width:40,height:40,borderRadius:20,alignItems:'center',justifyContent:'center',backgroundColor:'rgba(255,255,255,.08)'},topTitle:{color:'#fff',fontSize:20,fontWeight:'900'},identityWithCard:{marginTop:-56},
+  duelButton:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,minHeight:44,borderRadius:999,paddingHorizontal:22,marginTop:12},duelButtonText:{color:'#fff',fontSize:15,fontWeight:'900'},
   pillRow:{flexDirection:'row',gap:8,marginTop:14},pill:{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#26272c',borderRadius:999,paddingHorizontal:14,paddingVertical:9},pillText:{color:'#fff',fontSize:13,fontWeight:'800'},outlookWrap:{alignSelf:'stretch',marginTop:12},loader:{marginTop:80},content:{padding:18,paddingBottom:110},
   shirtBadge:{position:'absolute',right:2,bottom:6,minWidth:34,height:34,borderRadius:17,alignItems:'center',justifyContent:'center',paddingHorizontal:6,borderWidth:3,borderColor:'#171719'},shirtBadgeText:{color:'#fff',fontSize:14,fontWeight:'900'},
   nickname:{fontSize:14,fontWeight:'900',marginTop:2,letterSpacing:.4},bio:{color:'#c9cbd0',fontSize:13,lineHeight:19,textAlign:'center',marginTop:10,paddingHorizontal:6},
