@@ -15,6 +15,10 @@ import AssignTicketsModal from '../components/AssignTicketsModal';
 import MatchInviteCard from '../components/matches/MatchInviteCard';
 import BookingInviteModal from '../components/matches/BookingInviteModal';
 import { formatInviteWhen, inviteByWhatsApp, shareMatchLink, trackMatchLink } from '../utils/matchInvite';
+import MyMatchBanner from '../components/matches/MyMatchBanner';
+import TeamLineups from '../components/matches/TeamLineups';
+import BookingBar from '../components/matches/BookingBar';
+import { capitalizeFirst, pickAvailableShirt } from '../utils/matchDetail';
 
 
 const MAX_TICKETS_PER_PURCHASE = 8;
@@ -85,6 +89,13 @@ export default function MatchScreen({ route, navigation }) {
   const [paying, setPaying] = useState(false);
   const [ticketType, setTicketType] = useState('white'); // 'white' | 'black'
   const [myTicketsCount, setMyTicketsCount] = useState(0);
+  const [myTicketTypes, setMyTicketTypes] = useState([]);
+  // Barra fija de reservar: se esconde cuando la tarjeta de reserva (o la lista de espera) ya se ve.
+  const scrollRef = useRef(null);
+  const sectionY = useRef({});
+  const viewportH = useRef(0);
+  const [barHidden, setBarHidden] = useState(false);
+  const [attendeesVersion, setAttendeesVersion] = useState(0);
   const [myTicketsLoading, setMyTicketsLoading] = useState(true);
   const [reservedByName, setReservedByName] = useState(null);
   const [quantity, setQuantity] = useState(1);
@@ -227,6 +238,7 @@ export default function MatchScreen({ route, navigation }) {
 
         if (!cancelled) {
           setMyTicketsCount(forMatch.filter((ins) => !ins.reserved_by_other).length);
+          setMyTicketTypes(forMatch.filter((ins) => !ins.reserved_by_other).map((ins) => ins.ticket_type));
           setReservedByName(reserved ? reserved.reserved_by_name || 'otro jugador' : null);
         }
       } catch (err) {
@@ -480,7 +492,7 @@ export default function MatchScreen({ route, navigation }) {
     return () => {
       cancelled = true;
     };
-  }, [matchId, match?.attendees]);
+  }, [matchId, match?.attendees, attendeesVersion]);
 
   const fieldName = match?.field_name || match?.field || match?.fieldName || match?.venue || match?.location || match?.campo || '';
   const fieldConfig = getFieldConfig(fieldName);
@@ -540,6 +552,10 @@ export default function MatchScreen({ route, navigation }) {
     trackedLinkOpen.current = matchId;
     trackMatchLink(matchId, 'app_open');
   }, [fromLink, matchId]);
+
+  useEffect(() => {
+    setTicketType((current) => pickAvailableShirt(current, match?.white_remaining, match?.black_remaining));
+  }, [match?.white_remaining, match?.black_remaining]);
 
   const isPrivateMatch = Number(match?.is_private) === 1;
   const inviteDetails = (spotsLeft) => ({
@@ -662,8 +678,12 @@ export default function MatchScreen({ route, navigation }) {
           ...prev,
           spots_taken: currentSpots + quantity,
           ...(prev.spots_remaining != null ? { spots_remaining: Math.max(0, Number(prev.spots_remaining) - quantity) } : {}),
+          ...(ticketType === 'white' && prev.white_remaining != null ? { white_remaining: Math.max(0, Number(prev.white_remaining) - quantity) } : {}),
+          ...(ticketType === 'black' && prev.black_remaining != null ? { black_remaining: Math.max(0, Number(prev.black_remaining) - quantity) } : {}),
         };
       });
+      setMyTicketTypes((prev) => [...prev, ...Array(quantity).fill(ticketType)]);
+      setAttendeesVersion((version) => version + 1);
       if (fromLink) trackMatchLink(matchId, 'booking');
 
       if (Array.isArray(data?.tickets) && data.tickets.length) {
@@ -756,6 +776,36 @@ export default function MatchScreen({ route, navigation }) {
       ? Math.max(capacity - spotsTaken, 0)
       : null;
 
+  const alreadyIn = myTicketTypes.length > 0 || !!reservedByName;
+  const barMode = isGuest
+    ? 'guest'
+    : isFull && !waitlist?.joined
+    ? 'full'
+    : isPayable && !isFull && !hasWaitlistHold
+    ? 'book'
+    : null;
+  const barTarget = barMode === 'guest' ? 'login' : barMode === 'full' ? 'waitlist' : 'reservation';
+  const showBar = !!barMode && !alreadyIn && !myTicketsLoading && !barHidden;
+  const updateBarHidden = (scrollY) => {
+    const targetY = sectionY.current[barTarget];
+    const hidden = targetY != null && scrollY + viewportH.current > targetY + 80;
+    setBarHidden((prev) => (prev === hidden ? prev : hidden));
+  };
+  const scrollToSection = (name) => {
+    const y = sectionY.current[name];
+    if (y != null) scrollRef.current?.scrollTo({ y: Math.max(0, y - 16), animated: true });
+  };
+  const onSectionLayout = (name) => (event) => { sectionY.current[name] = event.nativeEvent.layout.y; };
+  const occupancy = capacity ? Math.min(1, spotsTaken / capacity) : 0;
+  const colorLeft = ticketType === 'black' ? match.black_remaining : match.white_remaining;
+  const maxBarQuantity = Math.max(1, Math.min(MAX_TICKETS_PER_PURCHASE, remainingSpots ?? MAX_TICKETS_PER_PURCHASE, colorLeft ?? MAX_TICKETS_PER_PURCHASE));
+  const changeBarQuantity = (next) => setQuantity(Math.max(1, Math.min(maxBarQuantity, next)));
+  const pickBarShirt = (value) => {
+    setTicketType(value);
+    const left = value === 'black' ? match.black_remaining : match.white_remaining;
+    if (left != null) setQuantity((current) => Math.max(1, Math.min(current, Number(left) || 1)));
+  };
+
   const organizerPhoto = match?.organizer_photo_url
     ? (/^https?:\/\//i.test(match.organizer_photo_url)
       ? match.organizer_photo_url
@@ -766,8 +816,12 @@ export default function MatchScreen({ route, navigation }) {
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, showBar && { paddingBottom: barMode === 'book' ? 180 : 96 }]}
+        onLayout={(event) => { viewportH.current = event.nativeEvent.layout.height; }}
+        onScroll={(event) => updateBarHidden(event.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={64}
       >
 
       <TouchableOpacity
@@ -780,7 +834,7 @@ export default function MatchScreen({ route, navigation }) {
         <Text style={styles.backButtonLabel}>Próximos partidos</Text>
       </TouchableOpacity>
 
-      <Text style={styles.matchEyebrow}>PARTIDO EASYFUTBOL</Text>
+      <Text style={styles.matchEyebrow}>{`PARTIDO · ${String(match.location_name || city || 'EasyFutbol').toUpperCase()}`}</Text>
       <Text style={styles.title}>{match.title}</Text>
 
       <View style={styles.heroCard}>
@@ -794,7 +848,7 @@ export default function MatchScreen({ route, navigation }) {
             style={styles.heroContent}
           >
             {!!dateLabelNice && (
-              <Text style={styles.heroDate}>{dateLabelNice}</Text>
+              <Text style={styles.heroDate}>{capitalizeFirst(dateLabelNice)}</Text>
             )}
             {!!timeLabel && <Text style={styles.heroTime}>{timeLabel}</Text>}
             {!!(fieldName || city) && (
@@ -807,7 +861,11 @@ export default function MatchScreen({ route, navigation }) {
         </ImageBackground>
       </View>
 
+      <MyMatchBanner ticketTypes={myTicketTypes} reservedByName={reservedByName} startsAt={match.starts_at} durationMin={match.duration_min} />
       <View style={styles.matchSummary}>
+        <View style={styles.occupancyTrack} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={[styles.occupancyFill, { width: `${Math.round(occupancy * 100)}%` }, occupancy >= 1 && styles.occupancyFull]} />
+        </View>
         <View style={styles.summaryItem}>
           <Text style={styles.summaryLabel}>COSTE</Text>
           <Text style={styles.summaryValue}>{easyPassCost}</Text>
@@ -877,11 +935,14 @@ export default function MatchScreen({ route, navigation }) {
 
       <View style={styles.attendeesSectionCard}>
         <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-          <Text style={styles.attendeesSectionTitle}>Jugadores apuntados{matchFriends.length ? ` · ${matchFriends.length} amigos` : ''}</Text>
-          {!isGuest && <TouchableOpacity onPress={()=>setInviteFriendsVisible(true)} style={{backgroundColor:'rgba(255,90,0,.16)',borderRadius:12,paddingHorizontal:12,paddingVertical:8}}><Text style={{color:colors.orange,fontWeight:'900',fontSize:12}}>Invitar amigos</Text></TouchableOpacity>}
+          <View style={{flex:1,marginRight:spacing(1)}}>
+            <Text style={[styles.attendeesSectionTitle,{marginBottom:0}]} numberOfLines={1}>Jugadores apuntados</Text>
+            {matchFriends.length ? <Text style={{color:colors.orange,fontSize:12,fontWeight:'800',marginTop:2}}>{`${matchFriends.length} ${matchFriends.length === 1 ? 'amigo' : 'amigos'} en el partido`}</Text> : null}
+          </View>
+          {!isGuest && <TouchableOpacity onPress={()=>setInviteFriendsVisible(true)} style={{backgroundColor:'rgba(255,90,0,.16)',borderRadius:12,paddingHorizontal:12,paddingVertical:8}} accessibilityRole="button"><Text style={{color:colors.orange,fontWeight:'900',fontSize:12}}>Invitar</Text></TouchableOpacity>}
         </View>
 
-      {attendeesLoading ? (
+      {attendeesLoading && attendeesNormalized.length === 0 ? (
         <View style={styles.attendeesLoadingRow}>
           <ActivityIndicator size="small" color={colors.orange} />
           <Text style={styles.attendeesLoadingText}>Cargando jugadores...</Text>
@@ -889,63 +950,18 @@ export default function MatchScreen({ route, navigation }) {
       ) : attendeesNormalized.length === 0 ? (
         <Text style={styles.meta}>Aún no hay jugadores confirmados.</Text>
       ) : (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.attendeesRow}
-        >
-          {attendeesNormalized.map((p) => (
-            <TouchableOpacity key={p.key} style={[styles.attendeeCard,p.isFriend&&{backgroundColor:'rgba(255,90,0,.12)',borderRadius:14,padding:6}]} onPress={()=>p.id&&navigation.navigate('PlayerSocialProfile',{userId:p.id})} onLongPress={()=>p.id&&!isGuest&&setPreviewPlayer(p)} delayLongPress={300} accessibilityHint="Mantén pulsado para ver una vista previa del perfil">
-              <View style={styles.attendeeAvatarOuter}>
-                {p.ticketColor === 'mixed' ? (
-                  <View style={styles.attendeeAvatarMixedBorder}>
-                    <View style={styles.attendeeAvatarMixedHalfWhite} />
-                    <View style={styles.attendeeAvatarMixedHalfBlack} />
-                  </View>
-                ) : (
-                  <View
-                    style={[
-                      styles.attendeeAvatarColorBorder,
-                      p.ticketColor === 'white' && styles.attendeeAvatarBorderWhite,
-                      p.ticketColor === 'black' && styles.attendeeAvatarBorderBlack,
-                      p.ticketColor !== 'white' && p.ticketColor !== 'black' && styles.attendeeAvatarBorderOrange,
-                    ]}
-                  />
-                )}
-
-                <View style={styles.attendeeAvatarWrap}>
-                  {p.avatar ? (
-                    <Image
-                      source={{ uri: p.avatar }}
-                      style={styles.attendeeAvatar}
-                      onError={(e) => {
-                        console.log('Error cargando avatar', {
-                          username: p.username,
-                          rawAvatar: p.rawAvatar,
-                          resolvedAvatar: p.avatar,
-                          error: e?.nativeEvent,
-                        });
-                      }}
-                    />
-                  ) : (
-                    <Image
-                      source={defaultPlayerAvatar}
-                      style={styles.attendeeAvatar}
-                    />
-                  )}
-                </View>
-              </View>
-              <Text style={[styles.attendeeName, p.isPlus && styles.attendeeNamePlus]} numberOfLines={1}>
-                {p.username}
-              </Text>
-              {p.isFriend?<Text style={{color:colors.orange,fontSize:9,fontWeight:'900'}}>AMIGO</Text>
-                :attendeeStatuses[p.id]==='none'?<TouchableOpacity onPress={()=>addAttendee(p)} hitSlop={6} style={styles.attendeeAdd} accessibilityRole="button" accessibilityLabel={`Añadir a ${p.username} como amigo`}><Ionicons name="person-add" size={10} color="#fff"/><Text style={styles.attendeeAddText}>Añadir</Text></TouchableOpacity>
-                :attendeeStatuses[p.id]==='sent'?<Text style={styles.attendeeSentText}>ENVIADA</Text>:null}
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        <TeamLineups
+          players={attendeesNormalized}
+          whiteLeft={isPayable ? match.white_remaining : 0}
+          blackLeft={isPayable ? match.black_remaining : 0}
+          statusFor={(id) => attendeeStatuses[id]}
+          onOpen={(p) => navigation.navigate('PlayerSocialProfile', { userId: p.id })}
+          onLongPress={isGuest ? null : (p) => setPreviewPlayer(p)}
+          onAdd={isGuest ? null : addAttendee}
+          onPickSlot={!isPayable || isFull || isPrivateMatch && alreadyIn ? null : alreadyIn ? () => handleInviteWhatsApp(remainingSpots) : (color) => { setTicketType(color); scrollToSection('reservation'); }}
+        />
       )}
-      <TeamDuel matchId={matchId} enabled={!isGuest && attendeesNormalized.length >= 6} refreshKey={attendeesNormalized.map((p) => `${p.id}${p.ticketColor}`).join(',')} style={{ marginTop: spacing(2), marginRight: spacing(1.5) }} />
+      <TeamDuel matchId={matchId} enabled={!isGuest && attendeesNormalized.length >= 6} refreshKey={attendeesNormalized.map((p) => `${p.id}${p.ticketColor}`).join(',')} style={{ marginTop: spacing(2) }} />
       <InviteFriendsModal visible={inviteFriendsVisible} onClose={()=>setInviteFriendsVisible(false)} matchId={matchId}/>
       <PlayerPreviewModal
         player={previewPlayer}
@@ -968,7 +984,7 @@ export default function MatchScreen({ route, navigation }) {
       <AssignTicketsModal visible={!!ticketsToAssign} tickets={ticketsToAssign} matchTitle={match?.title} onClose={() => setTicketsToAssign(null)} />
       </View>
       {isGuest ? (
-        <View style={styles.loginPromptCard}>
+        <View style={styles.loginPromptCard} onLayout={onSectionLayout('login')}>
           <Text style={styles.loginPromptTitle}>Inicia sesión para poder apuntarte</Text>
           <Text style={styles.loginPromptText}>
             Necesitas iniciar sesión o registrarte para reservar tu plaza en este partido y ver tus EasyPass disponibles.
@@ -995,7 +1011,7 @@ export default function MatchScreen({ route, navigation }) {
       ) : (
         <>
           {(isFull || waitlist?.joined) && (
-            <LinearGradient colors={waitlist?.status === 'offered' ? ['#49310A', '#1A160D'] : ['#1A2028', '#11151B']} style={styles.waitlistCard}>
+            <LinearGradient onLayout={onSectionLayout('waitlist')} colors={waitlist?.status === 'offered' ? ['#49310A', '#1A160D'] : ['#1A2028', '#11151B']} style={styles.waitlistCard}>
               <View style={styles.waitlistHeader}>
                 <View style={styles.waitlistIcon}>
                   <Text style={styles.waitlistIconText}>{waitlist?.status === 'offered' ? '⚡' : '🔔'}</Text>
@@ -1062,7 +1078,7 @@ export default function MatchScreen({ route, navigation }) {
               ) : null}
             </LinearGradient>
           )}
-          <View style={styles.reservationCard}>
+          <View style={styles.reservationCard} onLayout={onSectionLayout('reservation')}>
           <Text style={styles.reservationEyebrow}>CONFIGURA TU RESERVA</Text>
           <Text style={styles.reservationTitle}>Tu plaza</Text>
           <Text style={styles.label}>Elige tu camiseta</Text>
@@ -1230,20 +1246,24 @@ export default function MatchScreen({ route, navigation }) {
         </TouchableOpacity>
       )}
 
-      {!myTicketsLoading && myTicketsCount > 0 && (
-        <Text style={styles.infoText}>
-          {`Ya tienes ${myTicketsCount} entrada${
-            myTicketsCount > 1 ? 's' : ''
-          } para este partido.`}
-        </Text>
-      )}
-
-      {!myTicketsLoading && reservedByName && (
-        <Text style={styles.infoText}>
-          {`Ya estás apuntado. Partido reservado por ${reservedByName}.`}
-        </Text>
-      )}
       </ScrollView>
+      <BookingBar
+        visible={showBar}
+        mode={barMode}
+        ticketType={ticketType}
+        onPickType={pickBarShirt}
+        whiteLeft={match.white_remaining}
+        blackLeft={match.black_remaining}
+        quantity={quantity}
+        maxQuantity={maxBarQuantity}
+        onChangeQuantity={changeBarQuantity}
+        cost={totalEasyPassCost}
+        canAfford={canJoinWithEasyPass}
+        paying={paying}
+        onBook={handlePay}
+        onWaitlist={() => scrollToSection('waitlist')}
+        onLogin={handleGoToLogin}
+      />
     </View>
   );
 }
@@ -1296,7 +1316,6 @@ const styles = StyleSheet.create({
     color: colors.white,
     fontSize: 18,
     fontWeight: '800',
-    textTransform: 'capitalize',
   },
   heroTime: {
     color: colors.white,
@@ -1343,6 +1362,9 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     marginTop: spacing(0.25),
   },
+  occupancyTrack: { position: 'absolute', left: spacing(2), right: spacing(2), bottom: 7, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,.08)', overflow: 'hidden' },
+  occupancyFill: { height: 4, borderRadius: 2, backgroundColor: colors.orange },
+  occupancyFull: { backgroundColor: colors.danger },
   summaryValueFull: {
     color: colors.danger,
   },
@@ -1586,6 +1608,7 @@ const styles = StyleSheet.create({
   paddingTop: spacing(1.5),
   paddingBottom: spacing(1),
   paddingLeft: spacing(1.5),
+  paddingRight: spacing(1.5),
   borderRadius: radii.large,
   backgroundColor: 'rgba(20,20,24,0.55)',
   borderWidth: 1,
