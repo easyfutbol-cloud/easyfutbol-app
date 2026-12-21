@@ -23,12 +23,16 @@ export const FEATURES = [
   { key: 'tournaments', label: 'Torneos', visits: true },
   { key: 'notifications', label: 'Notificaciones', visits: true },
   { key: 'match_reviews', label: 'Valorar partidos', visits: false },
+  { key: 'match_links', label: 'Invitar a partidos', visits: false },
 ];
 
 export const ACTION_LABELS = {
   friend_requests: 'Solicitudes de amistad',
   friend_accepts: 'Amistades aceptadas',
-  match_invites: 'Invitaciones a partidos',
+  match_invites: 'Invitaciones a amigos de la app',
+  link_shares: 'Enlaces compartidos',
+  link_app_opens: 'Entran al partido desde un enlace',
+  link_bookings: 'Reservan desde un enlace',
   friend_groups: 'Grupos creados',
   leagues_created: 'Ligas creadas',
   leagues_joined: 'Se unen a una liga',

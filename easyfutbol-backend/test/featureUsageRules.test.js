@@ -38,7 +38,7 @@ test('un jugador con varias acciones en un apartado cuenta una vez, pero suma en
   const social = find(result, 'social');
   assert.equal(social.action_users, 2);
   assert.deepEqual(social.actions[0], { action: 'friend_requests', label: 'Solicitudes de amistad', users: 2, events: 4 });
-  assert.deepEqual(social.actions[1], { action: 'match_invites', label: 'Invitaciones a partidos', users: 1, events: 2 });
+  assert.deepEqual(social.actions[1], { action: 'match_invites', label: 'Invitaciones a amigos de la app', users: 1, events: 2 });
 });
 
 test('sin visitas medidas aún no hay porcentajes y se ordena por acciones', () => {

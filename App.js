@@ -46,6 +46,7 @@ const linking = {
       PlayerSocialProfile: 'jugador/:slug',
       FriendLeagueDetail: 'liga/:code',
       HallOfFame: 'hall-of-fame',
+      Match: { path: 'partido/:matchId', parse: { matchId: Number } },
     },
   },
 };

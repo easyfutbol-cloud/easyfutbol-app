@@ -38,7 +38,10 @@ router.post('/me/feature-usage', requireAuth, trackLimiter, async (req, res) => 
 export const ACTIONS_SQL = `
   SELECT 'social' AS feature, 'friend_requests' AS action, requester_id AS user_id FROM friendships WHERE created_at >= ?
   UNION ALL SELECT 'social', 'friend_accepts', addressee_id FROM friendships WHERE status = 'accepted' AND updated_at >= ?
-  UNION ALL SELECT 'social', 'match_invites', sender_id FROM match_invitations WHERE created_at >= ?
+  UNION ALL SELECT 'match_links', 'match_invites', sender_id FROM match_invitations WHERE created_at >= ?
+  UNION ALL SELECT 'match_links', 'link_shares', user_id FROM match_link_events WHERE event = 'share' AND created_at >= ?
+  UNION ALL SELECT 'match_links', 'link_app_opens', user_id FROM match_link_events WHERE event = 'app_open' AND created_at >= ?
+  UNION ALL SELECT 'match_links', 'link_bookings', user_id FROM match_link_events WHERE event = 'booking' AND created_at >= ?
   UNION ALL SELECT 'social', 'friend_groups', owner_id FROM friend_groups WHERE created_at >= ?
   UNION ALL SELECT 'friend_leagues', 'leagues_created', owner_id FROM friend_leagues WHERE created_at >= ?
   UNION ALL SELECT 'friend_leagues', 'leagues_joined', m.user_id FROM friend_league_members m
@@ -51,7 +54,7 @@ export const ACTIONS_SQL = `
   UNION ALL SELECT 'weekly_lineup', 'lineup_votes', user_id FROM weekly_lineup_votes WHERE created_at >= ?
   UNION ALL SELECT 'easypoints_shop', 'shop_purchases', user_id FROM easypoints_ledger WHERE source_type = 'purchase' AND created_at >= ?
   UNION ALL SELECT 'match_reviews', 'reviews', user_id FROM match_feedback WHERE dismissed = 0 AND created_at >= ?`;
-export const ACTIONS_PARAMS = 13;
+export const ACTIONS_PARAMS = 16;
 
 /** GET /api/admin/feature-usage?days=30 — jugadores que usan cada apartado. Sin cuentas de admin. */
 router.get('/admin/feature-usage', requireAuth, requireAdmin, async (req, res) => {
@@ -75,6 +78,11 @@ router.get('/admin/feature-usage', requireAuth, requireAdmin, async (req, res) =
       Array(ACTIONS_PARAMS).fill(since)
     );
     const [[tracking]] = await pool.query('SELECT MIN(used_on) AS since FROM feature_usage_daily');
+    // Aperturas del enlace en el navegador: no hay jugador, puede no tener la app aún.
+    const [[linkOpens]] = await pool.query(
+      "SELECT COUNT(*) AS opens, COUNT(DISTINCT match_id) AS matches FROM match_link_events WHERE event = 'open' AND created_at >= ?",
+      [since]
+    );
     const [[totals]] = await pool.query(
       `SELECT
          (SELECT COUNT(DISTINCT x.user_id) FROM (
@@ -92,6 +100,8 @@ router.get('/admin/feature-usage', requireAuth, requireAdmin, async (req, res) =
       tracking_since: tracking?.since || null,
       with_friends: Number(totals.with_friends || 0),
       in_active_league: Number(totals.in_active_league || 0),
+      match_link_opens: Number(linkOpens.opens || 0),
+      match_link_opened_matches: Number(linkOpens.matches || 0),
       ...buildFeatureUsage(visitRows, actionRows),
     });
   } catch (error) {

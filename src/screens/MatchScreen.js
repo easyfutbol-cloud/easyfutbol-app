@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, StatusBar, TouchableOpacity, ActivityIndicator, Alert, ImageBackground, Image, ScrollView, Linking, Platform, Share } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, StyleSheet, StatusBar, TouchableOpacity, ActivityIndicator, Alert, ImageBackground, Image, ScrollView, Linking, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, layout, radii, spacing, typography } from '../theme';
 import { goBackOrFallback } from '../utils/navigation';
@@ -12,6 +12,9 @@ import InviteFriendsModal from '../components/social/InviteFriendsModal';
 import PlayerPreviewModal from '../components/social/PlayerPreviewModal';
 import TeamDuel from '../components/matches/TeamDuel';
 import AssignTicketsModal from '../components/AssignTicketsModal';
+import MatchInviteCard from '../components/matches/MatchInviteCard';
+import BookingInviteModal from '../components/matches/BookingInviteModal';
+import { formatInviteWhen, inviteByWhatsApp, shareMatchLink, trackMatchLink } from '../utils/matchInvite';
 
 
 const MAX_TICKETS_PER_PURCHASE = 8;
@@ -96,6 +99,10 @@ export default function MatchScreen({ route, navigation }) {
   const [attendeesLoading, setAttendeesLoading] = useState(true);
   const [inviteFriendsVisible, setInviteFriendsVisible] = useState(false);
   const [ticketsToAssign, setTicketsToAssign] = useState(null);
+  const [bookingInvite, setBookingInvite] = useState(null);
+  // Llegó desde un enlace /partido/<id> compartido: se mide la entrada y, si reserva, la reserva.
+  const fromLink = route?.params?.src === 'link';
+  const trackedLinkOpen = useRef(null);
   const [matchFriends, setMatchFriends] = useState([]);
   const [attendeeStatuses, setAttendeeStatuses] = useState({});
   const [previewPlayer, setPreviewPlayer] = useState(null);
@@ -528,18 +535,35 @@ export default function MatchScreen({ route, navigation }) {
     navigation?.navigate('Access');
   };
 
-  const handleShareMatch = async () => {
+  useEffect(() => {
+    if (!fromLink || !matchId || trackedLinkOpen.current === matchId) return;
+    trackedLinkOpen.current = matchId;
+    trackMatchLink(matchId, 'app_open');
+  }, [fromLink, matchId]);
+
+  const isPrivateMatch = Number(match?.is_private) === 1;
+  const inviteDetails = (spotsLeft) => ({
+    matchId,
+    title: match?.title,
+    startsAt: match?.starts_at,
+    place: [fieldName, city].filter((part, index, parts) => part && parts.findIndex((p) => String(p).toLowerCase() === String(part).toLowerCase()) === index).join(', '),
+    spotsLeft,
+  });
+
+  const handleShareMatch = () => {
     if (!match) return;
-    const when = match.starts_at ? new Date(match.starts_at).toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
-    const place = [fieldName, city].filter(Boolean).join(', ');
-    try {
-      await Share.share({
-        title: match.title || 'Partido EasyFutbol',
-        message: [`⚽ ${match.title || 'Partido EasyFutbol'}`, when, place, 'Reserva tu plaza en la app de EasyFutbol.'].filter(Boolean).join('\n'),
-      });
-    } catch (error) {
-      console.log('Error compartiendo partido', error?.message || error);
-    }
+    shareMatchLink(inviteDetails(isPayable ? match.spots_remaining : 0));
+  };
+
+  const handleInviteWhatsApp = (spotsLeft) => {
+    if (!match) return;
+    inviteByWhatsApp(inviteDetails(spotsLeft));
+  };
+
+  const openFriendsAfterBooking = () => {
+    setBookingInvite(null);
+    // En iOS un Modal solo se abre encima de otro si va dentro: se espera a que cierre.
+    setTimeout(() => setInviteFriendsVisible(true), 450);
   };
 
   const handleOpenDirections = async () => {
@@ -637,16 +661,23 @@ export default function MatchScreen({ route, navigation }) {
         return {
           ...prev,
           spots_taken: currentSpots + quantity,
+          ...(prev.spots_remaining != null ? { spots_remaining: Math.max(0, Number(prev.spots_remaining) - quantity) } : {}),
         };
       });
+      if (fromLink) trackMatchLink(matchId, 'booking');
 
       if (Array.isArray(data?.tickets) && data.tickets.length) {
         setTicketsToAssign(data.tickets);
-      } else {
+      } else if (isPrivateMatch) {
         Alert.alert(
           'Reserva confirmada',
           `Te has inscrito al partido con ${quantity} plaza${quantity > 1 ? 's' : ''} usando ${totalEasyPassCost} EasyPass.`
         );
+      } else {
+        const leftBefore = match?.spots_remaining != null
+          ? Number(match.spots_remaining)
+          : Number(match?.capacity || 0) - Number(match?.spots_taken || 0);
+        setBookingInvite({ quantity, cost: totalEasyPassCost, spotsLeft: Math.max(0, leftBefore - quantity) });
       }
     } catch (e) {
       const status = e?.response?.status;
@@ -797,6 +828,14 @@ export default function MatchScreen({ route, navigation }) {
           <Text style={styles.summaryUnit}>de {capacity ?? '—'}</Text>
         </View>
       </View>
+      {!isPrivateMatch && isPayable && !hasWaitlistHold && !hasActiveWaitlistOffer && (
+        <MatchInviteCard
+          spotsLeft={remainingSpots}
+          onWhatsApp={() => handleInviteWhatsApp(remainingSpots)}
+          onFriends={isGuest ? null : () => setInviteFriendsVisible(true)}
+          style={{ marginTop: spacing(0.5) }}
+        />
+      )}
       {!!match.organizer_name && (
         <View style={styles.organizerCard}>
           {organizerPhoto ? (
@@ -914,6 +953,17 @@ export default function MatchScreen({ route, navigation }) {
         friendStatus={previewPlayer?.isFriend?'friend':attendeeStatuses[previewPlayer?.id]}
         onAddFriend={addAttendee}
         onOpenProfile={(player)=>{ setPreviewPlayer(null); navigation.navigate('PlayerSocialProfile',{userId:player.id}); }}
+      />
+      <BookingInviteModal
+        visible={!!bookingInvite}
+        quantity={bookingInvite?.quantity}
+        cost={bookingInvite?.cost}
+        title={match?.title}
+        when={formatInviteWhen(match?.starts_at)}
+        spotsLeft={bookingInvite?.spotsLeft}
+        onWhatsApp={() => { const left = bookingInvite?.spotsLeft; setBookingInvite(null); handleInviteWhatsApp(left); }}
+        onFriends={openFriendsAfterBooking}
+        onClose={() => setBookingInvite(null)}
       />
       <AssignTicketsModal visible={!!ticketsToAssign} tickets={ticketsToAssign} matchTitle={match?.title} onClose={() => setTicketsToAssign(null)} />
       </View>

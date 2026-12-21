@@ -94,6 +94,11 @@ export default function AdminFeatureUsageScreen({ navigation }) {
                 <Stat label="Tienen amigos" value={String(data.with_friends)} sub="en total" />
                 <Stat label="En una liga activa" value={String(data.in_active_league)} sub="ahora" />
               </View>
+              {data.match_link_opens != null ? (
+                <View style={[styles.statsRow, { marginTop: 14 }]}>
+                  <Stat label="Abren enlaces de partido" value={String(data.match_link_opens)} sub={`de ${data.match_link_opened_matches} partidos`} />
+                </View>
+              ) : null}
             </View>
 
             <View style={styles.note}>
