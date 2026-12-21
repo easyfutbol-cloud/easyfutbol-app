@@ -49,3 +49,23 @@ test('pickAvailableShirt switches only when the chosen colour is full', () => {
 test('capitalizeFirst keeps the rest lowercase', () => {
   expect(capitalizeFirst('miércoles, 23 de diciembre')).toBe('Miércoles, 23 de diciembre');
 });
+
+describe('positions', () => {
+  const { positionShort, positionSummary } = require('../src/utils/matchDetail');
+  test('short labels', () => {
+    expect(positionShort('goalkeeper')).toBe('POR');
+    expect(positionShort('forward')).toBe('DEL');
+    expect(positionShort(null)).toBeNull();
+    expect(positionShort('striker')).toBeNull();
+  });
+  test('summary in pitch order, unknown positions ignored', () => {
+    const team = [{ position: 'forward' }, { position: 'defender' }, { position: 'forward' }, { position: null }, { position: 'goalkeeper' }];
+    expect(positionSummary(team).text).toBe('1 POR · 1 DEF · 2 DEL');
+    expect(positionSummary(team).noGoalkeeper).toBe(false);
+  });
+  test('warns about no goalkeeper only with enough known positions', () => {
+    expect(positionSummary([{ position: 'forward' }, { position: 'forward' }, { position: 'defender' }]).noGoalkeeper).toBe(false);
+    expect(positionSummary([{ position: 'forward' }, { position: 'forward' }, { position: 'defender' }, { position: 'midfielder' }]).noGoalkeeper).toBe(true);
+    expect(positionSummary([]).text).toBe('');
+  });
+});

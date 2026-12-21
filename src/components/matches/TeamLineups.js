@@ -1,11 +1,12 @@
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { DEFAULT_AVATAR } from '../../utils/defaultAvatar';
-import { groupByTeam } from '../../utils/matchDetail';
+import { groupByTeam, positionShort, positionSummary } from '../../utils/matchDetail';
 
 // Apuntados por equipo (camiseta blanca / negra) con los huecos libres de cada uno.
 // Tocar un hueco libre elige esa camiseta para reservar.
 function PlayerTile({ player, friendStatus, onOpen, onLongPress, onAdd }) {
+  const position = positionShort(player.position);
   return (
     <TouchableOpacity
       style={[styles.tile, player.isFriend && styles.tileFriend]}
@@ -13,11 +14,16 @@ function PlayerTile({ player, friendStatus, onOpen, onLongPress, onAdd }) {
       onLongPress={() => player.id && onLongPress?.(player)}
       delayLongPress={300}
       accessibilityRole="button"
-      accessibilityLabel={`${player.username}${player.isFriend ? ', amigo' : ''}`}
+      accessibilityLabel={`${player.username}${position ? `, ${POSITION_NAMES[player.position]}` : ''}${player.isFriend ? ', amigo' : ''}`}
       accessibilityHint="Mantén pulsado para ver una vista previa del perfil"
     >
       <View style={[styles.ring, player.ticketColor === 'black' ? styles.ringBlack : player.ticketColor === 'white' ? styles.ringWhite : styles.ringOrange, player.isFriend && styles.ringFriend]}>
         <Image source={player.avatar ? { uri: player.avatar } : DEFAULT_AVATAR} defaultSource={DEFAULT_AVATAR} style={styles.avatar} />
+        {position ? (
+          <View style={[styles.pos, player.position === 'goalkeeper' && styles.posKeeper]}>
+            <Text style={[styles.posText, player.position === 'goalkeeper' && styles.posKeeperText]}>{position}</Text>
+          </View>
+        ) : null}
       </View>
       <Text style={[styles.name, player.isPlus && styles.namePlus]} numberOfLines={1}>{player.username}</Text>
       {player.isFriend ? <Text style={styles.friend}>AMIGO</Text>
@@ -41,8 +47,11 @@ function FreeSlot({ color, onPick }) {
   );
 }
 
+const POSITION_NAMES = { goalkeeper: 'portero', defender: 'defensa', midfielder: 'centrocampista', forward: 'delantero' };
+
 function Team({ color, title, players, left, renderPlayer, onPickSlot }) {
   const free = Math.max(0, Math.min(Number(left) || 0, 10));
+  const summary = positionSummary(players);
   return (
     <View style={styles.team}>
       <View style={styles.teamHeader}>
@@ -50,6 +59,12 @@ function Team({ color, title, players, left, renderPlayer, onPickSlot }) {
         <Text style={styles.teamTitle}>{title}</Text>
         <Text style={styles.teamCount}>{players.length}{left != null && color !== 'other' ? ` · ${free ? `${free} libre${free > 1 ? 's' : ''}` : 'completo'}` : ''}</Text>
       </View>
+      {summary.text ? (
+        <Text style={styles.summary}>
+          {summary.text}
+          {summary.noGoalkeeper ? <Text style={styles.noKeeper}>{'  ·  Sin portero'}</Text> : null}
+        </Text>
+      ) : null}
       <View style={styles.grid}>
         {players.map(renderPlayer)}
         {color !== 'other' && Array.from({ length: free }, (_, index) => <FreeSlot key={`free-${color}-${index}`} color={color} onPick={onPickSlot} />)}
@@ -74,7 +89,13 @@ export default function TeamLineups({ players, whiteLeft, blackLeft, statusFor, 
 
 const styles = StyleSheet.create({
   team: { marginTop: 12 },
-  teamHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+  teamHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
+  summary: { color: '#9a9aa2', fontSize: 11, fontWeight: '800', letterSpacing: 0.3, marginBottom: 6, marginLeft: 20 },
+  noKeeper: { color: '#FF7A32' },
+  pos: { position: 'absolute', bottom: -6, alignSelf: 'center', paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, backgroundColor: '#0d0d0f', borderWidth: 1, borderColor: '#3a3a40' },
+  posText: { color: '#fff', fontSize: 9, fontWeight: '900', letterSpacing: 0.4 },
+  posKeeper: { backgroundColor: '#FF5A00', borderColor: '#FF5A00' },
+  posKeeperText: { color: '#0d0d0f' },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1 },
   dotWhite: { backgroundColor: '#f4f4f4', borderColor: '#fff' },
   dotBlack: { backgroundColor: '#0b0b0d', borderColor: '#55555c' },
@@ -90,7 +111,7 @@ const styles = StyleSheet.create({
   ringOrange: { borderColor: '#FF5A00' },
   ringFriend: { borderColor: '#FF5A00' },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#22252b' },
-  name: { color: '#e8e8ec', fontSize: 11, fontWeight: '700', marginTop: 4, maxWidth: '100%' },
+  name: { color: '#e8e8ec', fontSize: 11, fontWeight: '700', marginTop: 7, maxWidth: '100%' },
   namePlus: { color: '#D9DFE8', fontWeight: '900' },
   friend: { color: '#FF5A00', fontSize: 9, fontWeight: '900', marginTop: 2 },
   add: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 3, backgroundColor: '#FF5A00', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },

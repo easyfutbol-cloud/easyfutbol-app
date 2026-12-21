@@ -156,6 +156,7 @@ export default function MatchScreen({ route, navigation }) {
         ticketColor,
         isFriend: matchFriends.some((friend) => Number(friend.id) === Number(userId)),
         isPlus: Boolean(Number(a.is_plus || 0)),
+        position: a.primary_position || null,
       });
     });
 

@@ -58,3 +58,20 @@ export function pickAvailableShirt(current, whiteLeft, blackLeft) {
   const other = current === 'white' ? 'black' : 'white';
   return Number(left[other]) > 0 ? other : current;
 }
+
+const POSITION_ORDER = ['goalkeeper', 'defender', 'midfielder', 'forward'];
+const POSITION_SHORT = { goalkeeper: 'POR', defender: 'DEF', midfielder: 'MED', forward: 'DEL' };
+
+export const positionShort = (position) => POSITION_SHORT[position] || null;
+
+/**
+ * "1 POR · 2 DEF · 3 DEL" de un equipo, contando solo a quien tiene posición.
+ * noGoalkeeper: ya hay gente (4 o más) con posición y ninguno es portero.
+ */
+export function positionSummary(players = []) {
+  const counts = {};
+  for (const player of players) if (POSITION_SHORT[player.position]) counts[player.position] = (counts[player.position] || 0) + 1;
+  const known = Object.values(counts).reduce((sum, value) => sum + value, 0);
+  const text = POSITION_ORDER.filter((position) => counts[position]).map((position) => `${counts[position]} ${POSITION_SHORT[position]}`).join(' · ');
+  return { counts, text, noGoalkeeper: known >= 4 && !counts.goalkeeper };
+}
