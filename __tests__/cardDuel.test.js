@@ -1,6 +1,8 @@
+jest.mock('../src/utils/featureUsage', () => ({ trackFeature: jest.fn() }));
 const React = require('react');
 const renderer = require('react-test-renderer');
 const CardDuel = require('../src/components/profile/CardDuel').default;
+const { trackFeature } = require('../src/utils/featureUsage');
 const { buildCardDuel, canDuel, duelResultText } = require('../src/utils/cardDuel');
 
 const card = (overall, values) => ({ overall, tier: 'gold', position: 'forward', provisional: false, matches_played: 12, attributes: Object.entries(values).map(([key, value]) => ({ key, label: key.toUpperCase(), value })) });
@@ -43,7 +45,11 @@ it('tocar la pantalla salta al resultado y se puede cerrar', async () => {
   expect(texts()).toContain('DUELO DE CARTAS');
   await renderer.act(async () => { tree.root.findAll((n) => n.props.accessibilityLabel === 'Saltar al resultado' && n.props.onPress)[0].props.onPress(); });
   expect(texts()).toEqual(expect.arrayContaining(['¡GANA TU CARTA!', 'Por 3-1 en asaltos', 'Repetir']));
-  const close = tree.root.findAll((n) => n.props.accessibilityRole === 'button' && n.props.onPress).at(-1);
+  expect(trackFeature).not.toHaveBeenCalled();
+  const share = tree.root.findAll((n) => n.props.accessibilityRole === 'button' && n.props.onPress && n.findAll((c) => c.type === 'Text' && c.props.children === 'Compartir').length)[0];
+  await renderer.act(async () => { share.props.onPress(); });
+  expect(trackFeature).toHaveBeenCalledWith('duel_shares');
+  const close = tree.root.findAll((n) => n.props.accessibilityRole === 'button' && n.props.onPress && n.findAll((c) => c.type === 'Text' && c.props.children === 'Cerrar').length)[0];
   await renderer.act(async () => { close.props.onPress(); });
   renderer.act(() => tree.unmount());
   expect(onClose).toHaveBeenCalled();

@@ -7,6 +7,7 @@ const find = (result, key) => result.features.find((feature) => feature.key === 
 test('solo se registran apartados con visitas, además de la base "app"', () => {
   assert.equal(isTrackableFeature('app'), true);
   assert.equal(isTrackableFeature('social'), true);
+  for (const key of ['card_duels', 'team_duels', 'duel_shares']) assert.equal(isTrackableFeature(key), true);
   assert.equal(isTrackableFeature('match_reviews'), false);
   assert.equal(isTrackableFeature('inventado'), false);
   assert.equal(isTrackableFeature(undefined), false);

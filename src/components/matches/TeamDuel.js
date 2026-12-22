@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { api } from '../../api/client';
 import { buildCardDuel } from '../../utils/cardDuel';
+import { trackFeature } from '../../utils/featureUsage';
 import { DuelStage } from '../profile/CardDuel';
 import { CARD_RATIO, INNER, SHIELD } from '../profile/PlayerCard';
 import { SocialAvatar } from '../social/SocialComponents';
@@ -71,6 +72,7 @@ export default function TeamDuel({ matchId, enabled, refreshKey, style }) {
     const me = data.my_team || 'white';
     const sides = { me, them: me === 'white' ? 'black' : 'white' };
     setOpen({ data, sides, duel: buildCardDuel(data[sides.me].card, data[sides.them].card) });
+    trackFeature('team_duels');
   }, [data]);
 
   if (!data && !open) return null;

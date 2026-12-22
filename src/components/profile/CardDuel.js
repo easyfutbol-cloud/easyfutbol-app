@@ -10,6 +10,7 @@ import { CARD_RATIO } from './PlayerCard';
 import { useReduceMotion } from './legendMotion';
 import { DuelShareModal } from './CardStories';
 import { buildCardDuel, duelResultText } from '../../utils/cardDuel';
+import { trackFeature } from '../../utils/featureUsage';
 
 const ME = '#ff5a00';
 const THEM = '#e6e8ec';
@@ -235,7 +236,7 @@ export function DuelStage({ visible, duel, heading, names, colors = { me: ME, th
           {done ? (
             <>
               <TouchableOpacity onPress={() => setReplay((n) => n + 1)} style={[styles.button, styles.secondary]} accessibilityRole="button"><Text style={styles.buttonText}>Repetir</Text></TouchableOpacity>
-              <TouchableOpacity onPress={() => setSharing(true)} style={[styles.button, { flex: 1.25, backgroundColor: ME }]} accessibilityRole="button"><Text style={styles.buttonText}>Compartir</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => { setSharing(true); trackFeature('duel_shares'); }} style={[styles.button, { flex: 1.25, backgroundColor: ME }]} accessibilityRole="button"><Text style={styles.buttonText}>Compartir</Text></TouchableOpacity>
               <TouchableOpacity onPress={onClose} style={[styles.button, styles.secondary]} accessibilityRole="button"><Text style={styles.buttonText}>Cerrar</Text></TouchableOpacity>
             </>
           ) : <Text style={styles.skip}>Toca para saltar</Text>}

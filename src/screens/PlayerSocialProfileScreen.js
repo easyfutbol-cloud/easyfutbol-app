@@ -14,6 +14,7 @@ import EquippedPlayerCard from '../components/profile/EquippedPlayerCard';
 import HeadToHeadCard from '../components/social/HeadToHeadCard';
 import CardDuel from '../components/profile/CardDuel';
 import { canDuel } from '../utils/cardDuel';
+import { trackFeature } from '../utils/featureUsage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import FlipCard from '../components/profile/FlipCard';
 import CardBack from '../components/profile/CardBack';
@@ -287,6 +288,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
         return;
       }
       setDuel(cardPlayer(res.data.user, res.data.card));
+      trackFeature('card_duels');
     } catch (error) {
       Alert.alert('Duelo de cartas', error.response?.data?.msg || 'No se pudo cargar tu carta');
     } finally {
