@@ -11,6 +11,13 @@ import { createSocialNotification } from './socialService.js';
 import { activePlusSql } from './subscriptionService.js';
 
 const PLAYED = "m.starts_at<UTC_TIMESTAMP() AND COALESCE(m.status,'')<>'cancelled'";
+/**
+ * Avisos al móvil del paquete Plus: informe mensual, dato en el aviso del
+ * resultado y subida de nivel de la carta. Apagados salvo PLUS_NOTICES=1 en el
+ * .env; el informe y la carta funcionan igual.
+ */
+export const plusNoticesOn = () => process.env.PLUS_NOTICES === '1';
+
 const MAX_LINKS = 3;
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -207,7 +214,7 @@ const SCHEDULER = 'plus-report';
 let started = false;
 let running = false;
 export function startPlusReportScheduler() {
-  if (started) return;
+  if (started || !plusNoticesOn()) return;
   started = true;
   registerScheduler(SCHEDULER, { maxAgeSeconds: 40 * 60 });
   const tick = async () => {

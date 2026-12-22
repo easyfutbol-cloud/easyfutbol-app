@@ -8,7 +8,7 @@ import { getSeasonStatsForUsers } from './profileShareService.js';
 import { concededInMatch, getDefenseIndex } from './defenseService.js';
 import { getHallOfFameCardStats, getHallOfFameTotals } from './hallOfFameService.js';
 import { activePlusSql } from './subscriptionService.js';
-import { getPlusTenure } from './playerReportService.js';
+import { getPlusTenure, plusNoticesOn } from './playerReportService.js';
 import { weekKey, shiftWeek } from './engagementRules.js';
 import { madridWallTimeToUtc, partsInMadrid, toMysqlUtc } from '../utils/madridDateTime.js';
 import {
@@ -515,7 +515,7 @@ export async function syncPlusCards({ db = pool, apply = false, notify = true, u
       "UPDATE user_weekly_cards SET card_json = JSON_SET(card_json, '$.plus.tier', ?) WHERE user_id = ? AND week_start = ? AND card_key = ?",
       [tier, id, PLUS_SLOT, PLUS_KEY]
     );
-    if (notify && tier > current) {
+    if (notify && plusNoticesOn() && tier > current) {
       await createSocialNotification(db, {
         userId: id, type: 'weekly_card', entityType: 'user', entityId: id,
         title: `💎 ${tier === 12 ? 'Un año' : `${tier} meses`} siendo Plus`,
