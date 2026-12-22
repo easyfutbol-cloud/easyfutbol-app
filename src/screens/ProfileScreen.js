@@ -744,7 +744,7 @@ export default function ProfileScreen({ navigation }) {
 
           <View style={styles.quickRow}>
             <TouchableOpacity style={[styles.quickTile, hasSubscription && styles.quickTilePlus]} onPress={() => navigation.navigate('Plus')} activeOpacity={0.84} accessibilityRole="button" accessibilityLabel={`Mi plan: ${subscriptionLabel}`}>
-              <Ionicons name={hasSubscription ? 'star' : 'sparkles-outline'} size={22} color="#F4C95D" />
+              <Ionicons name={hasSubscription ? 'star' : 'sparkles-outline'} size={22} color="#cdbfe8" />
               <Text style={styles.quickLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>Mi plan</Text>
               <Text style={styles.quickValue} numberOfLines={1}>{hasSubscription ? 'Plus activo' : 'Gratis'}</Text>
             </TouchableOpacity>
@@ -1238,7 +1238,7 @@ const styles = StyleSheet.create({
   pubActionText:{ color:'#fff', fontSize:14, fontWeight:'900' },
   quickRow:{ flexDirection:'row', flexWrap:'wrap', gap:10, marginBottom:spacing(2.5) },
   quickTile:{ flexBasis:'47%', flexGrow:1, backgroundColor:'rgba(20,20,24,0.55)', borderRadius:18, borderWidth:1, borderColor:'#2a2d33', paddingVertical:14, paddingHorizontal:8, alignItems:'center', gap:4 },
-  quickTilePlus:{ borderColor:'rgba(244,201,93,0.45)', backgroundColor:'rgba(67,49,11,0.6)' },
+  quickTilePlus:{ borderColor:'rgba(205,191,232,0.45)', backgroundColor:'rgba(46,28,71,0.75)' },
   quickLabel:{ color:'#fff', fontSize:13, fontWeight:'900', marginTop:2 },
   quickValue:{ color:'#9a9da4', fontSize:11, fontWeight:'700' },
   moreLabel:{ color:'#8d9097', fontSize:11, fontWeight:'900', letterSpacing:1.2, marginBottom:spacing(1), marginLeft:4 },

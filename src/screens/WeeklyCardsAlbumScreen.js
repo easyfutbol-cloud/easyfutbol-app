@@ -69,7 +69,7 @@ function Slot({ slot, state, owned, theme, width, mine, equipped, player, onOpen
     // Fin de año aún sin repartir: silueta hasta el 20 de diciembre, luego el diseño.
     body = <FinDeAnoAlbumSlot width={width} name={player.name} avatarUrl={player.avatarUrl} />;
   } else if (sealed) {
-    body = <PackArt width={width} />;
+    body = <PackArt width={width} tone={theme?.key === PLUS_CARD_KEY ? 'plus' : 'brand'} />;
   } else if (state === 'earned') {
     body = (
       <View>

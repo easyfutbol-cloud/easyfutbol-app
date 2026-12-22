@@ -2802,6 +2802,34 @@ function PlusMedal({ id }) {
   );
 }
 
+// Antigüedad (card.plus.tier): a los 3 meses, laurel alrededor del medallón; a los
+// 6, filo de brillantes en el marco; a los 12, corona sobre la cresta.
+const PLUS_LAUREL = [-1, 1].flatMap((side) => [0, 1, 2, 3, 4].map((i) => {
+  const a = Math.PI / 2 - side * (0.45 + i * 0.42);
+  return { x: PLUS_MEDAL.cx + 17 * Math.cos(a), y: PLUS_MEDAL.cy + 17 * Math.sin(a), rot: (a * 180) / Math.PI + 90 + side * 28 };
+}));
+const PLUS_STUDS = [48, 76, 104, 132, 160, 188].flatMap((y) => [[14, y], [186, y]]);
+
+// Va en el marco (rim): se apoya en la muesca de arriba, fuera del recorte del interior
+function PlusCrown({ id }) {
+  return (
+    <G transform="translate(100 13) scale(1.15)">
+      <Path d="M-11 5 L-12.5 -5 L-6 0 L0 -8 L6 0 L12.5 -5 L11 5 Z" fill={`url(#${id}-pgold)`} stroke="#1c0f2e" strokeWidth={1} strokeLinejoin="round" />
+      <Path d="M-9.5 2.6 H9.5" stroke="#5b4a80" strokeWidth={0.7} />
+      {[[-12.5, -6], [0, -9], [12.5, -6]].map(([x, y]) => <Circle key={x} cx={x} cy={y} r={1.6} fill="#ffffff" stroke="#1c0f2e" strokeWidth={0.5} />)}
+    </G>
+  );
+}
+
+function PlusTenureMarks({ id, tier }) {
+  return (
+    <G>
+      {tier >= 3 ? PLUS_LAUREL.map((l, i) => <Path key={`l${i}`} transform={`translate(${l.x.toFixed(2)} ${l.y.toFixed(2)}) rotate(${l.rot.toFixed(1)})`} d="M-4.4 0 Q0 -2.6 4.4 0 Q0 2.6 -4.4 0 Z" fill={`url(#${id}-pgold)`} stroke="#5b4a80" strokeWidth={0.25} />) : null}
+      {tier >= 6 ? PLUS_STUDS.map(([x, y]) => <Path key={`${x}-${y}`} d={`M${x} ${y - 4} L${x + 2.6} ${y} L${x} ${y + 4} L${x - 2.6} ${y} Z`} fill={`url(#${id}-pgold)`} stroke="#5b4a80" strokeWidth={0.4} />) : null}
+    </G>
+  );
+}
+
 function PlusGems({ id }) {
   return PLUS_GEMS.map(([x, y]) => {
     const g = gem(x, y, 6);
@@ -2887,12 +2915,13 @@ const plus = {
   over: (id, clock, card, live) => (
     <G>
       {live ? null : <Circle cx={PLUS_MEDAL.cx} cy={PLUS_MEDAL.cy} r={18} fill={`url(#${id}-medalglow)`} />}
+      <PlusTenureMarks id={id} tier={Number(card?.plus?.tier || 0)} />
       <PlusMedal id={id} />
       <PlusGems id={id} />
     </G>
   ),
   // Marco: moleteado fino, filete de platino y otro más fino por dentro
-  rim: (id) => (
+  rim: (id, clock, card) => (
     <G>
       <G transform="translate(100 145) scale(0.985) translate(-100 -145)">
         <Path d={SHIELD} fill="none" stroke="#b4a3d6" strokeWidth={2.2} strokeDasharray="0.5 1.3" strokeOpacity={0.25} />
@@ -2901,6 +2930,7 @@ const plus = {
       <G transform="translate(100 145) scale(0.955) translate(-100 -145)">
         <Path d={INNER} fill="none" stroke={`url(#${id}-pgold)`} strokeWidth={0.4} strokeOpacity={0.6} />
       </G>
+      {Number(card?.plus?.tier || 0) >= 12 ? <PlusCrown id={id} /> : null}
     </G>
   ),
   live: ({ id, u, clock }) => {

@@ -8,6 +8,7 @@ import { getSeasonStatsForUsers } from './profileShareService.js';
 import { concededInMatch, getDefenseIndex } from './defenseService.js';
 import { getHallOfFameCardStats, getHallOfFameTotals } from './hallOfFameService.js';
 import { activePlusSql } from './subscriptionService.js';
+import { getPlusTenure } from './playerReportService.js';
 import { weekKey, shiftWeek } from './engagementRules.js';
 import { madridWallTimeToUtc, partsInMadrid, toMysqlUtc } from '../utils/madridDateTime.js';
 import {
@@ -476,7 +477,7 @@ export async function syncPlusCards({ db = pool, apply = false, notify = true, u
        ) t`,
       [id, id]
     );
-    const plus = { since: since?.since || null };
+    const plus = { since: since?.since || null, tier: (await getPlusTenure(db, id)).tier };
     if (!apply) { results.push({ status: 'preview_grant', user_id: id, name: user.name, plus }); continue; }
     const base = await editionCardBase(db, user);
     if (!base) { results.push({ status: 'no_stats', user_id: id, name: user.name }); continue; }
@@ -494,13 +495,36 @@ export async function syncPlusCards({ db = pool, apply = false, notify = true, u
         entityType: 'user',
         entityId: id,
         title: '➕ Tu carta Plus',
-        body: 'Por ser Plus tienes una carta de edición especial de mármol negro y platino, con su portada. Ya está en tu álbum: póntela en el perfil.',
+        body: 'Por ser Plus tienes una carta de edición especial en mármol amatista, con su portada. Ya está en tu álbum: póntela en el perfil.',
         data: { screen: 'WeeklyCardsAlbum', card_key: PLUS_KEY },
         // Una al mes como mucho, aunque entre y salga del Plus varias veces
         dedupeKey: `plus-card:${id}:${month}`,
       }).catch((error) => console.error('[plus card notify]', error?.message || error));
     }
     results.push({ status: 'granted', user_id: id, name: user.name, plus });
+  }
+  // Antigüedad: a los 3, 6 y 12 meses la carta gana detalles (plus.tier)
+  const granted = new Set(grant.map(Number));
+  const gone = new Set(revoke.map(Number));
+  for (const id of ownedRows.map((r) => Number(r.user_id)).filter((id) => !granted.has(id) && !gone.has(id))) {
+    const { tier } = await getPlusTenure(db, id);
+    const current = Number((await loadPlusCard(db, id))?.plus?.tier || 0);
+    if (tier === current) continue;
+    if (!apply) { results.push({ status: 'preview_tier', user_id: id, tier }); continue; }
+    await db.query(
+      "UPDATE user_weekly_cards SET card_json = JSON_SET(card_json, '$.plus.tier', ?) WHERE user_id = ? AND week_start = ? AND card_key = ?",
+      [tier, id, PLUS_SLOT, PLUS_KEY]
+    );
+    if (notify && tier > current) {
+      await createSocialNotification(db, {
+        userId: id, type: 'weekly_card', entityType: 'user', entityId: id,
+        title: `💎 ${tier === 12 ? 'Un año' : `${tier} meses`} siendo Plus`,
+        body: 'Tu carta Plus ha subido de nivel: tiene detalles nuevos que solo dan los meses. Míralos en tu pantalla de socio.',
+        data: { screen: 'Plus' },
+        dedupeKey: `plus-tier:${id}:${tier}`,
+      }).catch((error) => console.error('[plus tier notify]', error?.message || error));
+    }
+    results.push({ status: 'tier', user_id: id, tier });
   }
   for (const id of revoke) {
     if (!apply) { results.push({ status: 'preview_revoke', user_id: id }); continue; }

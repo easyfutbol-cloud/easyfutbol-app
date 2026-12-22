@@ -8,6 +8,7 @@ import { radii, spacing, typography } from '../../theme';
 import { CoverArt } from './ProfileCover';
 import WeeklyCard from './WeeklyCard';
 import PlusSignatureSheet, { PlusSignatureButton } from './PlusSignatureSheet';
+import { PLUS } from '../plus/plusTheme';
 import { CARD_BY_KEY, PLUS_CARD_KEY } from '../../utils/weeklyCards';
 
 const COVER_CODE = `CARD:${PLUS_CARD_KEY}`;
@@ -63,7 +64,7 @@ export default function PlusShowcase({ isMember }) {
   const base = owned?.card || (card && !card.provisional ? card : null);
   const since = owned?.card?.plus?.since || null;
   const coverH = Math.round(width * 9 / 16);
-  const cardW = Math.min(200, Math.round(width * 0.54));
+  const cardW = Math.min(260, Math.round(width * 0.66));
   const overlap = Math.round(coverH * 0.42);
   const wearing = equipped === PLUS_CARD_KEY;
 
@@ -82,8 +83,6 @@ export default function PlusShowcase({ isMember }) {
 
   return (
     <View style={styles.wrap} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
-      <Text style={styles.eyebrow}>EDICIÓN ESPECIAL · SOLO PLUS</Text>
-      <Text style={styles.title}>Tu carta y tu portada Plus</Text>
       {width ? (
         <View style={{ height: coverH - overlap + cardW * 1.45 }}>
           <View style={[styles.cover, { width, height: coverH }]}>
@@ -96,14 +95,14 @@ export default function PlusShowcase({ isMember }) {
       ) : null}
       <Text style={styles.text}>
         {owned
-          ? `Es tuya${sinceText(since) ? ` desde ${sinceText(since)}` : ''}: animada y con tu media real. La conservas mientras sigas siendo Plus.`
+          ? `Miembro Plus${sinceText(since) ? ` desde ${sinceText(since)}` : ''}`
           : isMember
           ? 'Tu carta llegará a tu álbum después de tu primer partido, con aviso incluido.'
           : `Una carta que solo tienen los Plus${base ? ', con tu media real' : ''}, y su portada a juego con "Miembro desde". Te llega al hacerte Plus y es tuya mientras lo seas.`}
       </Text>
       {owned ? (
         <TouchableOpacity style={[styles.wear, wearing && styles.wearDone]} onPress={wear} disabled={saving || wearing} accessibilityRole="button">
-          <Ionicons name={wearing ? 'checkmark-circle' : 'sparkles'} size={18} color={wearing ? '#F4C95D' : '#161109'} />
+          <Ionicons name={wearing ? 'checkmark-circle' : 'sparkles'} size={18} color={wearing ? PLUS.accent : PLUS.ink} />
           <Text style={[styles.wearText, wearing && styles.wearTextDone]}>{wearing ? 'La llevas puesta' : saving ? 'Poniéndola…' : 'Ponerme carta y portada'}</Text>
         </TouchableOpacity>
       ) : null}
@@ -124,15 +123,13 @@ export default function PlusShowcase({ isMember }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: spacing(2.5) },
-  eyebrow: { color: '#F4C95D', ...typography.overline },
-  title: { color: '#fff', ...typography.heading, marginTop: 3, marginBottom: spacing(1.25) },
-  cover: { borderRadius: radii.medium, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(244,201,93,0.45)' },
+  wrap: { marginTop: 4 },
+  cover: { borderRadius: radii.medium, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(205,191,232,0.45)' },
   cardSlot: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   text: { color: 'rgba(255,255,255,0.78)', ...typography.body, textAlign: 'center', marginTop: spacing(1) },
-  wear: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#F4C95D', borderRadius: radii.medium, marginTop: spacing(1.25) },
-  wearDone: { backgroundColor: 'transparent', borderWidth: 1, borderColor: 'rgba(244,201,93,0.45)' },
-  wearText: { color: '#161109', ...typography.bodyStrong, fontWeight: '900' },
-  wearTextDone: { color: '#F4C95D' },
+  wear: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: PLUS.accent, borderRadius: radii.medium, marginTop: spacing(1.25) },
+  wearDone: { backgroundColor: 'transparent', borderWidth: 1, borderColor: 'rgba(205,191,232,0.45)' },
+  wearText: { color: PLUS.ink, ...typography.bodyStrong, fontWeight: '900' },
+  wearTextDone: { color: PLUS.accent },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', justifyContent: 'center', padding: 20 },
 });

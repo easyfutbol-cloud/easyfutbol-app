@@ -6,6 +6,7 @@ import { pool } from '../config/db.js';
 import { createSocialNotification } from './socialService.js';
 import { findNextSimilarMatch } from './retentionService.js';
 import { buildRepeatSuffix } from './retentionRules.js';
+import { getMatchHighlight } from './playerReportService.js';
 
 const STAT_COLUMN_BY_TYPE = { goal: 'goals', save: 'saves' };
 
@@ -131,7 +132,9 @@ export async function notifyMatchResultToPlayers(matchId) {
     try {
       // "¿Repites el jueves?" si ya está publicado el partido de la semana que viene.
       const next = await findNextSimilarMatch(pool, { matchId, userId: stat.user_id }).catch(() => null);
-      const body = buildResultNotificationBody(stat);
+      // A un Plus le llega ya su dato del partido ("Tu gol del 2-1…").
+      const highlight = await getMatchHighlight(pool, { matchId, userId: stat.user_id }).catch(() => null);
+      const body = [buildResultNotificationBody(stat), highlight && !highlight.locked ? highlight.text : null].filter(Boolean).join('\n').slice(0, 255);
       const ok = await createSocialNotification(pool, {
         userId: stat.user_id,
         type: 'post_match_summary',

@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { api } from '../api/client';
 import ScreenHeader from '../components/ScreenHeader';
 import PlayerStatsShareModal from '../components/PlayerStatsShareCard';
+import PlusHighlight from '../components/plus/PlusHighlight';
 import MilestonesBanner, { MILESTONES_BANNER_HEIGHT } from '../components/engagement/MilestonesBanner';
 import { markPostMatchCardSeen, wasPostMatchCardSeen } from '../components/PostMatchCardHost';
 import { SocialAvatar } from '../components/social/SocialComponents';
@@ -70,6 +71,7 @@ export default function PostMatchSummaryScreen({ route, navigation }) {
       {mvp?<View style={styles.mvpHero}><SocialAvatar name={mvp.name} uri={mvp.avatar_url} size={46}/><View style={{flex:1}}><Text style={styles.eyebrow}>MVP DEL PARTIDO</Text><Text style={styles.mvpName}>{mvp.name}</Text><Text style={styles.mvpStats}>{mvp.goals} goles · {mvp.assists} asistencias</Text></View><Ionicons name="star" size={26} color={colors.orange}/></View>:<Text style={styles.pending}>MVP pendiente de publicar</Text>}
     </LinearGradient>
     {personal?<View style={styles.personalCard}><Text style={styles.eyebrow}>TU ACTUACIÓN</Text><Text style={styles.personalResult}>{resultName[personal.result]||'Partido completado'}</Text><View style={styles.personalStats}><View><Text style={styles.personalValue}>{personal.goals}</Text><Text style={styles.personalLabel}>GOLES</Text></View><View><Text style={styles.personalValue}>{personal.assists}</Text><Text style={styles.personalLabel}>ASISTENCIAS</Text></View><View><Text style={styles.personalValue}>{personal.is_mvp?'Sí':'—'}</Text><Text style={styles.personalLabel}>MVP</Text></View></View><TouchableOpacity style={styles.cardButton} onPress={()=>setCardVisible(true)}><Ionicons name="image-outline" size={17} color="#050505"/><Text style={styles.cardButtonText}>Compartir mi tarjeta</Text></TouchableOpacity>{data.card_progress?<TouchableOpacity style={styles.cardButtonSecondary} onPress={()=>setRevealVisible(true)} accessibilityRole="button"><Ionicons name="id-card-outline" size={17} color={colors.orange}/><Text style={styles.cardButtonSecondaryText}>Ver mi carta</Text></TouchableOpacity>:null}</View>:null}
+    {data.plus_highlight?<PlusHighlight highlight={data.plus_highlight} onPress={()=>navigation.navigate('PlusReport')} style={styles.retentionCard}/>:null}
     {data.next_match?<RepeatMatchCard match={data.next_match} onPress={repeat} style={styles.retentionCard}/>:null}
     {data.feedback_pending&&!feedbackDone?<MatchFeedbackCard match={match} onDone={()=>setFeedbackDone(true)} style={styles.retentionCard}/>:null}
     <TeammateSuggestions players={data.suggested_friends} onOpenPlayer={openPlayer} style={styles.retentionCard}/>

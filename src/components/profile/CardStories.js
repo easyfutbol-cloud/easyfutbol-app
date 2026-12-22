@@ -91,6 +91,27 @@ export function NewCardShareModal({ visible, onClose, theme, card, player }) {
   );
 }
 
+/** El mes del informe Plus. data: un mes del informe; label: "Diciembre 2026". */
+export function ReportShareModal({ visible, onClose, data, label }) {
+  const rows = [['Partidos', data.matches], ['Victorias', data.wins], ['Goles', data.goals], ['Asistencias', data.assists], ['Paradas', data.saves], ['MVP', data.mvps], ['Jugadas que cambiaron el marcador', data.decisive]]
+    .filter(([name, value]) => value > 0 || name === 'Partidos');
+  return (
+    <ShareCardModal
+      visible={visible} onClose={onClose} title="Comparte tu mes" dialogTitle="Compartir mi mes" fallbackMessage={`📊 Mi ${label} en EasyFutbol: ${data.matches} partidos, ${data.goals} goles y ${data.assists} asistencias.`}
+      renderCard={(cardRef, cardWidth) => (
+        <StoryFrame cardRef={cardRef} cardWidth={cardWidth} title={label} titleColor="#ede6fa" sub="Mi informe Plus" glow="#7d6ca3" colors={['#3b2458', '#160b25', '#0a0512']} cta="Juega y mira cuánto pesas">
+          {(k) => rows.map(([name, value]) => (
+            <View key={name} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingHorizontal: 40 * k, minHeight: 142 * k, gap: 30 * k }}>
+              <Text numberOfLines={2} style={{ flex: 1, color: '#fff', fontSize: 52 * k, fontWeight: '800' }}>{name}</Text>
+              <Text style={{ color: '#ede6fa', fontSize: 104 * k, fontWeight: '900' }}>{value}</Text>
+            </View>
+          ))}
+        </StoryFrame>
+      )}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
   card: { width: '100%', aspectRatio: CARD_WIDTH / CARD_HEIGHT, backgroundColor: '#08090b', overflow: 'hidden' },
   title: { fontWeight: '900', textAlign: 'center', alignSelf: 'stretch' },

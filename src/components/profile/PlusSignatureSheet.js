@@ -7,7 +7,7 @@ import { resolveSocialAvatarUrl } from '../social/SocialComponents';
 // (así podemos pedirle otra si no se ve bien) y un admin la pone desde Panel →
 // Firmas Plus → "Poner firma recibida por WhatsApp". Aquí se ve en qué punto está.
 
-const GOLD = '#F4C95D';
+const GOLD = '#cdbfe8'; // amatista, como el resto de Plus
 const WHATSAPP_NUMBER = '34659152445';
 
 /** Estado de la firma de una carta Plus: none | pending | rejected | signed (+ pending encima de una ya puesta). */
@@ -87,9 +87,9 @@ export default function PlusSignatureSheet({ card, name, onBack }) {
 }
 
 const styles = StyleSheet.create({
-  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, alignSelf: 'stretch', borderWidth: 1, borderColor: '#6b5521', backgroundColor: '#1a160c', borderRadius: 12, paddingVertical: 12, marginTop: 10 },
+  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, alignSelf: 'stretch', borderWidth: 1, borderColor: '#5b4a80', backgroundColor: '#1c0f2e', borderRadius: 12, paddingVertical: 12, marginTop: 10 },
   buttonText: { color: GOLD, fontWeight: '800', fontSize: 15 },
-  sheet: { alignSelf: 'stretch', backgroundColor: '#141210', borderWidth: 1, borderColor: '#3d3218', borderRadius: 18, padding: 20, alignItems: 'center' },
+  sheet: { alignSelf: 'stretch', backgroundColor: '#150b22', borderWidth: 1, borderColor: '#3b2458', borderRadius: 18, padding: 20, alignItems: 'center' },
   title: { color: '#fff', fontSize: 20, fontWeight: '800', marginTop: 8 },
   lead: { color: '#d4d4d8', fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 6, marginBottom: 6 },
   whatsapp: { alignSelf: 'stretch', backgroundColor: 'rgba(37,211,102,0.08)', borderWidth: 1, borderColor: 'rgba(37,211,102,0.35)', borderRadius: 12, padding: 12, marginTop: 10 },
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
   whatsappButtonText: { color: '#fff', fontWeight: '800', fontSize: 15 },
   rejected: { flexDirection: 'row', gap: 8, alignSelf: 'stretch', backgroundColor: 'rgba(248,113,113,0.1)', borderRadius: 10, padding: 10, marginTop: 8 },
   rejectedText: { flex: 1, color: '#fecaca', fontSize: 13, lineHeight: 18 },
-  preview: { alignSelf: 'stretch', alignItems: 'center', backgroundColor: '#0b0a08', borderRadius: 12, borderWidth: 1, borderColor: '#3d3218', paddingVertical: 12, marginTop: 10 },
+  preview: { alignSelf: 'stretch', alignItems: 'center', backgroundColor: '#0a0512', borderRadius: 12, borderWidth: 1, borderColor: '#3b2458', paddingVertical: 12, marginTop: 10 },
   previewImage: { width: '80%', height: 70 },
   previewLabel: { color: '#a1a1aa', fontSize: 10, fontWeight: '900', letterSpacing: 1.2, marginTop: 6 },
   step: { flexDirection: 'row', alignItems: 'flex-start', alignSelf: 'stretch', marginTop: 12 },

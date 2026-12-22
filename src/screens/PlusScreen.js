@@ -1,20 +1,26 @@
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, AppState, Linking, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { api } from '../api/client';
-import { colors, layout, radii, shadows, spacing, typography } from '../theme';
+import { colors, layout, radii, spacing, typography } from '../theme';
 import { goBackOrFallback } from '../utils/navigation';
 import PlusShowcase from '../components/profile/PlusShowcase';
+import PackOpening from '../components/profile/PackOpening';
+import ReportTeaser from '../components/plus/ReportTeaser';
+import TenurePath from '../components/plus/TenurePath';
+import { PLUS } from '../components/plus/plusTheme';
+import { markPackOpened, offeredPacks, openedPacks, markPacksOffered, pendingPacks, storedUser } from '../utils/cardPacks';
+import { PLUS_CARD_KEY } from '../utils/weeklyCards';
 
 const BENEFITS = [
-  { icon: 'sparkles-outline', title: 'Carta y portada exclusivas', text: 'Una carta especial animada y su portada "Miembro desde", tuyas mientras seas Plus.' },
+  { icon: 'stats-chart-outline', title: 'Informe del jugador', text: 'Cuánto pesan tus goles, con quién te entiendes, cuándo marcas y cómo vas de forma. Los porteros tienen su propio apartado.' },
+  { icon: 'sparkles-outline', title: 'Carta y portada exclusivas', text: 'Una carta especial animada y su portada "Miembro desde", tuyas mientras seas Plus. Gana detalles a los 3, 6 y 12 meses.' },
   { icon: 'gift-outline', title: 'Sorteo de 5 EasyPass cada mes', text: 'Cada día 25 a las 16:00 la app sortea 5 EasyPass para un ganador entre los Plus. Entras automáticamente, sin hacer nada.' },
   { icon: 'ticket-outline', title: '1 EasyPass cada mes', text: 'Recíbelo automáticamente con cada renovación.' },
   { icon: 'pricetag-outline', title: '10% de descuento', text: 'Aplicado automáticamente al comprar packs de EasyPass.' },
   { icon: 'flash-outline', title: 'Prioridad en listas de espera', text: 'Tu solicitud Plus tendrá prioridad cuando se libere una plaza.' },
-  { icon: 'trophy-outline', title: 'Torneos antes que nadie', text: 'Acceso anticipado a las inscripciones de próximos torneos.' },
   { icon: 'time-outline', title: 'Cancelación más flexible', text: 'Recupera tu EasyPass cancelando con más de 4 horas de antelación.' },
   { icon: 'star-outline', title: 'Identidad Plus', text: 'Tu nombre aparecerá en platino dentro de EasyFutbol.' },
 ];
@@ -36,6 +42,11 @@ function nextRaffleLabel(now = new Date()) {
   return `25 de ${names[month]} a las 16:00`;
 }
 
+// Tras pagar, Stripe tarda unos segundos en avisar al servidor.
+const RETRY_MS = 2500;
+const MAX_RETRIES = 8;
+const euros = (cents) => `${(Number(cents || 0) / 100).toFixed(2).replace('.', ',')} €`;
+
 const formatRenewalDate = (value) => {
   if (!value) return null;
   const date = new Date(value);
@@ -54,7 +65,17 @@ export default function PlusScreen({ navigation }) {
   // Sede a la que irá el EasyPass mensual: hay que elegirla siempre antes de suscribirse.
   const [selectedLocationId, setSelectedLocationId] = useState(null);
 
+  const [member, setMember] = useState(null);
+  const [teaser, setTeaser] = useState(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [showcaseKey, setShowcaseKey] = useState(0);
+  const [pack, setPack] = useState(null); // la carta recién ganada, en su sobre
+  const [checking, setChecking] = useState(false);
+  const checkoutRef = useRef(false); // se abrió el pago y aún no es Plus
+  const packBusy = useRef(false);
+
   const loadStatus = useCallback(async () => {
+    let isMember = false;
     try {
       const [legacyResult, plansResult, subscriptionResult, locationsResult] = await Promise.allSettled([
         api.get('/plus/status'),
@@ -72,14 +93,72 @@ export default function PlusScreen({ navigation }) {
       if (legacyResult.status === 'rejected' && plansResult.status === 'rejected') {
         throw legacyResult.reason;
       }
+      isMember = Boolean(legacyResult.value?.data?.data?.is_plus || subscriptionResult.value?.data?.data?.entitlements?.plan);
+      // Lo que falte aquí no impide usar la pantalla: el apartado no sale y ya está.
+      if (isMember) setMember((await api.get('/plus/member').catch(() => null))?.data?.data || null);
+      else setTeaser((await api.get('/plus/report').catch(() => null))?.data?.data || null);
     } catch (error) {
       Alert.alert('EasyFutbol Plus', error?.response?.data?.msg || 'No se pudo consultar tu suscripción.');
     } finally {
       setLoading(false);
     }
+    return isMember;
   }, []);
 
-  useFocusEffect(useCallback(() => { loadStatus(); }, [loadStatus]));
+  // Bienvenida: la carta Plus llega en su sobre amatista. Sale sola una vez.
+  const offerPack = useCallback(async () => {
+    if (packBusy.current) return;
+    packBusy.current = true;
+    try {
+      const user = await storedUser();
+      if (!user?.id) return;
+      const { data } = await api.get('/weekly-cards/me');
+      const seen = [...await openedPacks(user.id), ...await offeredPacks(user.id)];
+      const item = pendingPacks(data?.cards, seen).find((card) => card.key === PLUS_CARD_KEY);
+      if (!item) return;
+      const profile = await api.get(`/player-profile/${user.id}`).then((res) => res.data?.user).catch(() => null);
+      await markPacksOffered(user.id, [item.key]);
+      setPack({ item, userId: user.id, equipped: data.equipped_card_key || null, player: { name: profile?.name || user.name, nickname: profile?.nickname || null, avatarUrl: profile?.avatar_url || user.avatar_url || null } });
+    } catch {
+      // Sin red: el sobre espera en el álbum.
+    } finally {
+      packBusy.current = false;
+    }
+  }, []);
+
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    loadStatus().then((isMember) => { if (active && isMember) offerPack(); });
+    return () => { active = false; };
+  }, [loadStatus, offerPack]));
+
+  // Al volver de pagar en Stripe la pantalla no cambia de foco: se consulta hasta que conste el alta.
+  useEffect(() => {
+    let timer = null;
+    let tries = 0;
+    const check = async () => {
+      const isMember = await loadStatus();
+      if (isMember) {
+        checkoutRef.current = false;
+        setChecking(false);
+        setShowcaseKey((n) => n + 1);
+        offerPack();
+        return;
+      }
+      tries += 1;
+      if (tries < MAX_RETRIES) timer = setTimeout(check, RETRY_MS);
+      else setChecking(false); // no pagó: la próxima vuelta a la app no insiste
+      if (tries >= MAX_RETRIES) checkoutRef.current = false;
+    };
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active' || !checkoutRef.current) return;
+      clearTimeout(timer);
+      tries = 0;
+      setChecking(true);
+      check();
+    });
+    return () => { clearTimeout(timer); subscription?.remove?.(); };
+  }, [loadStatus, offerPack]);
 
   const openStripeFlow = async (path, urlKey, body) => {
     try {
@@ -87,6 +166,7 @@ export default function PlusScreen({ navigation }) {
       const { data } = await api.post(path, body);
       const url = data?.[urlKey];
       if (!url) throw new Error('Stripe no devolvió un enlace válido');
+      if (urlKey === 'checkout_url') checkoutRef.current = true;
       await Linking.openURL(url);
     } catch (error) {
       Alert.alert('No se pudo continuar', error?.response?.data?.msg || error.message || 'Inténtalo de nuevo.');
@@ -160,297 +240,214 @@ export default function PlusScreen({ navigation }) {
   const giftStartDate = formatRenewalDate(currentSubscription?.current_period_start || status?.current_period_start);
   // Plus regalado sin caducidad (admins: plus:gift --permanent, hasta 2099)
   const isPermanentGift = isGift && new Date(currentSubscription?.current_period_end || status?.current_period_end || 0).getFullYear() >= 2099;
-  const displayedPlans = plans.length
-    ? plans.filter((plan) => plan.code === 'plus')
-    : [{ code:'plus', name:'EasyFutbol Plus', price_cents:999, checkout_available:true, benefits:{ monthly_easypass:1, easypass_discount_percent:10 } }];
+  const plan = plans.find((item) => item.code === 'plus') || { price_cents: 999, checkout_available: true };
+  const isMember = Boolean(currentPlan || status?.is_plus);
+  const suspended = Boolean(status?.plus_benefits_suspended);
+  const warnings = Number(status?.fair_play_warnings || 0);
+  const promo = plan.site_promo?.active && Number(plan.first_payment_cents) < Number(plan.price_cents);
+  const canSubscribe = Boolean(selectedLocationId) && plan.checkout_available !== false && !processing;
+  const monthly = Number(member?.easypass_received || 0);
+
+  const stateText = suspended
+    ? 'Has alcanzado 3 avisos este mes. Hasta el próximo mes podrás jugar comprando EasyPass normales, sin ventajas Plus.'
+    : isPermanentGift
+    ? 'Tienes EasyFutbol Plus permanente. No caduca, no se renueva y no se te cobrará nada.'
+    : isGift
+    ? `Te hemos regalado EasyFutbol Plus. Empieza el ${giftStartDate || 'día del regalo'} y termina el ${renewalDate || 'mismo día del mes siguiente'} a las 23:59. No se renueva ni se te cobrará nada.`
+    : isCancelled
+    ? `Tus ventajas estarán activas hasta ${renewalDate || 'el final del periodo'}.`
+    : `Próxima renovación: ${renewalDate || 'según tu periodo de Stripe'}.`;
+
+  const raffle = (
+    <View style={styles.card}>
+      <View style={styles.row}>
+        <Ionicons name="gift" size={26} color={PLUS.accent} />
+        <View style={styles.flex}>
+          <Text style={styles.cardTitle}>Sorteo de 5 EasyPass</Text>
+          <Text style={styles.cardText}>Entras sin hacer nada si llevas al menos 5 días siendo Plus. Próximo: {nextRaffleLabel()}.</Text>
+        </View>
+      </View>
+      <TouchableOpacity style={styles.rulesToggle} onPress={() => setRulesOpen((open) => !open)} accessibilityRole="button" accessibilityState={{ expanded: rulesOpen }}>
+        <Text style={styles.linkText}>Bases del sorteo</Text>
+        <Ionicons name={rulesOpen ? 'chevron-up' : 'chevron-down'} size={18} color={PLUS.accent} />
+      </TouchableOpacity>
+      {rulesOpen ? RAFFLE_RULES.map((rule) => <Text key={rule} style={styles.rule}>{rule}</Text>) : null}
+    </View>
+  );
+
+  const memberView = (
+    <>
+      <Text style={styles.title} accessibilityRole="header">EasyFutbol Plus</Text>
+      <View style={styles.pill}><View style={[styles.dot, suspended && { backgroundColor: colors.danger }]} /><Text style={styles.pillText}>{suspended ? 'Ventajas suspendidas' : isGift ? 'Plus de regalo' : 'Plus activo'}</Text></View>
+      {suspended ? <Text style={styles.warning}>{stateText}</Text> : null}
+      {!suspended && warnings > 0 ? <Text style={styles.warning}>Llevas {warnings} de 3 avisos este mes. Con 3 se suspenden las ventajas hasta el mes siguiente.</Text> : null}
+      <PlusShowcase key={showcaseKey} isMember />
+
+      <TouchableOpacity style={styles.report} onPress={() => navigation.navigate('PlusReport')} activeOpacity={0.86} accessibilityRole="button">
+        <LinearGradient colors={PLUS.hero} style={styles.reportInner}>
+          <Ionicons name="stats-chart" size={28} color={PLUS.bright} />
+          <View style={styles.flex}>
+            <Text style={styles.cardTitle}>Informe del jugador</Text>
+            <Text style={styles.cardText}>Cuánto pesas en tus partidos, tus conexiones y tu forma</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={22} color={PLUS.accent} />
+        </LinearGradient>
+      </TouchableOpacity>
+
+      {member ? <TenurePath months={member.months} next={member.next} /> : null}
+
+      {member && (monthly > 0 || member.saved_cents > 0) ? (
+        <View style={[styles.card, styles.facts]}>
+          {monthly > 0 ? <View style={styles.flex}><Text style={styles.factValue}>{monthly}</Text><Text style={styles.cardText}>EasyPass recibidos con Plus</Text></View> : null}
+          {member.saved_cents > 0 ? <View style={styles.flex}><Text style={styles.factValue}>{euros(member.saved_cents)}</Text><Text style={styles.cardText}>ahorrados en packs</Text></View> : null}
+        </View>
+      ) : null}
+
+      {raffle}
+
+      <Text style={styles.sectionTitle} accessibilityRole="header">Tu suscripción</Text>
+      <View style={styles.card}>
+        {suspended ? null : <Text style={styles.stateText}>{stateText}</Text>}
+        {!isGift && currentSubscription ? (
+          <View style={[styles.row, { marginTop: 14 }]}>
+            <Text style={[styles.cardText, styles.flex]}>{subscriptionLocationName ? `Tu EasyPass de cada mes va a ${subscriptionLocationName}.` : 'Tu EasyPass de cada mes vale en cualquier ciudad.'}</Text>
+            <TouchableOpacity style={styles.smallButton} onPress={changeLocation} disabled={processing || !locations.length} accessibilityRole="button"><Text style={styles.linkText}>{subscriptionLocationName ? 'Cambiar sede' : 'Elegir sede'}</Text></TouchableOpacity>
+          </View>
+        ) : null}
+        {!isGift ? (
+          <>
+            <TouchableOpacity style={styles.manageButton} onPress={() => openStripeFlow(currentPlan ? '/subscriptions/portal' : '/plus/portal', 'portal_url')} disabled={processing} accessibilityRole="button">
+              <Text style={styles.linkText}>{processing ? 'Abriendo Stripe…' : 'Gestionar pago y facturas'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.cancelButton} onPress={isCancelled ? () => updateRenewal(false) : confirmCancel} disabled={processing} accessibilityRole="button">
+              <Text style={isCancelled ? styles.linkText : styles.cancelText}>{isCancelled ? 'Reactivar renovación' : 'Cancelar suscripción'}</Text>
+            </TouchableOpacity>
+          </>
+        ) : null}
+      </View>
+    </>
+  );
+
+  const salesView = (
+    <>
+      <Text style={styles.title} accessibilityRole="header">EasyFutbol Plus</Text>
+      <Text style={styles.subtitle}>Más ventajas para jugar más, ahorrar y tener una carta solo para socios.</Text>
+      <PlusShowcase key={showcaseKey} isMember={false} />
+      {teaser?.locked && teaser.teaser ? <ReportTeaser teaser={teaser.teaser} /> : null}
+
+      <LinearGradient colors={PLUS.hero} style={styles.buy}>
+        <Text style={styles.price}>{euros(plan.price_cents)}<Text style={styles.period}> / mes</Text></Text>
+        {promo ? <Text style={styles.promo}>{plan.site_promo.label || 'Oferta'}: −{plan.site_promo.percent} %, primer mes a {euros(plan.first_payment_cents)}</Text> : null}
+        <Text style={styles.cardText}>Sin permanencia. Se cobra hoy y se renueva cada mes el mismo día; puedes cancelar cuando quieras.</Text>
+        <Text style={styles.cityLabel}>¿En qué sede juegas?</Text>
+        <View style={styles.cityRow}>
+          {locations.map((location) => {
+            const isSelected = Number(location.id) === Number(selectedLocationId);
+            return (
+              <TouchableOpacity key={location.id} style={[styles.cityButton, isSelected && styles.cityButtonActive]} onPress={() => setSelectedLocationId(Number(location.id))} accessibilityRole="radio" accessibilityState={{ selected: isSelected }}>
+                <Text style={[styles.cityButtonText, isSelected && { color: PLUS.ink }]}>{location.name}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        <Text style={[styles.cardText, { marginTop: 10 }]}>{selectedLocationName ? `Tu EasyPass de cada mes irá a tu saldo de ${selectedLocationName}.` : 'Tu EasyPass de cada mes solo servirá en esa ciudad.'}</Text>
+        <TouchableOpacity
+          style={[styles.subscribe, !canSubscribe && { opacity: 0.45 }]}
+          onPress={() => openStripeFlow('/subscriptions/plus/checkout', 'checkout_url', { location_id: selectedLocationId })}
+          disabled={!canSubscribe} accessibilityRole="button" accessibilityState={{ disabled: !canSubscribe }}
+        >
+          {checking ? <ActivityIndicator color={PLUS.ink} /> : (
+            <Text style={styles.subscribeText}>{processing ? 'Abriendo Stripe…' : plan.checkout_available === false ? 'Próximamente' : selectedLocationName ? `Hazte Plus en ${selectedLocationName}` : 'Elige tu sede'}</Text>
+          )}
+        </TouchableOpacity>
+      </LinearGradient>
+      {raffle}
+    </>
+  );
 
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="light-content" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={['#3D2D07', '#15130D', '#0A0C10']} style={styles.hero}>
-          <TouchableOpacity style={styles.backButton} onPress={() => goBackOrFallback(navigation, 'Profile')} accessibilityRole="button">
-            <Ionicons name="arrow-back" size={20} color={colors.white} />
-            <Text style={styles.backText}>Volver</Text>
-          </TouchableOpacity>
-          <View style={styles.plusMark}><Ionicons name="star" size={28} color="#161109" /></View>
-          <Text style={styles.eyebrow}>LA EXPERIENCIA PREMIUM</Text>
-          <Text style={styles.title}>EasyFutbol <Text style={styles.goldText}>Plus</Text></Text>
-          <Text style={styles.price}>9,99 €<Text style={styles.period}> / mes</Text></Text>
-          <Text style={styles.subtitle}>Más ventajas para jugar más, ahorrar y vivir EasyFutbol antes que nadie.</Text>
+        <TouchableOpacity style={styles.backButton} onPress={() => goBackOrFallback(navigation, 'Profile')} accessibilityRole="button">
+          <Ionicons name="arrow-back" size={20} color={colors.white} />
+          <Text style={styles.backText}>Volver</Text>
+        </TouchableOpacity>
+        {loading ? <ActivityIndicator color={PLUS.accent} style={{ marginVertical: 60 }} /> : isMember ? memberView : salesView}
 
-          {!loading ? <PlusShowcase isMember={Boolean(currentPlan || status?.is_plus)} /> : null}
-
-          {loading ? (
-            <ActivityIndicator color="#F4C95D" style={styles.loader} />
-          ) : currentPlan || status?.is_plus ? (
-            <View style={styles.activeCard}>
-              <View style={styles.activePill}><View style={[styles.activeDot, status?.plus_benefits_suspended && styles.suspendedDot]} /><Text style={styles.activePillText}>{status?.plus_benefits_suspended ? 'VENTAJAS SUSPENDIDAS' : isGift ? 'PLUS DE REGALO' : `${String(currentPlan || 'plus').toUpperCase()} ACTIVO`}</Text></View>
-              <Text style={styles.activeText}>
-                {status?.plus_benefits_suspended
-                  ? 'Has alcanzado 3 avisos este mes. Hasta el próximo mes podrás jugar comprando EasyPass normales, sin ventajas Plus.'
-                  : isPermanentGift
-                  ? 'Tienes EasyFutbol Plus permanente. No caduca, no se renueva y no se te cobrará nada.'
-                  : isGift
-                  ? `Te hemos regalado un mes de EasyFutbol Plus. Empieza el ${giftStartDate || 'día del regalo'} y termina el ${renewalDate || 'mismo día del mes siguiente'} a las 23:59. No se renueva ni se te cobrará nada.`
-                  : currentSubscription?.cancel_at_period_end || status?.cancel_at_period_end
-                  ? `Tus ventajas estarán activas hasta ${renewalDate || 'el final del periodo'}.`
-                  : `Próxima renovación: ${renewalDate || 'según tu periodo de Stripe'}.`}
-              </Text>
-              {!isGift && currentSubscription ? (
-                <View style={styles.locationRow}>
-                  <Text style={[styles.warningCounter, styles.locationText]}>
-                    {subscriptionLocationName ? `Sede: ${subscriptionLocationName} · tu EasyPass mensual se suma a esta ciudad` : 'Sin sede: tu EasyPass mensual vale en cualquier ciudad'}
-                  </Text>
-                  <TouchableOpacity style={styles.changeLocationButton} onPress={changeLocation} disabled={processing || !locations.length} accessibilityRole="button">
-                    <Ionicons name="location" size={14} color="#F4C95D" />
-                    <Text style={styles.changeLocationText}>{subscriptionLocationName ? 'Cambiar sede' : 'Elegir sede'}</Text>
-                  </TouchableOpacity>
-                </View>
-              ) : null}
-              <Text style={styles.warningCounter}>Avisos este mes: {Number(status?.fair_play_warnings || 0)}/3</Text>
-              {!isGift ? (
-                <TouchableOpacity style={styles.manageButton} onPress={() => openStripeFlow(currentPlan ? '/subscriptions/portal' : '/plus/portal', 'portal_url')} disabled={processing}>
-                  <Text style={styles.manageButtonText}>{processing ? 'Abriendo Stripe…' : 'Gestionar suscripción'}</Text>
-                </TouchableOpacity>
-              ) : null}
-              {!isGift ? (
-                isCancelled ? (
-                  <TouchableOpacity style={styles.cancelButton} onPress={() => updateRenewal(false)} disabled={processing} accessibilityRole="button">
-                    <Text style={styles.reactivateText}>Reactivar renovación</Text>
-                  </TouchableOpacity>
-                ) : (
-                  <TouchableOpacity style={styles.cancelButton} onPress={confirmCancel} disabled={processing} accessibilityRole="button">
-                    <Text style={styles.cancelText}>Cancelar suscripción</Text>
-                  </TouchableOpacity>
-                )
-              ) : null}
-            </View>
-          ) : (
-            <View>
-              <Text style={styles.cityLabel}>¿EN QUÉ SEDE JUEGAS?</Text>
-              <View style={styles.cityRow}>
-                {locations.map((location) => {
-                  const isSelected = Number(location.id) === Number(selectedLocationId);
-                  return (
-                    <TouchableOpacity
-                      key={location.id}
-                      style={[styles.cityButton, isSelected && styles.cityButtonActive]}
-                      onPress={() => setSelectedLocationId(Number(location.id))}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: isSelected }}
-                    >
-                      <Ionicons name="location" size={16} color={isSelected ? '#161109' : '#F4C95D'} />
-                      <Text style={[styles.cityButtonText, isSelected && styles.cityButtonTextActive]}>{location.name}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-              <Text style={styles.cityHint}>
-                {selectedLocationName
-                  ? `Tu EasyPass mensual se añadirá a tu saldo de ${selectedLocationName}.`
-                  : 'Elige tu sede: tu EasyPass mensual solo servirá en esa ciudad.'}
-              </Text>
-              <TouchableOpacity
-                style={[styles.subscribeButton, !selectedLocationId && styles.subscribeButtonDisabled]}
-                onPress={() => openStripeFlow('/subscriptions/plus/checkout', 'checkout_url', { location_id: selectedLocationId })}
-                disabled={processing || !selectedLocationId}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: processing || !selectedLocationId }}
-              >
-                <Text style={styles.subscribeButtonText}>{processing ? 'Abriendo Stripe…' : selectedLocationName ? `Hazte Plus en ${selectedLocationName}` : 'Elige tu sede'}</Text>
-                {!processing && selectedLocationId ? <Ionicons name="arrow-forward" size={20} color="#161109" /> : null}
-              </TouchableOpacity>
-            </View>
-          )}
-        </LinearGradient>
-
-        <View style={styles.billingNotice} accessibilityRole="summary">
-          <View style={styles.billingNoticeIcon}>
-            <Ionicons name="calendar" size={24} color="#F4C95D" />
-          </View>
-          <View style={styles.billingNoticeCopy}>
-            <Text style={styles.billingNoticeEyebrow}>IMPORTANTE · FACTURACIÓN</Text>
-            <Text style={styles.billingNoticeTitle}>Un mes desde tu alta</Text>
-            <Text style={styles.billingNoticeText}>
-              Al suscribirte se cobra el primer mes. Cada renovación llega un mes después: si te apuntas el día 15, el siguiente cobro es el 15 del mes siguiente.
-            </Text>
-            <View style={styles.billingRenewalRow}>
-              <Ionicons name="repeat" size={17} color={colors.orange} />
-              <Text style={styles.billingRenewalText}>Te cobramos cada mes el mismo día en que te diste de alta.</Text>
-            </View>
-          </View>
-        </View>
-
-        <Text style={styles.sectionEyebrow}>TU PLAN</Text>
-        <Text style={styles.sectionTitle}>EasyFutbol Plus</Text>
-        <View style={styles.planGrid}>
-          {displayedPlans.map((plan) => {
-            const isCurrent = currentPlan === plan.code || (!currentPlan && plan.code === 'plus' && status?.is_plus);
-            return (
-              <LinearGradient key={plan.code} colors={['#352B0C','#12110D']} style={styles.planCard}>
-                <View style={styles.planTopRow}>
-                  <Text style={styles.planMedal}>⭐️</Text>
-                  {isCurrent ? <View style={styles.currentPill}><Text style={styles.currentPillText}>TU PLAN</Text></View> : null}
-                </View>
-                <Text style={styles.planName}>{plan.name}</Text>
-                {!isCurrent && plan.site_promo?.active && Number(plan.first_payment_cents) < Number(plan.price_cents) ? (
-                  <Text style={styles.promoNote}>
-                    {String(plan.site_promo.label || 'Oferta').toUpperCase()} · −{plan.site_promo.percent}% · primer mes a {(Number(plan.first_payment_cents) / 100).toFixed(2).replace('.', ',')} €
-                  </Text>
-                ) : null}
-                <Text style={styles.planPrice}>{(Number(plan.price_cents || 0) / 100).toFixed(2).replace('.', ',')} €<Text style={styles.planPeriod}> / mes</Text></Text>
-                <Text style={styles.planBenefit}>✓ {Number(plan.benefits?.monthly_easypass || 0)} EasyPass al mes</Text>
-                <Text style={styles.planBenefit}>✓ {Number(plan.benefits?.easypass_discount_percent || 0)}% de descuento</Text>
-                <Text style={styles.planBenefit}>✓ Sorteo de 5 EasyPass cada mes</Text>
-                <Text style={styles.planBenefit}>✓ Cancelación hasta 4 horas antes</Text>
-                {!isCurrent ? (
-                  <View style={styles.planBillingNote}>
-                    <Ionicons name="information-circle" size={17} color="#F4C95D" />
-                    <Text style={styles.planBillingNoteText}>Cobro al contratar · renueva cada mes desde tu alta</Text>
+        {loading ? null : (
+          <>
+            <Text style={styles.sectionTitle} accessibilityRole="header">{isMember ? 'Lo que tienes por ser Plus' : 'Todo lo que incluye'}</Text>
+            <View style={styles.card}>
+              {BENEFITS.map((benefit, index) => (
+                <View key={benefit.title} style={[styles.benefit, index > 0 && styles.benefitLine]}>
+                  <Ionicons name={benefit.icon} size={23} color={PLUS.accent} />
+                  <View style={styles.flex}>
+                    <Text style={styles.benefitTitle}>{benefit.title}</Text>
+                    <Text style={styles.cardText}>{benefit.text}</Text>
                   </View>
-                ) : null}
-                {!isCurrent ? (
-                  <TouchableOpacity
-                    style={[styles.planButton, !plan.checkout_available && styles.planButtonDisabled]}
-                    disabled={processing || !plan.checkout_available}
-                    onPress={() => openStripeFlow(`/subscriptions/${plan.code}/checkout`, 'checkout_url')}
-                  >
-                    <Text style={styles.planButtonText}>{plan.checkout_available ? 'Elegir Plus' : 'Próximamente'}</Text>
-                  </TouchableOpacity>
-                ) : null}
-              </LinearGradient>
-            );
-          })}
-        </View>
-
-        <View style={styles.raffleCard}>
-          <View style={styles.raffleIcon}><Ionicons name="gift" size={26} color="#1d2129" /></View>
-          <View style={styles.benefitCopy}>
-            <Text style={styles.raffleEyebrow}>SORTEO MENSUAL</Text>
-            <Text style={styles.raffleTitle}>5 EasyPass cada mes</Text>
-            <Text style={styles.raffleText}>{currentPlan || status?.is_plus ? 'Ya participas: entras en cada sorteo mientras seas Plus.' : 'Hazte Plus y entra automáticamente en el sorteo de cada mes.'}</Text>
-            <Text style={styles.raffleNext}>Próximo sorteo: {nextRaffleLabel()}</Text>
-          </View>
-        </View>
-        <View style={styles.raffleRules}>
-          <Text style={styles.raffleRulesTitle}>Bases del sorteo</Text>
-          {RAFFLE_RULES.map((rule) => (
-            <View key={rule} style={styles.raffleRule}>
-              <Text style={styles.raffleBullet}>•</Text>
-              <Text style={styles.raffleRuleText}>{rule}</Text>
+                </View>
+              ))}
             </View>
-          ))}
-        </View>
+          </>
+        )}
 
-        <Text style={styles.sectionEyebrow}>VENTAJAS PLUS</Text>
-        <Text style={styles.sectionTitle}>Juega con ventaja</Text>
-        <View style={styles.benefitsList}>
-          {BENEFITS.map((benefit) => (
-            <View key={benefit.title} style={styles.benefitCard}>
-              <View style={styles.benefitIcon}><Ionicons name={benefit.icon} size={23} color="#F4C95D" /></View>
-              <View style={styles.benefitCopy}>
-                <Text style={styles.benefitTitle}>{benefit.title}</Text>
-                <Text style={styles.benefitText}>{benefit.text}</Text>
-              </View>
-              <Ionicons name="checkmark-circle" size={22} color={colors.success} />
-            </View>
-          ))}
-        </View>
-
-        <Text style={styles.terms}>Suscripción mensual con renovación automática. Puedes cancelarla en cualquier momento desde esta pantalla; las ventajas permanecen activas hasta el final del periodo pagado.</Text>
-        <Text style={styles.terms}>El acceso comienza al contratar y el primer cobro se realiza en ese momento. Cada renovación se cobra un mes después de la anterior, el mismo día del mes en que te diste de alta.</Text>
-        <Text style={styles.terms}>Sorteo mensual: cada día 25 a las 16:00 (hora española) la app sortea de forma aleatoria 5 EasyPass para un único ganador entre quienes son Plus sin interrupción desde al menos 5 días antes (el día 20 a las 16:00) hasta el momento del sorteo. El ganador recibe una notificación a las 16:00 del día 25.</Text>
-        <Text style={styles.terms}>Política de juego limpio: cancelar con 4 horas o menos o no asistir genera un aviso. Con 3 avisos, las ventajas Plus quedan suspendidas hasta el mes siguiente y las reservas deberán realizarse con EasyPass normales.</Text>
+        <Text style={styles.terms}>Suscripción mensual con renovación automática. El primer cobro se hace al contratar y cada renovación un mes después, el mismo día en que te diste de alta: si te apuntas el día 15, el siguiente cobro es el 15 del mes siguiente. Puedes cancelarla en cualquier momento desde esta pantalla; las ventajas siguen activas hasta el final del periodo pagado.</Text>
+        <Text style={styles.terms}>Juego limpio: cancelar con 4 horas o menos o no asistir genera un aviso. Con 3 avisos, las ventajas Plus quedan suspendidas hasta el mes siguiente y las reservas se hacen con EasyPass normales.</Text>
       </ScrollView>
+      {pack ? (
+        <PackOpening
+          item={pack.item} player={pack.player} equippedKey={pack.equipped}
+          onOpened={(key) => markPackOpened(pack.userId, key)}
+          onNext={() => { setPack(null); setShowcaseKey((n) => n + 1); }} onLater={() => setPack(null)}
+        />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: 'transparent' },
-  content: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', padding: layout.screenPadding, paddingBottom: spacing(6) },
-  hero: { borderRadius: radii.large, borderWidth: 1, borderColor: 'rgba(244,201,93,0.34)', padding: spacing(2), marginBottom: spacing(3), overflow: 'hidden', ...shadows.card },
-  backButton: { minHeight: layout.minTouchTarget, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing(0.75) },
+  content: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', padding: layout.screenPadding, paddingBottom: spacing(8), gap: 14 },
+  flex: { flex: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  backButton: { minHeight: layout.minTouchTarget, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6 },
   backText: { color: colors.white, ...typography.bodyStrong },
-  plusMark: { width: 56, height: 56, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F4C95D', marginTop: spacing(1) },
-  eyebrow: { color: '#F4C95D', ...typography.overline, marginTop: spacing(1.5) },
-  title: { color: colors.white, ...typography.display, marginTop: spacing(0.5) },
-  goldText: { color: '#F4C95D' },
-  price: { color: '#F4C95D', fontSize: 29, lineHeight: 35, fontWeight: '900', marginTop: spacing(1) },
-  period: { color: '#D7C995', fontSize: 15, fontWeight: '700' },
-  subtitle: { color: colors.textMuted, ...typography.body, maxWidth: 560, marginTop: spacing(0.75) },
-  loader: { marginVertical: spacing(2) },
-  subscribeButton: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing(0.75), backgroundColor: '#F4C95D', borderRadius: radii.medium, paddingHorizontal: spacing(2), marginTop: spacing(2) },
-  subscribeButtonDisabled: { opacity: 0.45 },
-  locationRow: { flexDirection: 'row', alignItems: 'center', gap: spacing(1), marginTop: spacing(0.5) },
-  locationText: { flex: 1, marginTop: 0 },
-  changeLocationButton: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, borderRadius: radii.medium, borderWidth: 1, borderColor: 'rgba(244,201,93,0.38)' },
-  changeLocationText: { color: '#F4C95D', fontSize: 12, fontWeight: '900' },
-  cityLabel: { color: '#F4C95D', ...typography.overline, marginTop: spacing(2) },
-  cityRow: { flexDirection: 'row', gap: spacing(1), marginTop: spacing(1) },
-  cityButton: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radii.medium, borderWidth: 1, borderColor: 'rgba(244,201,93,0.38)', backgroundColor: 'rgba(0,0,0,0.25)' },
-  cityButtonActive: { backgroundColor: '#F4C95D', borderColor: '#F4C95D' },
-  cityButtonText: { color: colors.white, fontWeight: '900', fontSize: 15 },
-  cityButtonTextActive: { color: '#161109' },
-  cityHint: { color: colors.textMuted, ...typography.caption, marginTop: spacing(1) },
-  subscribeButtonText: { color: '#161109', ...typography.bodyStrong, fontWeight: '900' },
-  activeCard: { backgroundColor: 'rgba(244,201,93,0.10)', borderWidth: 1, borderColor: 'rgba(244,201,93,0.26)', borderRadius: radii.medium, padding: spacing(1.5), marginTop: spacing(2) },
-  activePill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing(0.6) },
-  activeDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success },
-  suspendedDot: { backgroundColor:colors.danger },
-  activePillText: { color: '#F4C95D', ...typography.overline },
-  activeText: { color: colors.white, ...typography.body, marginTop: spacing(0.75) },
-  warningCounter: { color:'#F4C95D', ...typography.caption, marginTop:spacing(0.75), fontWeight:'900' },
-  manageButton: { minHeight: layout.minTouchTarget, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(244,201,93,0.38)', borderRadius: radii.medium, marginTop: spacing(1.25) },
-  manageButtonText: { color: '#F4C95D', ...typography.bodyStrong },
-  cancelButton: { minHeight: layout.minTouchTarget, alignItems: 'center', justifyContent: 'center', marginTop: spacing(0.5) },
-  cancelText: { color: 'rgba(255,255,255,0.55)', ...typography.body, textDecorationLine: 'underline' },
-  reactivateText: { color: '#F4C95D', ...typography.bodyStrong, textDecorationLine: 'underline' },
-  billingNotice: { flexDirection:'row',alignItems:'flex-start',gap:spacing(1.25),backgroundColor:'rgba(244,201,93,0.09)',borderWidth:1.5,borderColor:'rgba(244,201,93,0.50)',borderRadius:radii.large,padding:spacing(1.75),marginBottom:spacing(3) },
-  billingNoticeIcon: { width:46,height:46,borderRadius:15,backgroundColor:'rgba(244,201,93,0.13)',alignItems:'center',justifyContent:'center' },
-  billingNoticeCopy: { flex:1 },
-  billingNoticeEyebrow: { color:'#F4C95D',...typography.overline,fontSize:9 },
-  billingNoticeTitle: { color:colors.white,...typography.heading,marginTop:3 },
-  billingNoticeText: { color:colors.textMuted,...typography.body,marginTop:spacing(0.75) },
-  billingRenewalRow: { flexDirection:'row',alignItems:'flex-start',gap:7,backgroundColor:'rgba(0,0,0,0.20)',borderRadius:radii.medium,padding:spacing(1),marginTop:spacing(1) },
-  billingRenewalText: { flex:1,color:colors.white,...typography.caption },
-  sectionEyebrow: { color: '#F4C95D', ...typography.overline },
-  sectionTitle: { color: colors.white, ...typography.heading, marginTop: 3, marginBottom: spacing(1.5) },
-  raffleCard: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(217,223,232,0.45)', backgroundColor: 'rgba(217,223,232,0.08)', padding: 16, marginBottom: 10 },
-  raffleNext: { color: '#D9DFE8', fontSize: 13, fontWeight: '800', marginTop: 6 },
-  raffleRules: { borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.03)', padding: 14, marginBottom: 22 },
-  raffleRulesTitle: { color: '#fff', fontSize: 14, fontWeight: '900', marginBottom: 8 },
-  raffleRule: { flexDirection: 'row', gap: 8, marginBottom: 6 },
-  raffleBullet: { color: '#c7cfdb', fontSize: 13, lineHeight: 18 },
-  raffleRuleText: { flex: 1, color: '#b8b8be', fontSize: 13, lineHeight: 18 },
-  raffleIcon: { width: 50, height: 50, borderRadius: 14, backgroundColor: '#D9DFE8', alignItems: 'center', justifyContent: 'center' },
-  raffleEyebrow: { color: '#c7cfdb', fontSize: 11, fontWeight: '900', letterSpacing: 1.2 },
-  raffleTitle: { color: '#fff', fontSize: 18, fontWeight: '900', marginTop: 2 },
-  raffleText: { color: '#c9c9ce', fontSize: 13, lineHeight: 18, marginTop: 3 },
-  benefitsList: { gap: spacing(1) },
-  planGrid: { gap:spacing(1.25), marginBottom:spacing(3) },
-  planCard: { borderRadius:radii.large, borderWidth:1, borderColor:'rgba(244,201,93,0.30)', padding:spacing(2) },
-  proPlanCard: { borderColor:'rgba(255,188,45,0.65)' },
-  planTopRow: { flexDirection:'row', alignItems:'center', justifyContent:'space-between' },
-  planMedal: { fontSize:30 },
-  currentPill: { backgroundColor:'#F4C95D', borderRadius:radii.pill, paddingHorizontal:10, paddingVertical:5 },
-  currentPillText: { color:'#161109', fontSize:9, fontWeight:'900', letterSpacing:0.8 },
-  planName: { color:colors.white, ...typography.heading, marginTop:spacing(1) },
-  planPrice: { color:'#F4C95D', fontSize:26, fontWeight:'900', marginVertical:spacing(1) },
-  promoNote: { color:colors.orange, fontSize:11, fontWeight:'900', letterSpacing:0.6, marginTop:spacing(1) },
-  planPeriod: { color:'#D7C995', fontSize:13, fontWeight:'700' },
-  planBenefit: { color:colors.textMuted, ...typography.caption, marginTop:5 },
-  planBillingNote: { flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'rgba(244,201,93,0.08)',borderRadius:radii.small,padding:spacing(1),marginTop:spacing(1.25) },
-  planBillingNoteText: { flex:1,color:'#E7D9A6',fontSize:11,lineHeight:15,fontWeight:'800' },
-  planButton: { minHeight:48, borderRadius:radii.medium, backgroundColor:'#F4C95D', alignItems:'center', justifyContent:'center', marginTop:spacing(1.5) },
-  proPlanButton: { backgroundColor:'#FFB91F' },
-  planButtonDisabled: { backgroundColor:colors.surfaceElevated, opacity:0.75 },
-  planButtonText: { color:'#161109', ...typography.bodyStrong, fontWeight:'900' },
-  benefitCard: { minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: spacing(1.25), backgroundColor: 'rgba(20,20,24,0.55)', borderWidth: 1, borderColor: colors.border, borderRadius: radii.medium, padding: spacing(1.5) },
-  benefitIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(244,201,93,0.10)' },
-  benefitCopy: { flex: 1 },
-  benefitTitle: { color: colors.white, ...typography.bodyStrong },
-  benefitText: { color: colors.textMuted, ...typography.caption, marginTop: 3 },
-  terms: { color: colors.textSubtle, ...typography.caption, textAlign: 'center', marginTop: spacing(2.5) },
+  title: { color: colors.white, ...typography.display },
+  subtitle: { color: PLUS.muted, fontSize: 16, lineHeight: 23, marginTop: -6 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -6 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success },
+  pillText: { color: PLUS.accent, fontSize: 15, fontWeight: '800' },
+  warning: { color: '#fff', fontSize: 14, lineHeight: 20, borderRadius: radii.medium, backgroundColor: 'rgba(255,90,90,0.14)', padding: 14 },
+  card: { borderRadius: 20, backgroundColor: 'rgba(28,15,46,0.82)', padding: 18 },
+  cardTitle: { color: '#fff', fontSize: 17, fontWeight: '900' },
+  cardText: { color: PLUS.muted, fontSize: 14, lineHeight: 20, marginTop: 2 },
+  report: { borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: PLUS.line },
+  reportInner: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, minHeight: 84 },
+  facts: { flexDirection: 'row', gap: 16 },
+  factValue: { color: PLUS.bright, fontSize: 30, fontWeight: '900' },
+  rulesToggle: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  rule: { color: PLUS.muted, fontSize: 13, lineHeight: 19, marginBottom: 8 },
+  linkText: { color: PLUS.accent, fontSize: 15, fontWeight: '900' },
+  sectionTitle: { color: '#fff', fontSize: 22, fontWeight: '900', marginTop: 14 },
+  stateText: { color: '#fff', fontSize: 15, lineHeight: 22, fontWeight: '700' },
+  smallButton: { minHeight: 44, justifyContent: 'center' },
+  manageButton: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: PLUS.line, borderRadius: 14, marginTop: 16 },
+  cancelButton: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  cancelText: { color: PLUS.muted, fontSize: 15, textDecorationLine: 'underline' },
+  buy: { borderRadius: 20, borderWidth: 1, borderColor: PLUS.line, padding: 18 },
+  price: { color: '#fff', fontSize: 34, fontWeight: '900' },
+  period: { color: PLUS.muted, fontSize: 16, fontWeight: '700' },
+  promo: { color: colors.orange, fontSize: 15, fontWeight: '900', marginTop: 4, marginBottom: 4 },
+  cityLabel: { color: '#fff', fontSize: 16, fontWeight: '900', marginTop: 18 },
+  cityRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
+  cityButton: { flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderWidth: 1, borderColor: PLUS.line },
+  cityButtonActive: { backgroundColor: PLUS.accent, borderColor: PLUS.accent },
+  cityButtonText: { color: '#fff', fontWeight: '900', fontSize: 15 },
+  subscribe: { minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: PLUS.accent, marginTop: 16 },
+  subscribeText: { color: PLUS.ink, fontSize: 17, fontWeight: '900' },
+  benefit: { flexDirection: 'row', gap: 14, paddingVertical: 14 },
+  benefitLine: { borderTopWidth: 1, borderTopColor: 'rgba(205,191,232,0.12)' },
+  benefitTitle: { color: '#fff', fontSize: 16, fontWeight: '900' },
+  terms: { color: colors.textSubtle, fontSize: 12, lineHeight: 17, marginTop: 4 },
 });

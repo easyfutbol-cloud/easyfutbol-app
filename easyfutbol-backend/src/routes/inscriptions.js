@@ -7,6 +7,7 @@ import { sendPushNotification } from '../services/pushService.js';
 import { processWaitlistForMatch } from '../services/waitlistService.js';
 import { findNextSimilarMatch } from '../services/retentionService.js';
 import { getTeammateSuggestions } from '../services/teammateService.js';
+import { getMatchHighlight } from '../services/playerReportService.js';
 import { milestonesReachedInMatch } from '../services/milestonesService.js';
 import { createSocialNotification } from '../services/socialService.js';
 import { addPlusFairPlayWarning, getPlusFairPlayStatus } from '../services/plusFairPlayService.js';
@@ -270,6 +271,13 @@ router.get('/matches/:id/post-match', requireAuth, async (req, res) => {
         return [];
       })
       : [];
+    // El dato del informe Plus sobre este partido (a quien no es Plus solo se le dice que lo hay).
+    const plusHighlight = personal
+      ? await getMatchHighlight(pool, { matchId, userId: req.user.id }).catch((error) => {
+        console.error('[POST MATCH PLUS]', error?.message || error);
+        return null;
+      })
+      : null;
     const [[feedbackRow]] = await pool.query(
       'SELECT 1 AS found FROM match_feedback WHERE match_id=? AND user_id=? LIMIT 1',
       [matchId, req.user.id]
@@ -283,6 +291,7 @@ router.get('/matches/:id/post-match', requireAuth, async (req, res) => {
         feedback_pending: !feedbackRow,
         suggested_friends: suggestedFriends,
         card_progress: cardProgress,
+        plus_highlight: plusHighlight,
         milestones,
       },
     });

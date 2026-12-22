@@ -7,7 +7,7 @@ import { ActivityIndicator, Animated, Easing, Modal, PanResponder, Pressable, St
 import { LinearGradient } from 'expo-linear-gradient';
 import { api } from '../../api/client';
 import { albumCardBack } from '../../utils/cardBack';
-import { CARD_BY_KEY, VIA_LABELS } from '../../utils/weeklyCards';
+import { CARD_BY_KEY, PLUS_CARD_KEY, VIA_LABELS } from '../../utils/weeklyCards';
 import CardBack from './CardBack';
 import { Rays } from './CardProgressReveal';
 import { NewCardShareModal } from './CardStories';
@@ -15,6 +15,7 @@ import FlipCard from './FlipCard';
 import PackArt, { CUT_Y, PACK_ORANGE, PACK_RATIO } from './PackArt';
 import WeeklyCard from './WeeklyCard';
 import { useReduceMotion } from './legendMotion';
+import { PLUS } from '../plus/plusTheme';
 
 const SPARKS = 18;
 /** A partir de aquí, al soltar, el sobre termina de abrirse solo. */
@@ -34,6 +35,8 @@ function Opening({ item, theme, player, equippedKey, left = 0, onOpened, onEquip
   const reduceMotion = useReduceMotion();
   const size = Math.min(width - 110, 270, (height - 400) / PACK_RATIO);
   const u = size / 200;
+  const isPlus = item.key === PLUS_CARD_KEY; // sobre amatista, y al ponérsela va con su portada
+  const tone = isPlus ? 'plus' : 'brand';
   const [phase, setPhase] = useState('sealed'); // sealed → back → front
   const [saving, setSaving] = useState(false);
   const [equipped, setEquipped] = useState(equippedKey === item.key);
@@ -109,6 +112,7 @@ function Opening({ item, theme, player, equippedKey, left = 0, onOpened, onEquip
       setSaving(true);
       setError(null);
       await api.put('/weekly-cards/me/equipped', { card_key: item.key });
+      if (isPlus) await api.put('/player-profile/me/cover', { code: `CARD:${PLUS_CARD_KEY}` }).catch(() => {});
       setEquipped(true);
       onEquipped?.(item.key);
     } catch (e) {
@@ -125,14 +129,14 @@ function Opening({ item, theme, player, equippedKey, left = 0, onOpened, onEquip
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
-      <LinearGradient colors={phase === 'sealed' ? ['#17181c', '#0a0a0c', '#050506'] : [theme.base[0], '#0a0a0c', '#050506']} style={styles.page}>
+      <LinearGradient colors={phase === 'sealed' ? (isPlus ? PLUS.hero : ['#17181c', '#0a0a0c', '#050506']) : [theme.base[0], '#0a0a0c', '#050506']} style={styles.page}>
         <View style={styles.header}>
           {front ? (
             <Animated.View style={{ alignItems: 'center', opacity: v.final, transform: [{ scale: v.final.interpolate({ inputRange: [0, 1], outputRange: [1.5, 1] }) }] }} accessibilityLiveRegion="polite">
               <Text style={[styles.title, { color: theme.accent }]} numberOfLines={1} adjustsFontSizeToFit>{theme.title}</Text>
               <Text style={styles.sub}>{theme.level === 'legendary' ? 'Carta legendaria' : theme.level === 'special' ? 'Edición especial' : 'Ya está en tu álbum'}</Text>
             </Animated.View>
-          ) : <Text style={styles.heading}>{phase === 'sealed' ? '¡Tienes una carta nueva!' : 'Dale la vuelta'}</Text>}
+          ) : <Text style={styles.heading}>{phase === 'sealed' ? (isPlus ? '¡Ya eres Plus!' : '¡Tienes una carta nueva!') : 'Dale la vuelta'}</Text>}
         </View>
 
         <View style={{ width: size, height: size * PACK_RATIO }}>
@@ -142,7 +146,7 @@ function Opening({ item, theme, player, equippedKey, left = 0, onOpened, onEquip
               opacity: v.rise.interpolate({ inputRange: [0, 1], outputRange: [0.2, 0.45], extrapolate: 'clamp' }),
               transform: [{ rotate: v.spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }],
             }}>
-              <Rays color={phase === 'sealed' ? PACK_ORANGE : color} size={burst} />
+              <Rays color={phase === 'sealed' && !isPlus ? PACK_ORANGE : color} size={burst} />
             </Animated.View>
 
           {phase !== 'sealed' ? (
@@ -175,7 +179,7 @@ function Opening({ item, theme, player, equippedKey, left = 0, onOpened, onEquip
                     opacity: v.open.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }),
                     transform: [{ translateY: v.open.interpolate({ inputRange: [0, 1], outputRange: [0, height * 0.55] }) }],
                   }}>
-                    <PackArt width={size} piece="body" shine={reduceMotion ? null : v.shine} />
+                    <PackArt width={size} piece="body" tone={tone} shine={reduceMotion ? null : v.shine} />
                   </Animated.View>
                   <Animated.View style={[StyleSheet.absoluteFill, {
                     opacity: v.open.interpolate({ inputRange: [0, 0.5, 0.9], outputRange: [1, 1, 0], extrapolate: 'clamp' }),
@@ -185,7 +189,7 @@ function Opening({ item, theme, player, equippedKey, left = 0, onOpened, onEquip
                       { rotate: v.open.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '50deg'] }) },
                     ],
                   }]}>
-                    <PackArt width={size} piece="strip" shine={reduceMotion ? null : v.shine} />
+                    <PackArt width={size} piece="strip" tone={tone} shine={reduceMotion ? null : v.shine} />
                   </Animated.View>
                   {/* La luz que sale por el corte según avanza el dedo */}
                   <Animated.View pointerEvents="none" style={[styles.cut, {
@@ -224,8 +228,8 @@ function Opening({ item, theme, player, equippedKey, left = 0, onOpened, onEquip
             <>
               <Text style={[styles.via, error && { color: '#f87171' }]}>{error || VIA_LABELS[item.via] || ''}</Text>
               <View style={styles.buttons}>
-                <TouchableOpacity onPress={equip} disabled={saving || equipped} style={[styles.button, { backgroundColor: equipped ? '#2a2c32' : '#ff5a00' }]} accessibilityRole="button">
-                  {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{equipped ? 'La llevas puesta' : 'Ponérmela'}</Text>}
+                <TouchableOpacity onPress={equip} disabled={saving || equipped} style={[styles.button, { backgroundColor: equipped ? '#2a2c32' : isPlus ? PLUS.accent : '#ff5a00' }]} accessibilityRole="button">
+                  {saving ? <ActivityIndicator color="#fff" /> : <Text style={[styles.buttonText, isPlus && !equipped && { color: PLUS.ink }]} numberOfLines={1} adjustsFontSizeToFit>{equipped ? 'La llevas puesta' : isPlus ? 'Ponerme carta y portada' : 'Ponérmela'}</Text>}
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => setSharing(true)} style={[styles.button, styles.secondary]} accessibilityRole="button"><Text style={styles.buttonText}>Compartir</Text></TouchableOpacity>
               </View>
@@ -260,7 +264,7 @@ const styles = StyleSheet.create({
   hint: { color: '#d6d7db', fontSize: 15, fontWeight: '700', textAlign: 'center' },
   via: { color: '#b9bbc1', fontSize: 13, fontWeight: '700', textAlign: 'center', marginBottom: 12 },
   buttons: { flexDirection: 'row', gap: 10, alignSelf: 'stretch' },
-  button: { flex: 1, minHeight: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  button: { flex: 1, minHeight: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
   secondary: { backgroundColor: '#2a2c32' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '900' },
   link: { minHeight: 46, paddingHorizontal: 20, justifyContent: 'center', marginTop: 6 },

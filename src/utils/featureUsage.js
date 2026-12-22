@@ -19,6 +19,8 @@ const FEATURE_BY_ROUTE = {
   EasyPointsShop: 'easypoints_shop',
   MySeason: 'my_season',
   PostMatchSummary: 'post_match',
+  Plus: 'plus',
+  PlusReport: 'plus_report',
   Stats: 'rankings',
   Achievements: 'challenges',
   HomeTournament: 'tournaments',

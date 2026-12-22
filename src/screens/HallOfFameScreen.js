@@ -12,6 +12,7 @@ const HOF_THEME = CARD_BY_KEY['2026-hall-of-fame'];
 const CARD_WIDTH = 150;
 
 const GOLD = '#f4c95d';
+const PLATINUM = '#D9DFE8'; // los nombres Plus, como en el resto de la app
 const TIER_PREVIEW = 8;
 
 const longDate = (value) => new Date(value).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Madrid' });
@@ -160,7 +161,7 @@ function RecordCard({ record, onOpen }) {
         <TouchableOpacity key={holder.id ?? `x${index}`} disabled={!holder.id} onPress={() => onOpen(holder.id)} style={styles.holder} activeOpacity={0.85} accessibilityRole="button">
           <View style={styles.ring}><SocialAvatar uri={holder.avatar_url} name={holder.name} size={44} /></View>
           <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={[styles.holderName, holder.is_plus && { color: GOLD }]}>{holder.name}{holder.is_me ? ' (tú)' : ''}</Text>
+            <Text numberOfLines={1} style={[styles.holderName, holder.is_plus && { color: PLATINUM }]}>{holder.name}{holder.is_me ? ' (tú)' : ''}</Text>
             <Text numberOfLines={1} style={styles.holderMeta}>
               {holder.match_title ? `${holder.match_title} · ${longDate(holder.since)}` : `Desde el ${longDate(holder.since)}`}
             </Text>
@@ -204,7 +205,7 @@ function Tier({ tier, onOpen }) {
           {shown.map((m) => (
             <TouchableOpacity key={m.id} onPress={() => onOpen(m.id)} style={styles.member} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel={`${m.name}, desde el ${longDate(m.since)}`}>
               <View style={[styles.memberRing, m.is_me && { borderColor: '#ff5a00' }]}><SocialAvatar uri={m.avatar_url} name={m.name} size={46} /></View>
-              <Text numberOfLines={1} style={[styles.memberName, m.is_plus && { color: GOLD }]}>{m.is_me ? 'Tú' : shortName(m)}</Text>
+              <Text numberOfLines={1} style={[styles.memberName, m.is_plus && { color: PLATINUM }]}>{m.is_me ? 'Tú' : shortName(m)}</Text>
             </TouchableOpacity>
           ))}
         </View>

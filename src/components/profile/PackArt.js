@@ -23,11 +23,18 @@ const BODY = `M9 ${CUT_Y} L191 ${CUT_Y} Q188 150 191 246 Q191.5 258 194 262 L194
 const RIDGES = Array.from({ length: 47 }, (_, i) => 8 + i * 4);
 const CRIMPS = { strip: [0, 30], body: [260, 30] };
 
+// Colores del foil: la marca, o amatista para la carta Plus.
+const TONES = {
+  brand: { foil: ['#2c2d32', '#141518', '#060607'], seal: ['#d94b00', '#ff7a2e', PACK_ORANGE, '#ff6d1a', '#c24200'], line: PACK_ORANGE, title: 'CARTA NUEVA' },
+  plus: { foil: ['#4a2e70', '#24133b', '#0c0616'], seal: ['#7d6ca3', '#ede6fa', '#cdbfe8', '#d8ccf2', '#7d6ca3'], line: '#cdbfe8', tint: '#ede6fa', title: 'CARTA PLUS' },
+};
+
 // piece: 'strip' | 'body' | undefined (entero, para el hueco del álbum).
 // shine: valor animado 0→1 que pasa un brillo por el foil.
-export default function PackArt({ width, piece, shine }) {
+export default function PackArt({ width, piece, shine, tone = 'brand' }) {
+  const t = TONES[tone];
   const u = width / 200;
-  const id = `pack-${piece || 'all'}`;
+  const id = `pack-${tone}-${piece || 'all'}`;
   const url = (name) => `url(#${id}-${name})`;
   const pieces = piece ? [piece] : ['strip', 'body'];
   return (
@@ -35,16 +42,16 @@ export default function PackArt({ width, piece, shine }) {
       <Svg width={width} height={width * PACK_RATIO} viewBox="0 0 200 290" style={StyleSheet.absoluteFill}>
         <Defs>
           <RadialGradient id={`${id}-foil`} gradientUnits="userSpaceOnUse" cx="100" cy="136" r="170">
-            <Stop offset="0" stopColor="#2c2d32" />
-            <Stop offset="0.5" stopColor="#141518" />
-            <Stop offset="1" stopColor="#060607" />
+            <Stop offset="0" stopColor={t.foil[0]} />
+            <Stop offset="0.5" stopColor={t.foil[1]} />
+            <Stop offset="1" stopColor={t.foil[2]} />
           </RadialGradient>
           <LinearGradient id={`${id}-orange`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="200" y2="0">
-            <Stop offset="0" stopColor="#d94b00" />
-            <Stop offset="0.22" stopColor="#ff7a2e" />
-            <Stop offset="0.5" stopColor={PACK_ORANGE} />
-            <Stop offset="0.8" stopColor="#ff6d1a" />
-            <Stop offset="1" stopColor="#c24200" />
+            <Stop offset="0" stopColor={t.seal[0]} />
+            <Stop offset="0.22" stopColor={t.seal[1]} />
+            <Stop offset="0.5" stopColor={t.seal[2]} />
+            <Stop offset="0.8" stopColor={t.seal[3]} />
+            <Stop offset="1" stopColor={t.seal[4]} />
           </LinearGradient>
           {/* Volumen: los costados caen en sombra y el centro queda abombado */}
           <LinearGradient id={`${id}-volume`} gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="194" y2="0">
@@ -64,7 +71,7 @@ export default function PackArt({ width, piece, shine }) {
             <G key={name} clipPath={url(name)}>
               <Rect x="0" y="0" width="200" height="290" fill={url('foil')} />
               {/* Las líneas del campo, en tono sobre tono */}
-              <G fill="none" stroke={PACK_ORANGE} strokeOpacity="0.34" strokeWidth="1.6">
+              <G fill="none" stroke={t.line} strokeOpacity="0.34" strokeWidth="1.6">
                 <Circle cx="100" cy="132" r="66" />
                 <Path d="M0 132 H34 M166 132 H200" />
                 <Path d="M52 30 V46 H148 V30" />
@@ -88,9 +95,9 @@ export default function PackArt({ width, piece, shine }) {
       {piece !== 'strip' ? (
         <>
           <View style={[styles.center, { top: 72 * u }]}>
-            <Image source={ICON} resizeMode="contain" style={{ width: 128 * u, height: 120 * u }} />
+            <Image source={ICON} tintColor={t.tint} resizeMode="contain" style={{ width: 128 * u, height: 120 * u }} />
           </View>
-          <Text style={[styles.title, { top: 209 * u, fontSize: 21 * u }]}>CARTA NUEVA</Text>
+          <Text style={[styles.title, { top: 209 * u, fontSize: 21 * u }]}>{t.title}</Text>
         </>
       ) : null}
 

@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { pool } from '../config/db.js';
 import { requireAdmin, requireAuth } from '../middlewares/auth.js';
 import { getPlusFairPlayStatus } from '../services/plusFairPlayService.js';
+import { getPlayerReport, getPlusMember } from '../services/playerReportService.js';
 import { getSitePromo, getSitePromoStripeCouponId } from '../services/sitePromoService.js';
 
 const router = express.Router();
@@ -35,7 +36,6 @@ const serializeSubscription = (row, fairPlay = {}) => {
       monthly_easypass: 1,
       easypass_discount_percent: 10,
       waitlist_priority: benefitsActive,
-      tournament_early_access: benefitsActive,
       cancellation_deadline_hours: benefitsActive ? 4 : 8,
       golden_name: benefitsActive,
     },
@@ -56,6 +56,26 @@ router.get('/status', requireAuth, async (req, res) => {
   } catch (error) {
     console.error('[GET /plus/status]', error);
     return res.status(500).json({ ok: false, msg: 'No se pudo consultar EasyFutbol Plus' });
+  }
+});
+
+/** GET /api/plus/member — antigüedad y lo que ha recibido el socio (null si no es Plus). */
+router.get('/member', requireAuth, async (req, res) => {
+  try {
+    return res.json({ ok: true, data: await getPlusMember(pool, Number(req.user.id)) });
+  } catch (error) {
+    console.error('[GET /plus/member]', error);
+    return res.status(500).json({ ok: false, msg: 'No se pudieron cargar tus datos de socio' });
+  }
+});
+
+/** GET /api/plus/report — Informe del jugador. Sin Plus: { locked: true, teaser }. */
+router.get('/report', requireAuth, async (req, res) => {
+  try {
+    return res.json({ ok: true, data: await getPlayerReport(pool, Number(req.user.id)) });
+  } catch (error) {
+    console.error('[GET /plus/report]', error);
+    return res.status(500).json({ ok: false, msg: 'No se pudo cargar tu informe' });
   }
 });
 

@@ -15,6 +15,8 @@ const dryRun = process.argv.includes('--dry-run');
 const LABELS = {
   preview_grant: 'se le daría',
   preview_revoke: 'se le quitaría (ya no es Plus)',
+  preview_tier: 'su carta subiría de nivel por antigüedad',
+  tier: 'carta con el nivel de su antigüedad',
   granted: 'carta dada y aviso enviado',
   revoked: 'carta quitada',
   already: 'ya la tenía',

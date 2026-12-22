@@ -21,6 +21,8 @@ export const FEATURES = [
   { key: 'easypoints_shop', label: 'Tienda de EasyPoints', visits: true },
   { key: 'my_season', label: 'Mi temporada', visits: true },
   { key: 'post_match', label: 'Resumen del partido', visits: true },
+  { key: 'plus', label: 'EasyFutbol Plus', visits: true },
+  { key: 'plus_report', label: 'Informe del jugador (Plus)', visits: true },
   { key: 'rankings', label: 'Estadísticas y rankings', visits: true },
   { key: 'achievements', label: 'Logros', visits: true },
   { key: 'tournaments', label: 'Torneos', visits: true },

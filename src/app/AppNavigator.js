@@ -74,6 +74,7 @@ import AdminUsersScreen from '../screens/AdminUsersScreen';
 import AdminReportsScreen from '../screens/AdminReportsScreen';
 import EasyPassScreen from '../screens/EasyPassScreen';
 import PlusScreen from '../screens/PlusScreen';
+import PlusReportScreen from '../screens/PlusReportScreen';
 import HomeTournamentScreen from '../screens/tournament/hometournamentscreen';
 import TournamentDetailScreen from '../screens/tournament/tournamentdetailscreen';
 import TournamentRulesScreen from '../screens/tournament/TournamentRulesScreen';
@@ -205,6 +206,7 @@ export default function AppShell({ currentRouteName }) {
         <Stack.Screen name="Achievements" component={ChallengesScreen} />
         <Stack.Screen name="EasyPass" component={EasyPassScreen} />
         <Stack.Screen name="Plus" component={PlusScreen} />
+        <Stack.Screen name="PlusReport" component={PlusReportScreen} />
         <Stack.Screen name="AdminPanel" component={AdminPanelScreen} />
         <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} />
         <Stack.Screen name="AdminBusinessKpis" component={AdminBusinessKpisScreen} />

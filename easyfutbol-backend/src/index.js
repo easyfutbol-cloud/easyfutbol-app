@@ -62,6 +62,7 @@ import weeklyAwards from './routes/weeklyAwards.js';
 import weeklyCards from './routes/weeklyCards.js';
 import { startWeeklyCardsScheduler } from './services/weeklyCardService.js';
 import { startPlusRaffleScheduler } from './services/plusRaffleService.js';
+import { startPlusReportScheduler } from './services/playerReportService.js';
 import adminWeeklyAwards from './routes/adminWeeklyAwards.js';
 import surveys from './routes/surveys.js';
 import adminSurveys from './routes/adminSurveys.js';
@@ -247,6 +248,7 @@ process.on('uncaughtException', (error) => {
       startFriendLeagueScheduler();
       startWeeklyCardsScheduler();
       startPlusRaffleScheduler();
+      startPlusReportScheduler();
     });
   } catch (e) {
     console.error('❌ DB no responde:', e.message);
