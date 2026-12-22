@@ -11,7 +11,7 @@ import { LAYERS, renderVoteMeVideo } from '../services/voteMeVideoService.js';
 
 const router = express.Router();
 
-/** GET /api/weekly-lineup/current — votación abierta + mis votos */
+/** GET /api/weekly-lineup/current — votación abierta + mis votos. ?summary=1 (Inicio): sin cartas, que cuestan más. */
 router.get('/current', requireAuth, async (req, res) => {
   try {
     const [[poll]] = await pool.query("SELECT id FROM weekly_lineup_polls WHERE status='open' ORDER BY week_start DESC LIMIT 1");
@@ -19,7 +19,9 @@ router.get('/current', requireAuth, async (req, res) => {
 
     const data = await getPollWithCandidates(poll.id);
     // Las cartas para votar de forma visual; si fallan, se vota igual con la foto.
-    await attachLineupCards(data.candidates).catch((error) => console.error('[weekly-lineup cards]', error?.message || error));
+    if (req.query.summary !== '1') {
+      await attachLineupCards(data.candidates).catch((error) => console.error('[weekly-lineup cards]', error?.message || error));
+    }
     const [myVotes] = await pool.query(
       'SELECT position, candidate_id FROM weekly_lineup_votes WHERE poll_id=? AND user_id=?',
       [poll.id, req.user.id]

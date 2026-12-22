@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Share, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Share } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { captureRef } from 'react-native-view-shot';
@@ -39,6 +39,7 @@ export default function WeeklyLineupResultScreen({ navigation }) {
   const [poll, setPoll] = useState(null);
   const [winners, setWinners] = useState(null);
   const [sharing, setSharing] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const [containerWidth, setContainerWidth] = useState(0);
   const shareCardRef = useRef(null);
 
@@ -48,8 +49,9 @@ export default function WeeklyLineupResultScreen({ navigation }) {
       const res = await api.get('/weekly-lineup/latest-result');
       setPoll(res.data?.poll || null);
       setWinners(res.data?.winners || null);
+      setLoadError(null);
     } catch (e) {
-      Alert.alert('Error', e?.response?.data?.msg || e.message || 'No se pudo cargar el resultado');
+      setLoadError(e?.response?.data?.msg || 'Revisa tu conexión e inténtalo otra vez.');
     } finally {
       setLoading(false);
     }
@@ -99,9 +101,14 @@ export default function WeeklyLineupResultScreen({ navigation }) {
           <Ionicons name="arrow-back" size={18} color="#ccc" />
           <Text style={styles.backText}>Volver</Text>
         </TouchableOpacity>
-        <Ionicons name="trophy-outline" size={40} color="#444" />
-        <Text style={styles.emptyTitle}>Todavía no hay ningún 8 publicado</Text>
-        <Text style={styles.emptySubtitle}>En cuanto se cierre la primera votación semanal aparecerá aquí.</Text>
+        <Ionicons name={loadError ? 'cloud-offline-outline' : 'trophy-outline'} size={40} color={loadError ? '#aaa' : '#444'} />
+        <Text style={styles.emptyTitle}>{loadError ? 'No se ha podido cargar el 8' : 'Todavía no hay ningún 8 publicado'}</Text>
+        <Text style={[styles.emptySubtitle, loadError && styles.errorSubtitle]}>{loadError || 'En cuanto se cierre la primera votación semanal aparecerá aquí.'}</Text>
+        {loadError ? (
+          <TouchableOpacity style={styles.retryButton} onPress={fetchResult} accessibilityRole="button">
+            <Text style={styles.shareButtonText}>Reintentar</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
     );
   }
@@ -149,6 +156,8 @@ const styles = StyleSheet.create({
   backText: { color: '#ccc', fontSize: 13, fontWeight: '700' },
   emptyTitle: { color: '#fff', fontSize: 18, fontWeight: '800', marginTop: 14, textAlign: 'center' },
   emptySubtitle: { color: '#888', fontSize: 13, marginTop: 6, textAlign: 'center', lineHeight: 19 },
+  errorSubtitle: { color: '#ccc' },
+  retryButton: { backgroundColor: '#ff5a00', borderRadius: 14, paddingVertical: 13, paddingHorizontal: 26, marginTop: 18 },
   screenSubtitle: { color: '#999', fontSize: 13, marginBottom: 14, textAlign: 'center' },
   templateRound: { borderRadius: 16, overflow: 'hidden' },
   templateWrap: { width: '100%', aspectRatio: TEMPLATE_ASPECT_RATIO, overflow: 'hidden', backgroundColor: '#c1410a' },

@@ -14,9 +14,11 @@ import WrappedBanner from '../wrapped/WrappedBanner';
 import FinDeAnoTeaser from '../profile/FinDeAnoTeaser';
 import { teaserPhase } from '../profile/finDeAnoTeaserDates';
 import { isWrappedSeason } from '../../utils/wrapped';
+import LineupVoteCard from './LineupVoteCard';
+import { lineupVoteState } from '../../utils/lineupVote';
 
 // Inicio: saludo con tu carta, tus EasyPass y goles, Plus y El 8 en dos iconos,
-// tu próximo partido en grande, como mucho una tarjeta de temporada (fin de año
+// tu próximo partido en grande, la votación del 8 de la semana, como mucho una tarjeta de temporada (fin de año
 // o wrapped, que desaparecen solas) y los partidos con plazas de tu sede.
 // Todo sale de endpoints que ya existen.
 
@@ -104,6 +106,7 @@ export default function HomeDashboard({ navigation, isLogged, isFocused, require
   const [mine, setMine] = useState(null);
   const [season, setSeason] = useState(null);
   const [card, setCard] = useState(null);
+  const [lineup, setLineup] = useState(null);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -120,7 +123,7 @@ export default function HomeDashboard({ navigation, isLogged, isFocused, require
       .catch(() => { if (active) setOpen([]); });
 
     if (!isLogged) {
-      setMine(null); setSeason(null); setCard(null);
+      setMine(null); setSeason(null); setCard(null); setLineup(null);
       return () => { active = false; };
     }
     readSplashCard().then((data) => { if (active) setCard(data); }).catch(() => {});
@@ -142,9 +145,15 @@ export default function HomeDashboard({ navigation, isLogged, isFocused, require
     api.get('/stats/me/season')
       .then((res) => { if (active) setSeason(res.data?.data || {}); })
       .catch(() => { if (active) setSeason({}); });
+    // summary: sin las cartas de los candidatos, que aquí no se pintan.
+    api.get('/weekly-lineup/current', { params: { summary: 1 } })
+      .then((res) => { if (active) setLineup(res.data || null); })
+      .catch(() => {});
     return () => { active = false; };
   }, [isLogged]));
 
+  const lineupState = lineup ? lineupVoteState(lineup, now) : null;
+  const votePending = lineupState?.phase === 'pending' || lineupState?.phase === 'partial';
   const myIds = new Set((mine || []).map((m) => String(m.id)));
   const next = mine && mine[0];
   const others = (open || []).filter((m) => !myIds.has(String(m.id)));
@@ -179,8 +188,9 @@ export default function HomeDashboard({ navigation, isLogged, isFocused, require
             <TouchableOpacity onPress={() => navigation.navigate('Plus')} style={[styles.quickBtn, styles.quickPlus]} accessibilityRole="button" accessibilityLabel="EasyFutbol Plus y sorteo mensual">
               <Ionicons name="diamond" size={18} color="#1d2129" />
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => navigation.navigate('WeeklyLineupVote')} style={styles.quickBtn} accessibilityRole="button" accessibilityLabel="El 8 de la semana">
-              <Ionicons name="people" size={18} color="#fff" />
+            <TouchableOpacity onPress={() => navigation.navigate('WeeklyLineupVote')} style={styles.quickBtn} accessibilityRole="button" accessibilityLabel={votePending ? 'El 8 de la semana, tienes la votación pendiente' : 'El 8 de la semana'}>
+              <Ionicons name="trophy" size={18} color="#fff" />
+              {votePending ? <View style={styles.quickDot} /> : null}
             </TouchableOpacity>
           </View>
         </View>
@@ -224,6 +234,8 @@ export default function HomeDashboard({ navigation, isLogged, isFocused, require
           onPress={() => (isLogged ? goTo(navigation, 'Matchs') : requireAuth('Matchs'))}
         />
       )}
+
+      {isLogged ? <LineupVoteCard state={lineupState} navigation={navigation} /> : null}
 
       {/* Una sola tarjeta de temporada: la carta de fin de año y, si no, el wrapped */}
       {isLogged && teaserPhase(now.getTime()) ? (
@@ -321,6 +333,7 @@ const styles = StyleSheet.create({
   helloName: { color: '#fff', fontSize: 24, fontWeight: '900', letterSpacing: -0.5 },
   quick: { flexDirection: 'row', gap: 8 },
   quickBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: ORANGE, backgroundColor: 'rgba(20,20,24,0.55)', alignItems: 'center', justifyContent: 'center' },
+  quickDot: { position: 'absolute', top: -3, right: -3, width: 13, height: 13, borderRadius: 7, backgroundColor: ORANGE, borderWidth: 2, borderColor: '#0d0d0f' },
   quickPlus: { backgroundColor: '#D9DFE8', borderColor: '#D9DFE8' },
   hero: { marginTop: 18, borderRadius: 22, overflow: 'hidden', backgroundColor: '#141416' },
   heroLoading: { height: 250, alignItems: 'center', justifyContent: 'center' },

@@ -69,6 +69,7 @@ export default function AppMenu({ currentRouteName }) {
 
   const baseItems = [
     ...(isLogged ? [{ label: 'Notificaciones', screen: 'Notifications', icon:'notifications-outline', badge:unreadNotifications }] : []),
+    ...(isLogged ? [{ label: 'El 8 de la semana', screen: 'WeeklyLineupVote' }] : []),
     { label: 'Torneos', screen: 'HomeTournament' },
     ...(isLogged ? [{ label: 'Racha y retos', screen: 'Challenges' }] : []),
     { label: 'Estadísticas', screen: 'Stats' },

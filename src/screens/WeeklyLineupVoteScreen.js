@@ -7,6 +7,7 @@ import * as Sharing from 'expo-sharing';
 import { api } from '../api/client';
 import { resolveSocialAvatarUrl } from '../components/social/SocialComponents';
 import { avatarSource } from '../utils/defaultAvatar';
+import { firstPendingStep } from '../utils/lineupVote';
 import EquippedPlayerCard from '../components/profile/EquippedPlayerCard';
 import { CARD_RATIO } from '../components/profile/PlayerCard';
 import LineupPitch, { TEMPLATE_ASPECT_RATIO } from '../components/weeklyLineup/LineupPitch';
@@ -121,11 +122,8 @@ export default function WeeklyLineupVoteScreen({ navigation }) {
       setMyVotes(votes);
       setLimits(posLimits);
       setNomination(res.data?.my_nomination || null);
-      // Si ya tenía su 8 completo, entra directamente a verlo.
-      if (firstLoad.current) {
-        const complete = POSITIONS.every((p) => (votes[p] || []).length >= (posLimits[p] ?? DEFAULT_LIMITS[p]) || !(res.data?.candidates?.[p] || []).length);
-        setStep(complete ? SUMMARY_STEP : 0);
-      }
+      // Entra por donde lo dejó: la primera posición sin completar o, si ya está todo, su 8.
+      if (firstLoad.current) setStep(firstPendingStep({ candidates: res.data?.candidates, limits: posLimits, votes }));
       firstLoad.current = false;
     } catch (e) {
       Alert.alert('Error', e?.response?.data?.msg || e.message || 'No se pudo cargar la votación');
@@ -255,9 +253,8 @@ export default function WeeklyLineupVoteScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <View style={styles.topBar}>
-        <TouchableOpacity style={styles.backRow} onPress={() => (step > 0 && !isSummary ? goTo(step - 1) : navigation.goBack())} accessibilityRole="button">
-          <Ionicons name="arrow-back" size={18} color="#ccc" />
-          <Text style={styles.backText}>{step > 0 && !isSummary ? 'Anterior' : 'Volver'}</Text>
+        <TouchableOpacity style={styles.backRow} onPress={() => (step > 0 && !isSummary ? goTo(step - 1) : navigation.goBack())} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel={step > 0 && !isSummary ? 'Posición anterior' : 'Volver'}>
+          <Ionicons name="arrow-back" size={24} color="#fff" />
         </TouchableOpacity>
         {/* Progreso: una pestaña por posición y tu 8 al final. */}
         <View style={styles.progress}>
@@ -384,7 +381,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 30 },
   centeredContainer: { flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
   loadingText: { marginTop: 12, color: '#fff', fontSize: 16 },
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12, paddingRight: 60 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 },
   backRowFloating: { position: 'absolute', top: 16, left: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
   backText: { color: '#ccc', fontSize: 13, fontWeight: '700' },
