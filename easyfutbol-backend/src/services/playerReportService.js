@@ -5,7 +5,7 @@ import { pool } from '../config/db.js';
 import { partsInMadrid } from '../utils/madridDateTime.js';
 import { visibleStatsFor } from './headToHeadService.js';
 import { markSchedulerFailure, markSchedulerSuccess, registerScheduler } from './operationalHealthService.js';
-import { MIN_PEER_MATCHES, buildPlayerReport, buildTeaser, countLinks, matchHighlight, plusTenure, readMatches, savedResult, savesInContext } from './playerReportRules.js';
+import { MIN_PEER_MATCHES, buildPlayerReport, buildReportSummary, buildTeaser, countLinks, matchHighlight, plusTenure, readMatches, savedResult, savesInContext } from './playerReportRules.js';
 import { MATCH_LOCATION_ID_SQL, getUserSedeSlug } from './rankingScope.js';
 import { createSocialNotification } from './socialService.js';
 import { activePlusSql } from './subscriptionService.js';
@@ -120,6 +120,13 @@ export async function getPlayerReport(db, userId) {
   // Quién le marca más: solo jugadores que enseñan sus goles.
   if (report.keeper?.scorers) report.keeper.scorers = await visiblePeople(db, userId, report.keeper.scorers, ['goals']);
   return { locked: false, ...report, links: await visiblePeople(db, userId, links) };
+}
+
+/** Tarjeta de Inicio. Para un Plus basta con sus partidos: no lee los goles de cada uno. */
+export async function getReportSummary(db, userId) {
+  if (!(await isPlusUser(db, userId))) return getPlayerReport(db, userId);
+  const [matches, [[user]]] = await Promise.all([loadMatches(db, userId), db.query('SELECT primary_position FROM users WHERE id=?', [userId])]);
+  return { locked: false, summary: buildReportSummary({ matches, position: user?.primary_position }) };
 }
 
 /** El dato de un partido. { locked } si no es Plus: sabe que hay algo, no qué. */

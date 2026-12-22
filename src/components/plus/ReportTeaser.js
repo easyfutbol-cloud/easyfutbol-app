@@ -5,8 +5,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PLUS } from './plusTheme';
 
-const LOCKED = ['Cuáles fueron y cuántos dieron la victoria', 'Con quién fabricas más goles', 'Cuándo marcas y en qué campo ganas más', 'Tu forma frente a los de tu posición'];
-const LOCKED_KEEPER = ['Qué partidos salvaste con tus paradas', 'Quién te marca más goles', 'Cuándo te marcan más', 'Si paras más ganando, empatando o perdiendo'];
+const LOCKED = ['Cuáles fueron y cuántos dieron la victoria', 'Con quién fabricas más goles', 'Cuándo marcas y en qué campo ganas más', 'Tu forma frente a los de tu posición', 'Gráficos de goles, victorias, días y campos'];
+const LOCKED_KEEPER = ['Qué partidos salvaste con tus paradas', 'Quién te marca más goles', 'Cuándo te marcan más', 'Si paras más ganando, empatando o perdiendo', 'Gráficos de paradas, victorias, días y campos'];
 
 export default function ReportTeaser({ teaser, onPress }) {
   return (

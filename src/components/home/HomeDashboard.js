@@ -15,11 +15,12 @@ import FinDeAnoTeaser from '../profile/FinDeAnoTeaser';
 import { teaserPhase } from '../profile/finDeAnoTeaserDates';
 import { isWrappedSeason } from '../../utils/wrapped';
 import LineupVoteCard from './LineupVoteCard';
+import ReportHomeCard from './ReportHomeCard';
 import { lineupVoteState } from '../../utils/lineupVote';
 
 // Inicio: saludo con tu carta, tus EasyPass y goles, Plus y El 8 en dos iconos,
 // tu próximo partido en grande, la votación del 8 de la semana, como mucho una tarjeta de temporada (fin de año
-// o wrapped, que desaparecen solas) y los partidos con plazas de tu sede.
+// o wrapped, que desaparecen solas), tu informe de jugador y los partidos con plazas de tu sede.
 // Todo sale de endpoints que ya existen.
 
 const ORANGE = '#FF5A00';
@@ -243,6 +244,8 @@ export default function HomeDashboard({ navigation, isLogged, isFocused, require
       ) : isLogged && isWrappedSeason(now.getTime()) ? (
         <WrappedBanner navigation={navigation} enabled slim />
       ) : null}
+
+      <ReportHomeCard navigation={navigation} enabled={isLogged} />
 
       {/* Partidos con plazas */}
       {carousel.length ? (

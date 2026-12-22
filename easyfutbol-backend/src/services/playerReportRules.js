@@ -321,6 +321,43 @@ export function readMatches(matches, goals, userId) {
   return new Map(matches.map((match) => [match.match_id, readMatch(match, byMatch.get(num(match.match_id)) || [], userId)]));
 }
 
+/** Partidos que se mandan a la app para los gráficos. */
+export const MAX_SERIES = 400;
+
+/**
+ * Sus partidos uno a uno, del más antiguo al más nuevo, para dibujar los gráficos.
+ * own/against/involved (goles de su equipo, encajados y en cuántos participó)
+ * solo si el partido está bien apuntado; si no, null.
+ */
+export function buildSeries(matches, reads = new Map(), max = MAX_SERIES) {
+  return matches.slice(0, max).reverse().map((match) => {
+    const read = reads.get(match.match_id);
+    return {
+      match_id: match.match_id, title: match.title, field: match.field_name || null, starts_at: match.starts_at,
+      month: monthOf(match.starts_at), weekday: WEEKDAY.format(new Date(match.starts_at)), result: match.result || null,
+      goals: num(match.goals), assists: num(match.assists), saves: num(match.saves), is_mvp: Boolean(num(match.is_mvp)),
+      own: read ? read.own : null, against: read ? read.against : null, involved: read ? read.mine.length : null,
+    };
+  });
+}
+
+/** Lo justo para la tarjeta de Inicio: su dato principal, cómo va últimamente y sus últimos partidos. */
+export function buildReportSummary({ matches, position = null }) {
+  const sum = (list, key) => list.reduce((total, m) => total + num(m[key]), 0);
+  const keeper = position === 'goalkeeper' && sum(matches, 'saves') > 0;
+  const value = (m) => (keeper ? num(m.saves) : num(m.goals) + num(m.assists));
+  const avg = (list) => round(list.reduce((total, m) => total + value(m), 0) / list.length);
+  const recent = matches.slice(0, RECENT_MATCHES);
+  return {
+    matches: matches.length,
+    metric: keeper ? 'saves' : 'contributions',
+    recent: recent.length ? { matches: recent.length, average: avg(recent) } : null,
+    // Con menos partidos, comparar con "antes" no dice nada.
+    before: matches.length >= MIN_MATCHES_FORM ? avg(matches.slice(RECENT_MATCHES)) : null,
+    bars: matches.slice(0, 10).reverse().map((m) => ({ match_id: m.match_id, value: value(m), result: m.result || null })),
+  };
+}
+
 /**
  * matches: los suyos ya jugados, del más nuevo al más antiguo.
  * goals: todos los goles apuntados en esos partidos. peers: medias de su posición en su sede.
@@ -329,6 +366,7 @@ export function buildPlayerReport({ userId, matches, goals, peers = null, saves 
   const reads = readMatches(matches, goals, userId);
   return {
     matches: matches.length,
+    series: buildSeries(matches, reads),
     months: buildMonths(matches, reads),
     decisive: buildDecisive(matches, reads),
     moments: buildMoments(matches, reads),

@@ -3,7 +3,7 @@ import Stripe from 'stripe';
 import { pool } from '../config/db.js';
 import { requireAdmin, requireAuth } from '../middlewares/auth.js';
 import { getPlusFairPlayStatus } from '../services/plusFairPlayService.js';
-import { getPlayerReport, getPlusMember } from '../services/playerReportService.js';
+import { getPlayerReport, getPlusMember, getReportSummary } from '../services/playerReportService.js';
 import { getSitePromo, getSitePromoStripeCouponId } from '../services/sitePromoService.js';
 
 const router = express.Router();
@@ -69,10 +69,10 @@ router.get('/member', requireAuth, async (req, res) => {
   }
 });
 
-/** GET /api/plus/report — Informe del jugador. Sin Plus: { locked: true, teaser }. */
+/** GET /api/plus/report — Informe del jugador. Sin Plus: { locked: true, teaser }. ?summary=1: solo la tarjeta de Inicio. */
 router.get('/report', requireAuth, async (req, res) => {
   try {
-    return res.json({ ok: true, data: await getPlayerReport(pool, Number(req.user.id)) });
+    return res.json({ ok: true, data: await (req.query.summary ? getReportSummary : getPlayerReport)(pool, Number(req.user.id)) });
   } catch (error) {
     console.error('[GET /plus/report]', error);
     return res.status(500).json({ ok: false, msg: 'No se pudo cargar tu informe' });

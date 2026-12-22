@@ -10,5 +10,7 @@ export const PLUS = {
   hero: ['#3b2458', '#1c0f2e', '#0c0812'],
   card: ['#2e1c47', '#160b25'],
 };
+/** Resultado de un partido en los gráficos. Siempre con su nombre o letra al lado. */
+export const RESULT_COLORS = { win: '#2fae78', draw: '#8f86a3', loss: '#e5544f' };
 /** Meses a los que sube la carta (los mismos que TENURE_TIERS en el servidor). */
 export const TENURE_STEPS = [3, 6, 12];

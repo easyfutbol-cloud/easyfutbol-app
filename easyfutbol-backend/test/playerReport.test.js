@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMonths, buildPlayerReport, buildTeaser, countLinks, matchHighlight, orderGoals, plusTenure, readMatch, readMatches, savedResult, savesInContext } from '../src/services/playerReportRules.js';
+import { buildMonths, buildPlayerReport, buildReportSummary, buildSeries, buildTeaser, countLinks, matchHighlight, orderGoals, plusTenure, readMatch, readMatches, savedResult, savesInContext } from '../src/services/playerReportRules.js';
 
 const ME = 7;
 let nextId = 0;
@@ -140,4 +140,24 @@ test('portería: quien no es portero no la ve, y con pocos partidos dice lo que 
   const k = run([5, 2, 2], 'goalkeeper');
   assert.equal(k.against, null); assert.equal(k.best, 5); assert.deepEqual(k.states, []);
   assert.deepEqual(buildTeaser({ keeper: k }), { keeper: true, value: 9, text: 'paradas en 3 partidos en la portería.' });
+});
+
+test('gráficos: del más antiguo al más nuevo, con el marcador solo si es fiable', () => {
+  const list = [match(2, { starts_at: '2026-12-15T19:00:00Z', goals: 2, field_name: 'Canterac' }), match(1, { result: 'loss' })];
+  const reads = readMatches(list, [...goalsOf(2, 'bwww', { mine: [1, 2], assist: [3], start: '2026-12-15T19:00:00Z' }), ...goalsOf(1, 'ww')], ME);
+  const series = buildSeries(list, reads);
+  assert.deepEqual(series.map((m) => m.match_id), [1, 2]);
+  assert.deepEqual([series[0].own, series[0].involved], [null, null]);
+  assert.deepEqual([series[1].own, series[1].against, series[1].involved, series[1].weekday, series[1].month, series[1].field], [3, 1, 3, 'martes', '2026-12', 'Canterac']);
+  assert.deepEqual(buildSeries(list, reads, 1).map((m) => m.match_id), [2]);
+});
+
+test('tarjeta de Inicio: media reciente, comparación solo con partidos de sobra y paradas si es portero', () => {
+  const list = Array.from({ length: 9 }, (_, i) => match(i + 1, { goals: i < 5 ? 2 : 0, assists: i === 0 ? 1 : 0, saves: 4 }));
+  const s = buildReportSummary({ matches: list });
+  assert.deepEqual([s.metric, s.recent, s.before], ['contributions', { matches: 5, average: 2.2 }, 0]);
+  assert.deepEqual(s.bars.map((b) => b.value), [0, 0, 0, 0, 2, 2, 2, 2, 3]);
+  assert.equal(buildReportSummary({ matches: list.slice(0, 7) }).before, null);
+  assert.deepEqual([buildReportSummary({ matches: list, position: 'goalkeeper' }).metric, buildReportSummary({ matches: list, position: 'goalkeeper' }).recent.average], ['saves', 4]);
+  assert.equal(buildReportSummary({ matches: [] }).recent, null);
 });
