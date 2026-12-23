@@ -22,6 +22,12 @@ export default function AssignTicketsModal({ visible, tickets, matchTitle, onClo
   };
 
   const shareLink = async (token) => {
+    // El EasyPass de primera compra es personal; si la consulta falla, el servidor lo valida al reclamar.
+    const check = await api.get(`/inscriptions/claim/${token}`).catch(() => null);
+    if (check?.data?.can_share === false) {
+      Alert.alert('Plaza personal', check.data.share_msg);
+      return;
+    }
     // WhatsApp y similares solo convierten en pulsable un enlace http(s), nunca
     // un esquema personalizado (easyfutbol://), así que compartimos la página
     // puente del backend, que a su vez abre la app.

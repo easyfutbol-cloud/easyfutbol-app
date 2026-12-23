@@ -49,6 +49,7 @@ export default function EasyPassScreen() {
   const [giftFriends,setGiftFriends]=useState([]);
   const [giftRecipient,setGiftRecipient]=useState(null);
   const [giftAmount,setGiftAmount]=useState(1);
+  const [giftReserved,setGiftReserved]=useState(0);
   const [gifting,setGifting]=useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const navigation = useNavigation();
@@ -205,6 +206,12 @@ export default function EasyPassScreen() {
   const openGift=async()=>{
     if(selectedBalance<1)return Alert.alert('Sin saldo','No tienes EasyPass disponibles en esta ciudad para regalar.');
     try {
+      // Si esta comprobación falla, el servidor vuelve a validarlo al enviar el regalo.
+      const eligibility=await api.get('/easypass/me/credits/gift/eligibility',{params:{location_id:selectedLocationId}}).catch(()=>null);
+      if(eligibility?.data?.can_gift===false)return Alert.alert('Juega tu primer partido',eligibility.data.msg||'Podrás regalar EasyPass cuando hayas jugado tu primer partido.');
+      const reserved=Number(eligibility?.data?.reserved||0);
+      if(reserved>0&&selectedBalance<=reserved)return Alert.alert('EasyPass personal',eligibility.data.msg);
+      setGiftReserved(reserved);
       const response=await api.get('/social/friends',{params:{limit:50}});
       const friends=response.data?.items||[];
       if(!friends.length)return Alert.alert('Añade amigos','Necesitas tener una amistad aceptada para regalar EasyPass.');
@@ -348,8 +355,8 @@ export default function EasyPassScreen() {
             {giftFriends.map(friend=><TouchableOpacity key={friend.id} style={[styles.friendChoice,giftRecipient?.id===friend.id&&styles.friendChoiceActive]} onPress={()=>setGiftRecipient(friend)}><View style={styles.friendInitial}><Text style={styles.friendInitialText}>{String(friend.name||'?').slice(0,1).toUpperCase()}</Text></View><Text style={styles.friendName} numberOfLines={1}>{friend.name}</Text></TouchableOpacity>)}
           </ScrollView>
           <Text style={styles.giftLabel}>CANTIDAD</Text>
-          <View style={styles.amountChoices}>{[1,2,3,5].filter(value=>value<=selectedBalance).map(value=><TouchableOpacity key={value} style={[styles.amountChoice,giftAmount===value&&styles.amountChoiceActive]} onPress={()=>setGiftAmount(value)}><Text style={[styles.amountChoiceText,giftAmount===value&&styles.amountChoiceTextActive]}>{value}</Text></TouchableOpacity>)}</View>
-          <Text style={styles.giftAvailable}>Disponibles en {selectedLocationName}: {selectedBalance}</Text>
+          <View style={styles.amountChoices}>{[1,2,3,5].filter(value=>value<=selectedBalance-giftReserved).map(value=><TouchableOpacity key={value} style={[styles.amountChoice,giftAmount===value&&styles.amountChoiceActive]} onPress={()=>setGiftAmount(value)}><Text style={[styles.amountChoiceText,giftAmount===value&&styles.amountChoiceTextActive]}>{value}</Text></TouchableOpacity>)}</View>
+          <Text style={styles.giftAvailable}>Disponibles para regalar en {selectedLocationName}: {selectedBalance-giftReserved}{giftReserved?' (el de tu primera compra es personal)':''}</Text>
           <TouchableOpacity style={[styles.sendGift,gifting&&{opacity:.55}]} disabled={gifting} onPress={sendGift}><Ionicons name="gift" color="#111" size={19}/><Text style={styles.sendGiftText}>{gifting?'Enviando…':`Regalar ${giftAmount} EasyPass`}</Text></TouchableOpacity>
         </View></View>
       </Modal>

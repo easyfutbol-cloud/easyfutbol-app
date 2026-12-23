@@ -39,7 +39,7 @@ export function priceInfo(pack, packs) {
 }
 
 function discountNote(pack, sitePromo) {
-  if (pack.first_pack_discount_applied) return `Precio de tu primera compra (−${pack.first_pack_discount_percent} %) · solo una vez`;
+  if (pack.first_pack_discount_applied) return `Precio de tu primera compra (−${pack.first_pack_discount_percent} %) · solo una vez. Es personal: no se puede regalar ni pasar la plaza`;
   const plus = pack.plus_discount_applied ? ` + Plus −${pack.discount_percent} %` : '';
   if (pack.personal_discount_applied) return `Incluye tu descuento de −${pack.personal_discount_percent} %${plus} · solo una vez`;
   if (pack.site_promo_applied) return `Incluye ${sitePromo?.label || 'la oferta'} −${pack.site_promo_percent} %${plus}`;

@@ -6,6 +6,8 @@ import { getPlusFairPlayStatus } from '../services/plusFairPlayService.js';
 import { getUserEntitlements } from '../services/subscriptionService.js';
 import { createSocialNotification } from '../services/socialService.js';
 import { getPackPricing, getValladolidPackCampaign } from '../services/easypassCampaignService.js';
+import { canGiftEasyPass, GIFT_NOT_PLAYED_CODE, GIFT_NOT_PLAYED_MSG } from '../services/giftEligibilityService.js';
+import { PERSONAL_EASYPASS_CODE, PERSONAL_GIFT_MSG, personalEasyPassInBalance } from '../services/personalEasyPassService.js';
 import { getSitePromo, serializeSitePromo } from '../services/sitePromoService.js';
 
 const requireAuth =
@@ -228,7 +230,24 @@ router.get('/me/credits/history', requireAuth, async (req, res) => {
 });
 
 /**
- * Regalar EasyPass de una sede a una amistad aceptada.
+ * ¿Puede regalar EasyPass? La app lo consulta antes de abrir el regalo.
+ */
+router.get('/me/credits/gift/eligibility', requireAuth, async (req, res) => {
+  try {
+    const canGift = await canGiftEasyPass(pool, Number(req.user.id));
+    if (!canGift) return res.json({ ok: true, can_gift: false, reserved: 0, msg: GIFT_NOT_PLAYED_MSG });
+    // Con sede: cuántos EasyPass de su saldo no se pueden regalar (el de primera compra).
+    const locationId = Number(req.query.location_id);
+    const reserved = locationId > 0 ? await personalEasyPassInBalance(pool, Number(req.user.id), locationId) : 0;
+    return res.json({ ok: true, can_gift: true, reserved, msg: reserved ? PERSONAL_GIFT_MSG : null });
+  } catch (e) {
+    console.error('[GIFT ELIGIBILITY]', e);
+    return res.status(500).json({ ok: false, msg: 'No se pudo comprobar si puedes regalar' });
+  }
+});
+
+/**
+ * Regalar EasyPass de una sede a una amistad aceptada (hay que haber jugado antes).
  */
 router.post('/me/credits/gift', requireAuth, async (req,res) => {
   const senderId=Number(req.user.id);
@@ -244,8 +263,11 @@ router.post('/me/credits/gift', requireAuth, async (req,res) => {
   const conn=await pool.getConnection();
   try {
     await conn.beginTransaction();
+    // Lo primero: así el resto de lecturas ya ven lo que otro regalo o cesión acabe de guardar.
+    const [lockedUsers]=await conn.query('SELECT id,name FROM users WHERE id IN (?,?) ORDER BY id FOR UPDATE',[senderId,recipientId]);
     const [[existing]]=await conn.query('SELECT id FROM easypass_gifts WHERE request_key=? AND sender_id=?',[requestKey,senderId]);
     if(existing){await conn.commit();return res.json({ok:true,already_processed:true,gift_id:Number(existing.id)});}
+    if(!await canGiftEasyPass(conn,senderId)){await conn.rollback();return res.status(403).json({ok:false,code:GIFT_NOT_PLAYED_CODE,msg:GIFT_NOT_PLAYED_MSG});}
     const [[friendship]]=await conn.query(
       `SELECT id FROM friendships WHERE status='accepted' AND user_low_id=LEAST(?,?) AND user_high_id=GREATEST(?,?) LIMIT 1`,
       [senderId,recipientId,senderId,recipientId]
@@ -253,13 +275,14 @@ router.post('/me/credits/gift', requireAuth, async (req,res) => {
     if(!friendship){await conn.rollback();return res.status(403).json({ok:false,msg:'Solo puedes regalar EasyPass a tus amigos'});}
     const [[location]]=await conn.query('SELECT id,name FROM locations WHERE id=? AND active=1 LIMIT 1',[locationId]);
     if(!location){await conn.rollback();return res.status(404).json({ok:false,msg:'Sede no encontrada'});}
-    const [lockedUsers]=await conn.query('SELECT id,name FROM users WHERE id IN (?,?) ORDER BY id FOR UPDATE',[senderId,recipientId]);
     const sender=lockedUsers.find(user=>Number(user.id)===senderId);
     const recipient=lockedUsers.find(user=>Number(user.id)===recipientId);
     if(!recipient){await conn.rollback();return res.status(404).json({ok:false,msg:'Usuario no encontrado'});}
     const [[balance]]=await conn.query('SELECT balance FROM user_easypass_balances WHERE user_id=? AND location_id=? FOR UPDATE',[senderId,locationId]);
     const currentBalance=Number(balance?.balance||0);
     if(currentBalance<amount){await conn.rollback();return res.status(409).json({ok:false,msg:`No tienes ${amount} EasyPass disponibles en ${location.name}`});}
+    const giftable=currentBalance-await personalEasyPassInBalance(conn,senderId,locationId);
+    if(giftable<amount){await conn.rollback();return res.status(403).json({ok:false,code:PERSONAL_EASYPASS_CODE,giftable:Math.max(giftable,0),msg:giftable>0?`${PERSONAL_GIFT_MSG} Puedes regalar hasta ${giftable}.`:PERSONAL_GIFT_MSG});}
 
     const [giftResult]=await conn.query(
       'INSERT INTO easypass_gifts(request_key,sender_id,recipient_id,location_id,amount) VALUES (?,?,?,?,?)',

@@ -11,6 +11,7 @@ import { getMatchHighlight } from '../services/playerReportService.js';
 import { milestonesReachedInMatch } from '../services/milestonesService.js';
 import { createSocialNotification } from '../services/socialService.js';
 import { addPlusFairPlayWarning, getPlusFairPlayStatus } from '../services/plusFairPlayService.js';
+import { canShareTicket, PERSONAL_EASYPASS_CODE, PERSONAL_TICKET_MSG } from '../services/personalEasyPassService.js';
 import { activePlusSql } from '../services/subscriptionService.js';
 import { buildCardProgress } from '../services/playerCardService.js';
 import { getSeasonTotals } from '../services/profileShareService.js';
@@ -944,9 +945,15 @@ router.get('/inscriptions/claim/:token', requireAuth, async (req, res) => {
 
     if (!row) return res.status(404).json({ ok: false, msg: 'Este enlace no es válido o ya no existe' });
     if (row.status !== 'confirmed') return res.status(410).json({ ok: false, msg: 'Esta entrada ya no está disponible' });
+    const canShare = row.assigned_user_id != null || await canShareTicket(pool, row.id);
+    if (!canShare && Number(row.buyer_id) !== Number(req.user.id)) {
+      return res.status(403).json({ ok: false, code: PERSONAL_EASYPASS_CODE, msg: PERSONAL_TICKET_MSG });
+    }
 
     res.json({
       ok: true,
+      can_share: canShare,
+      share_msg: canShare ? null : PERSONAL_TICKET_MSG,
       claimed: row.assigned_user_id != null,
       claimed_by_me: row.assigned_user_id === req.user.id,
       match: {
@@ -966,12 +973,13 @@ router.get('/inscriptions/claim/:token', requireAuth, async (req, res) => {
 
 /** POST /api/inscriptions/claim/:token — confirma que vas a jugar esa entrada */
 router.post('/inscriptions/claim/:token', requireAuth, async (req, res) => {
+  let conn;
   try {
     const token = String(req.params.token || '').trim();
     if (!token) return res.status(400).json({ ok: false, msg: 'Enlace inválido' });
 
     const [[row]] = await pool.query(
-      `SELECT id, assigned_user_id, status FROM inscriptions WHERE claim_token=? LIMIT 1`,
+      `SELECT id, user_id, assigned_user_id, status FROM inscriptions WHERE claim_token=? LIMIT 1`,
       [token]
     );
     if (!row) return res.status(404).json({ ok: false, msg: 'Este enlace no es válido o ya no existe' });
@@ -980,16 +988,28 @@ router.post('/inscriptions/claim/:token', requireAuth, async (req, res) => {
       return res.status(409).json({ ok: false, msg: row.assigned_user_id === req.user.id ? 'Ya te habías apuntado a esta entrada' : 'Esta entrada ya ha sido reclamada por otra persona' });
     }
 
-    const [result] = await pool.query(
-      'UPDATE inscriptions SET assigned_user_id=? WHERE claim_token=? AND assigned_user_id IS NULL',
+    // Bloquea al comprador para que dos enlaces (o un regalo) a la vez no se salten la regla.
+    conn = await pool.getConnection();
+    await conn.beginTransaction();
+    await conn.query('SELECT id FROM users WHERE id=? FOR UPDATE', [row.user_id]);
+    if (Number(row.user_id) !== Number(req.user.id) && !await canShareTicket(conn, row.id)) {
+      await conn.rollback();
+      return res.status(403).json({ ok: false, code: PERSONAL_EASYPASS_CODE, msg: PERSONAL_TICKET_MSG });
+    }
+    const [result] = await conn.query(
+      "UPDATE inscriptions SET assigned_user_id=? WHERE claim_token=? AND assigned_user_id IS NULL AND status='confirmed'",
       [req.user.id, token]
     );
+    await conn.commit();
     if (!result.affectedRows) return res.status(409).json({ ok: false, msg: 'Esta entrada ya ha sido reclamada por otra persona' });
 
     res.json({ ok: true, msg: 'Te has apuntado a este partido' });
   } catch (e) {
+    await conn?.rollback();
     console.error('[POST /inscriptions/claim/:token]', e);
     res.status(500).json({ ok: false, msg: 'No se pudo confirmar la entrada' });
+  } finally {
+    conn?.release();
   }
 });
 
