@@ -74,6 +74,7 @@ const migrationOrder = [
   '20261215_weekly_lineup_open.sql',
   '20261216_plus_raffle.sql',
   '20261221_match_link_events.sql',
+  '20261223_team_change_requests.sql',
 ];
 
 const currentFile = fileURLToPath(import.meta.url);

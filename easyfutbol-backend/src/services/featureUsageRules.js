@@ -28,6 +28,7 @@ export const FEATURES = [
   { key: 'tournaments', label: 'Torneos', visits: true },
   { key: 'notifications', label: 'Notificaciones', visits: true },
   { key: 'match_reviews', label: 'Valorar partidos', visits: false },
+  { key: 'team_changes', label: 'Cambio de equipo (Plus)', visits: false },
   { key: 'match_links', label: 'Invitar a partidos', visits: false },
 ];
 
@@ -48,6 +49,8 @@ export const ACTION_LABELS = {
   lineup_votes: 'Votos',
   shop_purchases: 'Compras',
   reviews: 'Valoraciones',
+  team_change_requests: 'Piden cambiar de equipo',
+  team_change_accepts: 'Ceden su sitio',
 };
 
 const TRACKABLE = new Set([APP_FEATURE, ...FEATURES.filter((feature) => feature.visits).map((feature) => feature.key)]);

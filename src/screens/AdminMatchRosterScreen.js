@@ -6,12 +6,13 @@ import DateTimePicker from'@react-native-community/datetimepicker';
 import{api}from'../api/client';
 import ScreenHeader from'../components/ScreenHeader';
 import{SocialAvatar}from'../components/social/SocialComponents';
+import TeamChangesPanel from'../components/admin/TeamChangesPanel';
 
-const TABS=[['white','Blancos'],['black','Negros'],['pending','Pendientes'],['waitlist','Espera']];
+const TABS=[['white','Blancos'],['black','Negros'],['changes','Cambios'],['pending','Pendientes'],['waitlist','Espera']];
 export default function AdminMatchRosterScreen({navigation,route}){
-  const[data,setData]=useState(null),[tab,setTab]=useState('white'),[refreshing,setRefreshing]=useState(false);
+  const[data,setData]=useState(null),[tab,setTab]=useState(route.params.tab||'white'),[refreshing,setRefreshing]=useState(false);
   const matchId=route.params.matchId;
-  const load=useCallback(async(refresh=false)=>{refresh&&setRefreshing(true);try{const r=await api.get(`/admin/matches/${matchId}/roster`);setData(r.data);}catch(e){Alert.alert('Plantilla',e.response?.data?.error||'No se pudo cargar');}finally{setRefreshing(false);}},[matchId]);
+  const load=useCallback(async(refresh=false)=>{refresh&&setRefreshing(true);try{const[r,c]=await Promise.all([api.get(`/admin/matches/${matchId}/roster`),api.get(`/admin/team-changes/match/${matchId}`).catch(()=>null)]);setData({...r.data,changes:c?.data?.items||[]});}catch(e){Alert.alert('Plantilla',e.response?.data?.error||'No se pudo cargar');}finally{setRefreshing(false);}},[matchId]);
   useFocusEffect(useCallback(()=>{load();},[load]));
   const changeColor=(player,color)=>Alert.alert(`Mover a ${color==='white'?'blancos':'negros'}`,`¿Cambiar el color de ${player.name}?`,[{text:'Cancelar',style:'cancel'},{text:'Cambiar',onPress:async()=>{try{await api.patch(`/admin/matches/${matchId}/roster/${player.inscription_id}/color`,{color});await load();setTab(color);}catch(e){Alert.alert('Plantilla',e.response?.data?.error||'No se pudo cambiar');}}}]);
   const makePublic=()=>Alert.alert('Hacer público','El partido aparecerá en la app para todo el mundo. Las invitaciones pendientes siguen activas.',[{text:'Cancelar',style:'cancel'},{text:'Hacer público',onPress:async()=>{try{await api.post(`/admin/matches/${matchId}/make-public`);await load();}catch(e){Alert.alert('Partido',e.response?.data?.error||'No se pudo cambiar');}}}]);
@@ -21,9 +22,9 @@ export default function AdminMatchRosterScreen({navigation,route}){
     <View style={s.hero}><View style={{flex:1}}><Text style={s.eyebrow}>PLANTILLA DEL PARTIDO</Text><Text style={s.title}>{data.match.title}</Text><Text style={s.meta}>{new Date(data.match.starts_at).toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · {data.match.field_name}</Text></View><View style={s.free}><Text style={s.freeValue}>{data.match.free_spots}</Text><Text style={s.freeLabel}>LIBRES</Text></View></View>
     {Number(data.match.is_private)===1&&<View style={s.privateBanner}><Ionicons name="lock-closed" color="#ff6a1a" size={16}/><Text style={s.privateText}>Partido privado: solo lo ven los invitados de la lista de espera.</Text><TouchableOpacity style={s.privateButton} onPress={makePublic}><Text style={s.privateButtonText}>Hacer público</Text></TouchableOpacity></View>}
     <View style={s.summary}><Summary color="#f1f1f1" value={data.white.length} label="Blancos"/><Summary color="#303033" outline value={data.black.length} label="Negros"/><Summary color="#f4c95d" value={data.pending.length} label="Pendientes"/><Summary color="#7892ff" value={data.waitlist.length} label="Espera"/></View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>{TABS.map(([value,label])=><TouchableOpacity key={value} style={[s.tab,tab===value&&s.tabActive]} onPress={()=>setTab(value)}><Text style={[s.tabText,tab===value&&s.tabTextActive]}>{label} · {data[value].length}</Text></TouchableOpacity>)}</ScrollView>
-    {tab==='white'||tab==='black'?<TeamPanel color={tab} items={items} onMove={changeColor}/>:tab==='pending'?<PendingPanel items={items} onMove={changeColor}/>:<WaitlistPanel items={items} match={data.match} onCreated={load}/>}
-    <View style={s.legend}><Ionicons name="information-circle-outline" color="#777" size={18}/><Text style={s.legendText}>Toca un jugador para cambiarlo de color. Los cambios se reflejan inmediatamente en el partido.</Text></View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>{TABS.map(([value,label])=><TouchableOpacity key={value} style={[s.tab,tab===value&&s.tabActive]} onPress={()=>setTab(value)}><Text style={[s.tabText,tab===value&&s.tabTextActive]}>{label} · {value==='changes'?data.changes.filter(item=>item.status==='open').length:data[value].length}</Text></TouchableOpacity>)}</ScrollView>
+    {tab==='white'||tab==='black'?<TeamPanel color={tab} items={items} onMove={changeColor}/>:tab==='pending'?<PendingPanel items={items} onMove={changeColor}/>:tab==='changes'?<TeamChangesPanel items={items} roster={data} onChanged={load}/>:<WaitlistPanel items={items} match={data.match} onCreated={load}/>}
+    {tab!=='changes'&&<View style={s.legend}><Ionicons name="information-circle-outline" color="#777" size={18}/><Text style={s.legendText}>Toca un jugador para cambiarlo de color. Los cambios se reflejan inmediatamente en el partido.</Text></View>}
   </ScrollView></View>
 }
 function Summary({color,value,label,outline}){return<View style={s.summaryItem}><View style={[s.dot,{backgroundColor:color},outline&&{borderWidth:1,borderColor:'#777'}]}/><Text style={s.summaryValue}>{value}</Text><Text style={s.summaryLabel}>{label}</Text></View>}

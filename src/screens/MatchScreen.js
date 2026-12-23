@@ -17,6 +17,7 @@ import BookingInviteModal from '../components/matches/BookingInviteModal';
 import { formatInviteWhen, inviteByWhatsApp, shareMatchLink, trackMatchLink } from '../utils/matchInvite';
 import MyMatchBanner from '../components/matches/MyMatchBanner';
 import TeamLineups from '../components/matches/TeamLineups';
+import TeamChangeCard from '../components/matches/TeamChangeCard';
 import BookingBar from '../components/matches/BookingBar';
 import { capitalizeFirst, pickAvailableShirt } from '../utils/matchDetail';
 
@@ -263,7 +264,7 @@ export default function MatchScreen({ route, navigation }) {
     return () => {
       cancelled = true;
     };
-  }, [matchId]);
+  }, [matchId, attendeesVersion]);
 
   const loadEasyPassCredits = useCallback(async () => {
     try {
@@ -557,6 +558,12 @@ export default function MatchScreen({ route, navigation }) {
   useEffect(() => {
     setTicketType((current) => pickAvailableShirt(current, match?.white_remaining, match?.black_remaining));
   }, [match?.white_remaining, match?.black_remaining]);
+
+  // Tras un cambio de equipo: equipos, huecos y mi camiseta.
+  const handleTeamChanged = () => {
+    setAttendeesVersion((version) => version + 1);
+    api.get(`/matches/${matchId}`).then((response) => response.data?.data && setMatch(response.data.data)).catch(() => {});
+  };
 
   const isPrivateMatch = Number(match?.is_private) === 1;
   const inviteDetails = (spotsLeft) => ({
@@ -863,6 +870,14 @@ export default function MatchScreen({ route, navigation }) {
       </View>
 
       <MyMatchBanner ticketTypes={myTicketTypes} reservedByName={reservedByName} startsAt={match.starts_at} durationMin={match.duration_min} />
+      <TeamChangeCard
+        matchId={matchId}
+        enabled={!isGuest && alreadyIn}
+        currentColor={myTicketTypes.length === 1 ? myTicketTypes[0] : null}
+        refreshKey={attendeesVersion}
+        onChanged={handleTeamChanged}
+        onPlus={() => navigation.navigate('Plus')}
+      />
       <View style={styles.matchSummary}>
         <View style={styles.occupancyTrack} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <View style={[styles.occupancyFill, { width: `${Math.round(occupancy * 100)}%` }, occupancy >= 1 && styles.occupancyFull]} />

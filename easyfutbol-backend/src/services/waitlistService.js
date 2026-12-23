@@ -10,6 +10,7 @@ import {
   WAITLIST_AUTO_ENTRY_CUTOFF_HOURS,
   WAITLIST_OFFER_MINUTES,
 } from './waitlistPolicyService.js';
+import { settleTeamChanges } from './teamChangeService.js';
 import { markSchedulerFailure, markSchedulerSuccess, registerScheduler } from './operationalHealthService.js';
 
 const OFFER_MINUTES = WAITLIST_OFFER_MINUTES;
@@ -167,6 +168,9 @@ export async function releaseWaitlistHolds(conn, match, reason = 'cutoff') {
 }
 
 export async function processWaitlistForMatch(matchId) {
+  // Antes de que entre nadie de la lista: el hueco puede servir a quien pidió cambiar de equipo,
+  // y el de la lista entra igual en el sitio que deja.
+  await settleTeamChanges(matchId).catch((error) => console.error('[WAITLIST] Cambios de equipo:', error));
   const conn = await pool.getConnection();
   const pushes = [];
   let entered = 0;

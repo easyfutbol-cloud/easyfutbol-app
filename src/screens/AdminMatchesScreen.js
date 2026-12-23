@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { api } from '../api/client';
 
 const API_BASE_URL = 'https://api.easyfutbol.es';
 
@@ -110,6 +111,7 @@ export default function AdminMatchesScreen({ navigation }) {
   const [error, setError] = useState('');
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [expandedWeeks, setExpandedWeeks] = useState({});
+  const [teamChanges, setTeamChanges] = useState({});
 
   const fetchMatches = useCallback(async (isRefresh = false) => {
     try {
@@ -120,6 +122,8 @@ export default function AdminMatchesScreen({ navigation }) {
       }
 
       setError('');
+      // Aparte: si falla, la lista de partidos sale igual.
+      api.get('/admin/team-changes').then((response) => setTeamChanges(response.data?.open || {})).catch(() => {});
 
       const token = await AsyncStorage.getItem('token');
 
@@ -293,6 +297,12 @@ export default function AdminMatchesScreen({ navigation }) {
             <Text style={styles.statValue}>{item.waitlist_count ?? 0}</Text>
           </View>
         </View>
+
+        {teamChanges[item.id] ? (
+          <TouchableOpacity style={styles.teamChangeButton} onPress={() => navigation.navigate('AdminMatchRoster', { matchId: item.id, matchTitle: item.title, tab: 'changes' })}>
+            <Text style={styles.teamChangeText}>{`⇄ ${teamChanges[item.id]} ${teamChanges[item.id] === 1 ? 'pide' : 'piden'} cambiar de equipo`}</Text>
+          </TouchableOpacity>
+        ) : null}
 
         {Number(item.risk)===1&&<View style={styles.riskCard}><Text style={styles.riskTitle}>RIESGO DE NO COMPLETARSE</Text><Text style={styles.riskText}>Faltan {item.available_slots} jugadores y quedan menos de 48 horas.</Text></View>}
 
@@ -580,6 +590,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginBottom: 4,
   },
+  teamChangeButton: { marginTop: 12, minHeight: 44, borderRadius: 12, justifyContent: 'center', paddingHorizontal: 14, backgroundColor: 'rgba(205,191,232,0.10)', borderWidth: 1, borderColor: 'rgba(205,191,232,0.34)' },
+  teamChangeText: { color: '#ede6fa', fontSize: 14, fontWeight: '800' },
   statValue: {
     color: '#fff',
     fontSize: 18,

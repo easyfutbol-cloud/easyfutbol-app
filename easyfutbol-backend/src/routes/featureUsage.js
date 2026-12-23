@@ -53,8 +53,11 @@ export const ACTIONS_SQL = `
   UNION ALL SELECT 'my_profile', 'profile_photos', user_id FROM player_profile_photos WHERE created_at >= ?
   UNION ALL SELECT 'weekly_lineup', 'lineup_votes', user_id FROM weekly_lineup_votes WHERE created_at >= ?
   UNION ALL SELECT 'easypoints_shop', 'shop_purchases', user_id FROM easypoints_ledger WHERE source_type = 'purchase' AND created_at >= ?
-  UNION ALL SELECT 'match_reviews', 'reviews', user_id FROM match_feedback WHERE dismissed = 0 AND created_at >= ?`;
-export const ACTIONS_PARAMS = 16;
+  UNION ALL SELECT 'match_reviews', 'reviews', user_id FROM match_feedback WHERE dismissed = 0 AND created_at >= ?
+  UNION ALL SELECT 'team_changes', 'team_change_requests', user_id FROM match_team_change_requests WHERE created_at >= ?
+  UNION ALL SELECT 'team_changes', 'team_change_accepts', accepted_by FROM match_team_change_requests
+    WHERE accepted_by IS NOT NULL AND resolved_by_admin IS NULL AND created_at >= ?`;
+export const ACTIONS_PARAMS = 18;
 
 /** GET /api/admin/feature-usage?days=30 — jugadores que usan cada apartado. Sin cuentas de admin. */
 router.get('/admin/feature-usage', requireAuth, requireAdmin, async (req, res) => {
