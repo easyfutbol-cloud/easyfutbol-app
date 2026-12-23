@@ -15,7 +15,7 @@ import { markPackOpened, offeredPacks, openedPacks, markPacksOffered, pendingPac
 import { PLUS_CARD_KEY } from '../utils/weeklyCards';
 
 const BENEFITS = [
-  { icon: 'stats-chart-outline', title: 'Informe del jugador', text: 'Cuánto pesan tus goles, con quién te entiendes, cuándo marcas y cómo vas de forma. Los porteros tienen su propio apartado.' },
+  { icon: 'stats-chart-outline', title: 'Informe del jugador', text: 'Con quién ganas más, cuándo marcas y cómo vas de forma. Los porteros tienen su propio apartado.' },
   { icon: 'sparkles-outline', title: 'Carta y portada exclusivas', text: 'Una carta especial animada y su portada "Miembro desde", tuyas mientras seas Plus. Gana detalles a los 3, 6 y 12 meses.' },
   { icon: 'gift-outline', title: 'Sorteo de 5 EasyPass cada mes', text: 'Cada día 25 a las 16:00 la app sortea 5 EasyPass para un ganador entre los Plus. Entras automáticamente, sin hacer nada.' },
   { icon: 'ticket-outline', title: '1 EasyPass cada mes', text: 'Recíbelo automáticamente con cada renovación.' },
@@ -288,7 +288,7 @@ export default function PlusScreen({ navigation }) {
           <Ionicons name="stats-chart" size={28} color={PLUS.bright} />
           <View style={styles.flex}>
             <Text style={styles.cardTitle}>Informe del jugador</Text>
-            <Text style={styles.cardText}>Cuánto pesas en tus partidos, tus conexiones y tu forma</Text>
+            <Text style={styles.cardText}>Tus goles, tus conexiones y tu forma</Text>
           </View>
           <Ionicons name="chevron-forward" size={22} color={PLUS.accent} />
         </LinearGradient>

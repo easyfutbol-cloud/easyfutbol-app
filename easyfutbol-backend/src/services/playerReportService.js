@@ -208,7 +208,7 @@ export async function sendMonthlyReports({ db = pool, now = new Date() } = {}) {
       // Mismo tipo que las cartas: añadir uno obligaría a migrar la tabla.
       userId, type: 'weekly_card', entityType: 'user', entityId: userId,
       title: `📊 Tu informe de ${MONTHS[Number(month.slice(5)) - 1]}`,
-      body: 'Ya puedes ver cuánto pesaste en tus partidos, con quién te entiendes mejor y cómo vas de forma. Solo para socios Plus.',
+      body: 'Ya puedes ver tus goles, con quién te entiendes mejor y cómo vas de forma. Solo para socios Plus.',
       data: { screen: 'PlusReport', month },
       dedupeKey: `plus-report:${month}:${userId}`,
     }).catch((error) => { console.error('[plus report notify]', error?.message || error); return false; });

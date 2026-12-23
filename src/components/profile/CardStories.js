@@ -99,7 +99,7 @@ export function ReportShareModal({ visible, onClose, data, label }) {
     <ShareCardModal
       visible={visible} onClose={onClose} title="Comparte tu mes" dialogTitle="Compartir mi mes" fallbackMessage={`📊 Mi ${label} en EasyFutbol: ${data.matches} partidos, ${data.goals} goles y ${data.assists} asistencias.`}
       renderCard={(cardRef, cardWidth) => (
-        <StoryFrame cardRef={cardRef} cardWidth={cardWidth} title={label} titleColor="#ede6fa" sub="Mi informe Plus" glow="#7d6ca3" colors={['#3b2458', '#160b25', '#0a0512']} cta="Juega y mira cuánto pesas">
+        <StoryFrame cardRef={cardRef} cardWidth={cardWidth} title={label} titleColor="#ede6fa" sub="Mi informe Plus" glow="#7d6ca3" colors={['#3b2458', '#160b25', '#0a0512']} cta="Descubre tu informe en EasyFutbol">
           {(k) => rows.map(([name, value]) => (
             <View key={name} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingHorizontal: 40 * k, minHeight: 142 * k, gap: 30 * k }}>
               <Text numberOfLines={2} style={{ flex: 1, color: '#fff', fontSize: 52 * k, fontWeight: '800' }}>{name}</Text>
