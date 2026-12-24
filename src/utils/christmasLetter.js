@@ -64,7 +64,7 @@ export const ASTURIAS_LETTER = {
     'Gracias por confiar en nosotros y por formar parte de esta familia.',
   ],
   closing: '¡Felices fiestas!',
-  signers: [{ id: 'javi', name: 'Javi Arasa' }, { id: 'varo', name: 'Álvaro Martín' }],
+  signers: [{ id: 'javi', name: 'Javi Arasa' }, { id: 'varo', name: 'Álvaro Martínez' }],
 };
 
 export const letterSeen = async (userId) => Boolean(await AsyncStorage.getItem(seenKey(userId)));

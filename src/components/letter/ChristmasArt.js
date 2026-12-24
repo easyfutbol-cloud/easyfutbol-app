@@ -120,3 +120,14 @@ export function Snow({ width, height }) {
     </View>
   );
 }
+
+/** El sobre en pequeño, para el botón de la cabecera de Inicio. */
+export function MiniEnvelope({ width = 27 }) {
+  return (
+    <Svg width={width} height={(width * 20) / 28} viewBox="0 0 28 20">
+      <Rect x="0.7" y="0.7" width="26.6" height="18.6" rx="2.6" fill="#1f6f52" stroke={XMAS.gold} strokeWidth="1.3" />
+      <Path d="M1.6 1.8L14 11.4L26.4 1.8" fill="none" stroke={XMAS.gold} strokeWidth="1.3" strokeLinejoin="round" />
+      <Circle cx="14" cy="11" r="4.3" fill={XMAS.orange} />
+    </Svg>
+  );
+}

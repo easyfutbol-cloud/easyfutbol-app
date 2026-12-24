@@ -35,7 +35,7 @@ test('cada sede la firman los suyos', () => {
   const names = (letter) => letter.signers.map((s) => s.name);
   expect(names(VETERAN_LETTER)).toEqual(['Roberto Merchán', 'Mario Tapias']);
   expect(names(COMMUNITY_LETTER)).toEqual(['Roberto Merchán', 'Mario Tapias']);
-  expect(names(ASTURIAS_LETTER)).toEqual(['Javi Arasa', 'Álvaro Martín']);
+  expect(names(ASTURIAS_LETTER)).toEqual(['Javi Arasa', 'Álvaro Martínez']);
   [VETERAN_LETTER, ASTURIAS_LETTER].flatMap((l) => l.signers).forEach(({ id }) => expect(SIGNATURES[id].strokes.length).toBeGreaterThan(0));
 });
 
@@ -61,7 +61,7 @@ test.each([['de siempre', VETERAN_LETTER], ['resto', COMMUNITY_LETTER], ['Asturi
   renderer.act(() => tree.unmount());
 });
 
-test('en Inicio: elige la carta con los datos del servidor y no vuelve a salir una vez abierta', async () => {
+test('en Inicio: elige la carta con los datos del servidor y una vez abierta solo vuelve desde el sobrecito', async () => {
   const React = require('react');
   const renderer = require('react-test-renderer');
   const { SafeAreaProvider } = require('react-native-safe-area-context');
@@ -73,31 +73,43 @@ test('en Inicio: elige la carta con los datos del servidor y no vuelve a salir u
   AsyncStorage.setItem.mockImplementation(async (key, value) => { store[key] = value; });
   jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-24T12:00:00Z'));
   let sede = null;
-  const get = jest.spyOn(api, 'get').mockImplementation(async (url) => ({ data: url === '/weekly-cards/me'
+  jest.spyOn(api, 'get').mockImplementation(async (url) => ({ data: url === '/weekly-cards/me'
     ? { sede, cards: [] }
     : { user: { name: 'Laura Gil' }, card_back: { member_since: '2026-09-10T10:00:00Z', matches: 4 } } }));
   const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, bottom: 34, left: 0, right: 0 } };
+  const element = (props) => <SafeAreaProvider initialMetrics={metrics}><Host enabled {...props} /></SafeAreaProvider>;
   const mount = async () => {
-    const onSettled = jest.fn();
+    const props = { onSettled: jest.fn(), onAvailable: jest.fn() };
     let tree;
-    await renderer.act(async () => { tree = renderer.create(<SafeAreaProvider initialMetrics={metrics}><Host enabled onSettled={onSettled} /></SafeAreaProvider>); });
-    return { tree, onSettled };
+    await renderer.act(async () => { tree = renderer.create(element(props)); });
+    return { tree, ...props };
   };
+  const shown = ({ tree }) => JSON.stringify(tree.toJSON());
+  const press = ({ tree }, label) => renderer.act(async () => tree.root.findAll((n) => n.props.accessibilityLabel === label && n.props.onPress)[0].props.onPress());
+
   const other = await mount();
   expect(other.onSettled).toHaveBeenCalledTimes(1);
-  expect(JSON.stringify(other.tree.toJSON())).not.toContain('tienes una carta');
+  expect(other.onAvailable).not.toHaveBeenCalled();
+  expect(shown(other)).not.toContain('tienes una carta');
 
   sede = 'valladolid';
   const first = await mount();
   expect(first.onSettled).not.toHaveBeenCalled();
-  expect(JSON.stringify(first.tree.toJSON())).toContain('Laura, tienes una carta');
-  await renderer.act(async () => first.tree.root.findAll((n) => n.props.accessibilityLabel === 'Abrir la carta' && n.props.onPress)[0].props.onPress());
-  expect(JSON.stringify(first.tree.toJSON())).toContain(COMMUNITY_LETTER.paragraphs[0]);
+  expect(first.onAvailable).toHaveBeenCalledTimes(1);
+  expect(shown(first)).toContain('Laura, tienes una carta');
+  await press(first, 'Abrir la carta');
+  expect(shown(first)).toContain(COMMUNITY_LETTER.paragraphs[0]);
 
-  get.mockClear();
+  // Ya abierta: no sale sola, pero el sobrecito de la cabecera la vuelve a enseñar.
   const again = await mount();
   expect(again.onSettled).toHaveBeenCalledTimes(1);
-  expect(get).not.toHaveBeenCalled();
+  expect(again.onAvailable).toHaveBeenCalledTimes(1);
+  expect(shown(again)).not.toContain('tienes una carta');
+  await renderer.act(async () => again.tree.update(element({ onSettled: again.onSettled, onAvailable: again.onAvailable, openSignal: 1 })));
+  expect(shown(again)).toContain('Laura, tienes una carta');
+  await press(again, 'Abrir la carta');
+  expect(shown(again)).toContain(COMMUNITY_LETTER.paragraphs[0]);
+  expect(again.onSettled).toHaveBeenCalledTimes(1);
   [other, first, again].forEach(({ tree }) => renderer.act(() => tree.unmount()));
   jest.restoreAllMocks();
 });

@@ -29,6 +29,7 @@ import AppPopupHost from '../components/AppPopupHost';
 import PostMatchCardHost from '../components/PostMatchCardHost';
 import CardPackHost from '../components/profile/CardPackHost';
 import ChristmasLetterHost from '../components/letter/ChristmasLetterHost';
+import { MiniEnvelope } from '../components/letter/ChristmasArt';
 import SurveyHost from '../components/SurveyHost';
 import StreakStrip from '../components/engagement/StreakStrip';
 import MatchFeedbackPrompt from '../components/retention/MatchFeedbackPrompt';
@@ -77,6 +78,9 @@ export default function HomeScreen({ navigation }) {
   const handlePostMatchSettled = useCallback(() => setPostMatchSettled(true), []);
   const [letterSettled, setLetterSettled] = useState(false);
   const handleLetterSettled = useCallback(() => setLetterSettled(true), []);
+  const [hasLetter, setHasLetter] = useState(false);
+  const handleLetterAvailable = useCallback(() => setHasLetter(true), []);
+  const [letterSignal, setLetterSignal] = useState(0);
   const [packsSettled, setPacksSettled] = useState(false);
   const handlePacksSettled = useCallback(() => setPacksSettled(true), []);
   const [surveySettled, setSurveySettled] = useState(false);
@@ -268,15 +272,23 @@ export default function HomeScreen({ navigation }) {
           <View style={styles.topBar}>
             <View style={styles.brand}>
               <Image source={APP_LOGO} style={styles.logo} resizeMode="cover" />
-              <View style={styles.brandCopy}>
-                <Text style={styles.brandName}>EASYFUTBOL</Text>
-                <Text numberOfLines={1} style={styles.userName}>
-                  Fútbol para todos
-                </Text>
-              </View>
+              {/* Con el sobrecito de Navidad no cabe el nombre: queda solo el logo */}
+              {isLogged && hasLetter ? null : (
+                <View style={styles.brandCopy}>
+                  <Text style={styles.brandName}>EASYFUTBOL</Text>
+                  <Text numberOfLines={1} style={styles.userName}>
+                    Fútbol para todos
+                  </Text>
+                </View>
+              )}
             </View>
 
             <View style={styles.headerActions}>
+              {isLogged && hasLetter ? (
+                <TouchableOpacity onPress={() => setLetterSignal((n) => n + 1)} style={styles.notificationButton} accessibilityRole="button" accessibilityLabel="Ver mi carta de Navidad">
+                  <MiniEnvelope />
+                </TouchableOpacity>
+              ) : null}
               {isLogged ? (
                 <TouchableOpacity
                   onPress={() => navigation.navigate('Notifications')}
@@ -358,7 +370,7 @@ export default function HomeScreen({ navigation }) {
       </ScrollView>
 
       <PostMatchCardHost navigation={navigation} enabled={isFocused && isLogged && whatsAppPromptChecked && !showWhatsAppPrompt} onSettled={handlePostMatchSettled} />
-      <ChristmasLetterHost enabled={isFocused && isLogged && whatsAppPromptChecked && !showWhatsAppPrompt && postMatchSettled} onSettled={handleLetterSettled} />
+      <ChristmasLetterHost enabled={isFocused && isLogged && whatsAppPromptChecked && !showWhatsAppPrompt && postMatchSettled} onSettled={handleLetterSettled} onAvailable={handleLetterAvailable} openSignal={letterSignal} />
       <CardPackHost enabled={isFocused && isLogged && whatsAppPromptChecked && !showWhatsAppPrompt && letterSettled} onSettled={handlePacksSettled} />
       <SurveyHost enabled={isLogged && whatsAppPromptChecked && !showWhatsAppPrompt && packsSettled} onSettled={handleSurveySettled} />
       <AppPopupHost navigation={navigation} enabled={isLogged && whatsAppPromptChecked && !showWhatsAppPrompt && postMatchSettled && surveySettled} />
