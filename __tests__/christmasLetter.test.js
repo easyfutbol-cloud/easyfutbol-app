@@ -7,11 +7,11 @@ jest.mock('../src/components/profile/legendMotion', () => ({ ...jest.requireActu
 
 const founder = (sede) => [{ key: '2026-founders', sede }];
 
-test('sale el 24 y el 25 de diciembre, hora de Madrid', () => {
+test('sale del 24 de diciembre al 2 de enero, hora de Madrid', () => {
   expect(letterOpen(Date.parse('2026-12-23T22:59:00Z'))).toBe(false);
   expect(letterOpen(Date.parse('2026-12-23T23:00:00Z'))).toBe(true);
-  expect(letterOpen(Date.parse('2026-12-25T22:59:00Z'))).toBe(true);
-  expect(letterOpen(Date.parse('2026-12-25T23:00:00Z'))).toBe(false);
+  expect(letterOpen(Date.parse('2027-01-02T22:59:00Z'))).toBe(true);
+  expect(letterOpen(Date.parse('2027-01-02T23:00:00Z'))).toBe(false);
 });
 
 test('Valladolid: la de los de siempre o la del resto; sin partidos, ninguna', () => {
@@ -97,6 +97,13 @@ test('en Inicio: elige la carta con los datos del servidor y una vez abierta sol
   expect(first.onSettled).not.toHaveBeenCalled();
   expect(first.onAvailable).toHaveBeenCalledTimes(1);
   expect(shown(first)).toContain('Laura, tienes una carta');
+  // «Luego»: no insiste en cada arranque, queda en el sobrecito.
+  await renderer.act(async () => first.tree.root.findAll((n) => n.props.onRequestClose)[0].props.onRequestClose());
+  expect(first.onSettled).toHaveBeenCalledTimes(1);
+  const later = await mount();
+  expect(shown(later)).not.toContain('tienes una carta');
+  renderer.act(() => later.tree.unmount());
+  await renderer.act(async () => first.tree.update(element({ onSettled: first.onSettled, onAvailable: first.onAvailable, openSignal: 1 })));
   await press(first, 'Abrir la carta');
   expect(shown(first)).toContain(COMMUNITY_LETTER.paragraphs[0]);
 

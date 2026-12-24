@@ -4,8 +4,8 @@ import { storedUser } from '../../utils/cardPacks';
 import { firstName, letterFor, letterOpen, letterSeen, markLetterSeen } from '../../utils/christmasLetter';
 import LetterOpening from './LetterOpening';
 
-// Se monta en la portada. El sobre sale solo hasta que se abre una vez; después
-// (o si se deja para luego) se vuelve a ver desde el sobrecito de la cabecera.
+// Se monta en la portada. El sobre sale solo una vez, se abra o se deje para
+// luego; después se vuelve a ver desde el sobrecito de la cabecera.
 // onAvailable: hay carta para este jugador. openSignal: cambia al tocar el sobrecito.
 export default function ChristmasLetterHost({ enabled, onSettled, onAvailable, openSignal = 0 }) {
   const [letter, setLetter] = useState(null); // { userId, name, content }
@@ -45,5 +45,5 @@ export default function ChristmasLetterHost({ enabled, onSettled, onAvailable, o
   useEffect(() => { if (openSignal) setVisible(true); }, [openSignal]);
 
   if (!letter || !visible) return null;
-  return <LetterOpening name={letter.name} letter={letter.content} onOpened={() => markLetterSeen(letter.userId)} onClose={settle} />;
+  return <LetterOpening name={letter.name} letter={letter.content} onOpened={() => markLetterSeen(letter.userId)} onClose={() => { markLetterSeen(letter.userId); settle(); }} />;
 }

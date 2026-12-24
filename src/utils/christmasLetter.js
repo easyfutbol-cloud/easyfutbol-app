@@ -1,10 +1,10 @@
-// Carta de Navidad 2026: un sobre en Inicio el 24 y el 25 de diciembre.
+// Carta de Navidad 2026: un sobre en Inicio del 24 de diciembre al 2 de enero.
 // En Valladolid hay dos (los de siempre y el resto) y en Asturias una, y las
 // firman los organizadores de cada sede.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const LETTER_FROM = Date.parse('2026-12-23T23:00:00Z'); // 24 dic, 00:00 en Madrid
-export const LETTER_TO = Date.parse('2026-12-25T23:00:00Z'); // 26 dic, 00:00: ese día sale la carta de Fin de año
+export const LETTER_TO = Date.parse('2027-01-02T23:00:00Z'); // 3 ene, 00:00 en Madrid
 const APP_LAUNCH = Date.parse('2026-03-31T22:00:00Z'); // 1 abr 2026, 00:00 en Madrid
 const FOUNDERS_KEY = '2026-founders';
 const seenKey = (userId) => `christmasLetter2026:${userId}`;
