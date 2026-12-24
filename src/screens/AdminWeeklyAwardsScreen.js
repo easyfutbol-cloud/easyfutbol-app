@@ -4,18 +4,18 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/client';
 import { SocialAvatar } from '../components/social/SocialComponents';
-import { AWARD_CATEGORIES, addWeeks, weekLabel, weeksBetween } from '../utils/weeklyAwards';
+import { AWARD_CATEGORIES, addWeeks, playerLocationId, weekLabel, weeksBetween } from '../utils/weeklyAwards';
 
 const ORANGE = '#ff5a00';
 const GOLD = '#f4c95d';
 
-// Panel: el admin elige el gol y la parada de cada semana y sede. Desde la
-// semana de reward_from_week se le da 1 EasyPass y un aviso al ganador; las
-// anteriores (desde abril) se apuntan solo para que salgan en el perfil.
+// Panel: el admin elige el gol y la parada de cada semana. El premio es nacional
+// (un ganador entre todas las sedes); la sede se elige al darlo y decide dónde se
+// abona el EasyPass y qué dice el aviso. Las semanas previas a reward_from_week,
+// desde abril, se apuntan solo para que salgan en el perfil.
 export default function AdminWeeklyAwardsScreen({ navigation }) {
   const [data, setData] = useState(null);
   const [locations, setLocations] = useState([]);
-  const [locationId, setLocationId] = useState(null);
   const [week, setWeek] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -28,9 +28,7 @@ export default function AdminWeeklyAwardsScreen({ navigation }) {
         api.get('/easypass/locations').catch(() => null),
       ]);
       setData(awards.data);
-      const items = locs?.data?.data || [];
-      setLocations(items);
-      setLocationId((current) => current ?? items[0]?.id ?? null);
+      setLocations((current) => locs?.data?.data || current);
       // Por defecto, la última semana ya terminada.
       setWeek((current) => current ?? (addWeeks(awards.data.current_week, -1) >= awards.data.first_week ? addWeeks(awards.data.current_week, -1) : awards.data.current_week));
     } catch (e) {
@@ -40,17 +38,21 @@ export default function AdminWeeklyAwardsScreen({ navigation }) {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
+  // Lista por si alguna semana antigua se guardó con un ganador en cada sede.
   const byKey = useMemo(() => {
     const map = new Map();
-    for (const item of data?.items || []) map.set(`${item.location_id}:${item.week_start}:${item.category}`, item);
+    for (const item of data?.items || []) {
+      const key = `${item.week_start}:${item.category}`;
+      map.set(key, [...(map.get(key) || []), item]);
+    }
     return map;
   }, [data]);
 
   const pendingWeeks = useMemo(() => {
-    if (!data || !locationId) return [];
+    if (!data) return [];
     return weeksBetween(data.first_week, addWeeks(data.current_week, -1))
-      .filter((w) => AWARD_CATEGORIES.some((c) => !byKey.has(`${locationId}:${w}:${c.key}`)));
-  }, [data, locationId, byKey]);
+      .filter((w) => AWARD_CATEGORIES.some((c) => !byKey.has(`${w}:${c.key}`)));
+  }, [data, byKey]);
 
   if (!data) {
     return (
@@ -63,7 +65,6 @@ export default function AdminWeeklyAwardsScreen({ navigation }) {
   const canPrev = week > data.first_week;
   const canNext = week < data.current_week;
   const rewardable = week >= data.reward_from_week;
-  const location = locations.find((l) => l.id === locationId);
 
   return (
     <View style={styles.page}>
@@ -75,17 +76,9 @@ export default function AdminWeeklyAwardsScreen({ navigation }) {
         </TouchableOpacity>
         <Text style={styles.title}>Gol y parada de la semana</Text>
         <Text style={styles.subtitle}>
-          Desde la semana del {weekLabel(data.reward_from_week)}, al ganador se le suma 1 EasyPass en la sede y le llega un aviso. Las semanas anteriores se guardan solo para su perfil.
+          Desde la semana del {weekLabel(data.reward_from_week)}, al ganador se le suma 1 EasyPass en la sede que elijas y le llega un aviso. Hay un ganador por semana entre todas las sedes. Las semanas anteriores se guardan solo para su perfil.
         </Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          {locations.map((l) => (
-            <TouchableOpacity key={l.id} style={[styles.chip, l.id === locationId && styles.chipOn]} onPress={() => setLocationId(l.id)}>
-              <Text style={[styles.chipText, l.id === locationId && styles.chipTextOn]}>{l.name}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
 
         <View style={styles.weekNav}>
           <TouchableOpacity disabled={!canPrev} onPress={() => setWeek(addWeeks(week, -1))} style={[styles.weekBtn, !canPrev && styles.dim]} accessibilityLabel="Semana anterior">
@@ -101,22 +94,21 @@ export default function AdminWeeklyAwardsScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        {locationId ? AWARD_CATEGORIES.map((category) => (
+        {locations.length ? AWARD_CATEGORIES.map((category) => (
           <AwardSlot
-            key={`${category.key}:${week}:${locationId}`}
+            key={`${category.key}:${week}`}
             category={category}
-            award={byKey.get(`${locationId}:${week}:${category.key}`)}
+            awards={byKey.get(`${week}:${category.key}`) || []}
             week={week}
-            locationId={locationId}
-            locationName={location?.name}
+            locations={locations}
             rewardable={rewardable}
             onChanged={load}
           />
-        )) : <Text style={styles.subtitle}>No hay sedes activas.</Text>}
+        )) : <Text style={styles.subtitle}>No se pudieron cargar las sedes. Desliza hacia abajo para reintentar.</Text>}
 
         {pendingWeeks.length ? (
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>SEMANAS SIN COMPLETAR · {location?.name?.toUpperCase()}</Text>
+            <Text style={styles.sectionTitle}>SEMANAS SIN COMPLETAR</Text>
             <Text style={styles.muted}>Toca una para rellenarla.</Text>
             <View style={styles.pendingWrap}>
               {pendingWeeks.map((w) => (
@@ -132,14 +124,16 @@ export default function AdminWeeklyAwardsScreen({ navigation }) {
   );
 }
 
-function AwardSlot({ category, award, week, locationId, locationName, rewardable, onChanged }) {
+function AwardSlot({ category, awards, week, locations, rewardable, onChanged }) {
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [selected, setSelected] = useState(null);
+  const [locationId, setLocationId] = useState(null);
   const [videoUrl, setVideoUrl] = useState('');
   const [reward, setReward] = useState(rewardable);
   const [saving, setSaving] = useState(false);
+  const locationName = locations.find((l) => l.id === locationId)?.name;
 
   useEffect(() => {
     if (!picking || query.trim().length < 2) { setResults([]); return undefined; }
@@ -152,10 +146,13 @@ function AwardSlot({ category, award, week, locationId, locationName, rewardable
     return () => { alive = false; clearTimeout(timer); };
   }, [picking, query]);
 
-  const reset = () => { setPicking(false); setQuery(''); setResults([]); setSelected(null); setVideoUrl(''); setReward(rewardable); };
+  const reset = () => { setPicking(false); setQuery(''); setResults([]); setSelected(null); setLocationId(null); setVideoUrl(''); setReward(rewardable); };
+
+  // Se propone la sede del jugador, pero manda la que elija el admin.
+  const pick = (user) => { setSelected(user); setLocationId(playerLocationId(user, locations)); };
 
   const save = async () => {
-    if (!selected) return;
+    if (!selected || !locationId) return;
     const submit = async () => {
       try {
         setSaving(true);
@@ -174,7 +171,7 @@ function AwardSlot({ category, award, week, locationId, locationName, rewardable
     if (rewardable && reward) {
       Alert.alert(
         `${category.emoji} ${selected.name}`,
-        `Se le sumará 1 EasyPass en ${locationName || 'la sede'} y le llegará un aviso. Esto no se deshace al quitar el premio.`,
+        `Se le sumará 1 EasyPass en ${locationName} y le llegará un aviso. Esto no se deshace al quitar el premio.`,
         [{ text: 'Cancelar', style: 'cancel' }, { text: 'Dar premio', onPress: submit }]
       );
     } else {
@@ -182,7 +179,7 @@ function AwardSlot({ category, award, week, locationId, locationName, rewardable
     }
   };
 
-  const remove = () => {
+  const remove = (award) => {
     Alert.alert(
       `Quitar ${category.title.toLowerCase()}`,
       award.rewarded ? `${award.user.name} ya recibió 1 EasyPass y no se le retira. ¿Quitarlo igualmente?` : `¿Quitar a ${award.user.name}?`,
@@ -197,23 +194,23 @@ function AwardSlot({ category, award, week, locationId, locationName, rewardable
   return (
     <View style={styles.card}>
       <Text style={styles.sectionTitle}>{category.emoji}  {category.title.toUpperCase()}</Text>
-      {award ? (
-        <View style={styles.winner}>
+      {awards.length ? awards.map((award) => (
+        <View key={award.id} style={styles.winner}>
           <SocialAvatar uri={award.user.avatar_url} name={award.user.name} size={46} />
           <View style={{ flex: 1 }}>
             <Text style={styles.winnerName}>{award.user.name}</Text>
-            <Text style={[styles.muted, award.rewarded && { color: '#70c98a' }]}>{award.rewarded ? '1 EasyPass dado · avisado' : 'Histórico · sin EasyPass'}</Text>
+            <Text style={[styles.muted, award.rewarded && { color: '#70c98a' }]}>{award.location_name ? `${award.location_name} · ` : ''}{award.rewarded ? '1 EasyPass dado · avisado' : 'sin EasyPass'}</Text>
             {award.video_url ? (
               <TouchableOpacity onPress={() => Linking.openURL(award.video_url).catch(() => {})}>
                 <Text style={styles.link}>Ver vídeo</Text>
               </TouchableOpacity>
             ) : null}
           </View>
-          <TouchableOpacity onPress={remove} style={styles.iconBtn} accessibilityLabel="Quitar ganador">
+          <TouchableOpacity onPress={() => remove(award)} style={styles.iconBtn} accessibilityLabel="Quitar ganador">
             <Ionicons name="trash-outline" size={18} color="#ef4444" />
           </TouchableOpacity>
         </View>
-      ) : !picking ? (
+      )) : !picking ? (
         <TouchableOpacity style={styles.pickBtn} onPress={() => setPicking(true)}>
           <Ionicons name="add" size={18} color="#fff" />
           <Text style={styles.pickText}>Elegir ganador</Text>
@@ -224,13 +221,13 @@ function AwardSlot({ category, award, week, locationId, locationName, rewardable
             <View style={styles.winner}>
               <SocialAvatar uri={selected.avatar_url} name={selected.name} size={40} />
               <Text style={[styles.winnerName, { flex: 1 }]}>{selected.name}</Text>
-              <TouchableOpacity onPress={() => setSelected(null)} style={styles.iconBtn}><Ionicons name="close" size={18} color="#aaa" /></TouchableOpacity>
+              <TouchableOpacity onPress={() => { setSelected(null); setLocationId(null); }} style={styles.iconBtn}><Ionicons name="close" size={18} color="#aaa" /></TouchableOpacity>
             </View>
           ) : (
             <>
               <TextInput value={query} onChangeText={setQuery} placeholder="Buscar jugador por nombre" placeholderTextColor="#666" style={styles.input} autoFocus autoCorrect={false} />
               {results.map((user) => (
-                <TouchableOpacity key={user.id} style={styles.result} onPress={() => setSelected(user)}>
+                <TouchableOpacity key={user.id} style={styles.result} onPress={() => pick(user)}>
                   <SocialAvatar uri={user.avatar_url} name={user.name} size={32} />
                   <Text style={styles.resultName}>{user.name}</Text>
                   <Text style={styles.muted}>#{user.id}</Text>
@@ -238,19 +235,32 @@ function AwardSlot({ category, award, week, locationId, locationName, rewardable
               ))}
             </>
           )}
+          {selected ? (
+            <View>
+              <Text style={styles.winnerName}>Sede</Text>
+              <Text style={styles.muted}>{rewardable ? 'Donde se le suma el EasyPass y la que sale en el aviso.' : 'La que saldrá en su perfil.'}</Text>
+              <View style={styles.pendingWrap}>
+                {locations.map((l) => (
+                  <TouchableOpacity key={l.id} style={[styles.chip, l.id === locationId && styles.chipOn]} onPress={() => setLocationId(l.id)} accessibilityRole="button" accessibilityState={{ selected: l.id === locationId }}>
+                    <Text style={[styles.chipText, l.id === locationId && styles.chipTextOn]}>{l.name}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          ) : null}
           <TextInput value={videoUrl} onChangeText={setVideoUrl} placeholder="Enlace al vídeo (opcional)" placeholderTextColor="#666" style={styles.input} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
           {rewardable ? (
             <View style={styles.rewardRow}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.winnerName}>Dar 1 EasyPass y avisar</Text>
-                <Text style={styles.muted}>En {locationName || 'la sede'}</Text>
+                <Text style={styles.muted}>{locationName ? `En ${locationName}` : 'Elige la sede'}</Text>
               </View>
               <Switch value={reward} onValueChange={setReward} trackColor={{ false: '#34373D', true: '#78520B' }} thumbColor={reward ? ORANGE : '#D7D8DA'} />
             </View>
           ) : <Text style={styles.muted}>Semana histórica: solo aparecerá en su perfil.</Text>}
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <TouchableOpacity style={[styles.ghostBtn, { flex: 1 }]} onPress={reset}><Text style={styles.ghostText}>Cancelar</Text></TouchableOpacity>
-            <TouchableOpacity style={[styles.pickBtn, { flex: 1, marginTop: 0 }, (!selected || saving) && styles.dim]} disabled={!selected || saving} onPress={save}>
+            <TouchableOpacity style={[styles.pickBtn, { flex: 1, marginTop: 0 }, (!selected || !locationId || saving) && styles.dim]} disabled={!selected || !locationId || saving} onPress={save}>
               {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.pickText}>Guardar</Text>}
             </TouchableOpacity>
           </View>
@@ -268,7 +278,6 @@ const styles = StyleSheet.create({
   title: { color: '#fff', fontSize: 26, fontWeight: '900' },
   subtitle: { color: '#9a9aa0', fontSize: 13, lineHeight: 19, marginTop: 6, marginBottom: 14 },
   error: { color: '#ef4444', fontWeight: '700', marginBottom: 10 },
-  chips: { gap: 8, paddingBottom: 12 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: '#18181b', borderWidth: 1, borderColor: '#2a2a2f' },
   chipOn: { backgroundColor: ORANGE, borderColor: ORANGE },
   chipText: { color: '#ccc', fontWeight: '800', fontSize: 12 },

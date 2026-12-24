@@ -1,5 +1,5 @@
 // Gol y parada de la semana: el admin elige al ganador; desde AWARD_REWARD_FROM_WEEK
-// se le da 1 EasyPass en la sede del premio y se le avisa.
+// se le da 1 EasyPass en la sede que elija el admin y se le avisa.
 import { pool } from '../config/db.js';
 import { createSocialNotification } from './socialService.js';
 import {
@@ -83,11 +83,13 @@ export async function createAward({ category, weekStart, locationId, userId, vid
     const [[location]] = await conn.query('SELECT id, name FROM locations WHERE id = ? LIMIT 1', [locationId]);
     if (!location) throw new AwardError(400, 'Sede no válida');
 
+    // El premio es nacional: un ganador por semana entre todas las sedes. La sede
+    // solo dice dónde se abona el EasyPass.
     const [[existing]] = await conn.query(
-      'SELECT id FROM weekly_awards WHERE category = ? AND week_start = ? AND location_id = ? FOR UPDATE',
-      [category, week, locationId]
+      'SELECT id FROM weekly_awards WHERE category = ? AND week_start = ? LIMIT 1 FOR UPDATE',
+      [category, week]
     );
-    if (existing) throw new AwardError(409, 'Esa semana ya tiene ganador en esta sede. Quítalo antes de poner otro.');
+    if (existing) throw new AwardError(409, 'Esa semana ya tiene ganador. Quítalo antes de poner otro.');
 
     const [result] = await conn.query(
       `INSERT INTO weekly_awards (category, week_start, location_id, user_id, video_url, rewarded, created_by)
@@ -114,7 +116,7 @@ export async function createAward({ category, weekStart, locationId, userId, vid
     await conn.commit();
   } catch (error) {
     await conn.rollback().catch(() => {});
-    if (error?.code === 'ER_DUP_ENTRY') throw new AwardError(409, 'Esa semana ya tiene ganador en esta sede');
+    if (error?.code === 'ER_DUP_ENTRY') throw new AwardError(409, 'Esa semana ya tiene ganador');
     throw error;
   } finally {
     conn.release();

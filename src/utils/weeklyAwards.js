@@ -28,3 +28,10 @@ export function weeksBetween(first, last) {
   for (let week = last; week >= first; week = addWeeks(week, -1)) weeks.push(week);
   return weeks;
 }
+
+/** Sede del jugador (preferred_location guarda el slug) entre las activas, o null. */
+export function playerLocationId(user, locations) {
+  const slug = String(user?.preferred_location || '').trim().toLowerCase();
+  if (!slug) return null;
+  return locations.find((l) => [l.slug, l.name].some((v) => String(v || '').toLowerCase() === slug))?.id ?? null;
+}
