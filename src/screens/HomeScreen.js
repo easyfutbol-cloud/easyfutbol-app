@@ -28,6 +28,7 @@ import { syncNotificationBadge } from '../utils/notifications';
 import AppPopupHost from '../components/AppPopupHost';
 import PostMatchCardHost from '../components/PostMatchCardHost';
 import CardPackHost from '../components/profile/CardPackHost';
+import ChristmasLetterHost from '../components/letter/ChristmasLetterHost';
 import SurveyHost from '../components/SurveyHost';
 import StreakStrip from '../components/engagement/StreakStrip';
 import MatchFeedbackPrompt from '../components/retention/MatchFeedbackPrompt';
@@ -74,6 +75,8 @@ export default function HomeScreen({ navigation }) {
   const whatsAppPromptCheckedRef = useRef(false);
   const [postMatchSettled, setPostMatchSettled] = useState(false);
   const handlePostMatchSettled = useCallback(() => setPostMatchSettled(true), []);
+  const [letterSettled, setLetterSettled] = useState(false);
+  const handleLetterSettled = useCallback(() => setLetterSettled(true), []);
   const [packsSettled, setPacksSettled] = useState(false);
   const handlePacksSettled = useCallback(() => setPacksSettled(true), []);
   const [surveySettled, setSurveySettled] = useState(false);
@@ -355,7 +358,8 @@ export default function HomeScreen({ navigation }) {
       </ScrollView>
 
       <PostMatchCardHost navigation={navigation} enabled={isFocused && isLogged && whatsAppPromptChecked && !showWhatsAppPrompt} onSettled={handlePostMatchSettled} />
-      <CardPackHost enabled={isFocused && isLogged && whatsAppPromptChecked && !showWhatsAppPrompt && postMatchSettled} onSettled={handlePacksSettled} />
+      <ChristmasLetterHost enabled={isFocused && isLogged && whatsAppPromptChecked && !showWhatsAppPrompt && postMatchSettled} onSettled={handleLetterSettled} />
+      <CardPackHost enabled={isFocused && isLogged && whatsAppPromptChecked && !showWhatsAppPrompt && letterSettled} onSettled={handlePacksSettled} />
       <SurveyHost enabled={isLogged && whatsAppPromptChecked && !showWhatsAppPrompt && packsSettled} onSettled={handleSurveySettled} />
       <AppPopupHost navigation={navigation} enabled={isLogged && whatsAppPromptChecked && !showWhatsAppPrompt && postMatchSettled && surveySettled} />
       <Modal visible={showWhatsAppPrompt} transparent animationType="fade" onRequestClose={dismissWhatsAppPrompt}>
