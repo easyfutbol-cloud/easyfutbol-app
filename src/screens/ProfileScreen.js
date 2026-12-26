@@ -14,8 +14,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, CommonActions } from '@react-navigation/native';
 import useFocusLoad from '../utils/useFocusLoad';
 import { PlayerTitleBadge } from '../components/engagement/Cosmetics';
-import { LookAvatar, PlateArt, PlayerPlate } from '../components/plus/look/PlayerLook';
-import { hasPlate, hasPlusFrame, lookTitle } from '../utils/plusLook';
+import LockerCard from '../components/plus/look/LockerCard';
+import { LookAvatar } from '../components/plus/look/PlayerLook';
+import { hasPlusFrame } from '../utils/plusLook';
 import FriendSearchCard from '../components/social/FriendSearchCard';
 import ProfileCover from '../components/profile/ProfileCover';
 import EquippedPlayerCard from '../components/profile/EquippedPlayerCard';
@@ -570,7 +571,6 @@ export default function ProfileScreen({ navigation }) {
   const accent = accentFor(publicProfile?.user?.profile_accent);
   const showCard = Boolean(publicProfile?.card) && showCardPref;
   const look = publicProfile?.user?.look || null; // vestuario Plus
-  const onPlate = showCard && hasPlate(look); // con la carta delante, la placa va debajo en lugar del nombre
   const framed = Boolean(engagement?.equipped?.frame) || hasPlusFrame(look);
   const hasGoldenName = Boolean(user?.has_golden_name || user?.is_plus || ['plus','pro'].includes(user?.subscription_plan));
   const stats = data?.stats || {};
@@ -706,19 +706,12 @@ export default function ProfileScreen({ navigation }) {
                   />
                 </View>
               ) : null}
-              {onPlate ? (
-                <PlayerPlate
-                  look={look} name={user?.name || 'Jugador EasyFutbol'} avatarUrl={avatarUrl} frame={engagement?.equipped?.frame} height={78} animated style={styles.heroPlate}
-                  right={look.counter ? null : <View style={styles.plusBadge}><Text style={styles.plusBadgeText}>PLUS</Text></View>}
-                  onPress={() => navigation.navigate('PlusLocker')}
-                  accessibilityLabel={`${user?.name}, Plus${look.title ? `, ${look.title}` : ''}`} accessibilityHint="Abre tu vestuario"
-                />
-              ) : <View style={styles.profileNameRow}>
+              <View style={styles.profileNameRow}>
                 <Text style={[styles.profileHeroName, hasGoldenName && styles.plusName]} numberOfLines={1}>{user?.name || 'Jugador EasyFutbol'}</Text>
                 {hasSubscription ? <View style={styles.plusBadge}><Text style={styles.plusBadgeText}>PLUS</Text></View> : null}
-              </View>}
+              </View>
               {publicProfile?.user?.nickname ? <Text style={[styles.pubNickname, { color: accent.color }]}>«{publicProfile.user.nickname}»</Text> : null}
-              {onPlate && look.title ? null : <PlayerTitleBadge title={lookTitle(look, engagement?.equipped?.title)} />}
+              <PlayerTitleBadge title={engagement?.equipped?.title} />
               <Text style={styles.profileHeroMeta}>Jugador #{user?.id || '—'}</Text>
               {engagement?.streak?.current > 0 ? (
                 <View style={[styles.pubStreak, { backgroundColor: accent.color }]}>
@@ -781,12 +774,7 @@ export default function ProfileScreen({ navigation }) {
 
           <Text style={styles.moreLabel}>MÁS OPCIONES</Text>
 
-          <TouchableOpacity style={styles.locker} onPress={() => navigation.navigate('PlusLocker')} activeOpacity={0.84} accessibilityRole="button" accessibilityLabel="Abrir el vestuario Plus">
-            <PlateArt plate={look?.plate || 'fuego'} paint={look?.paint || 'amatista'} fade style={styles.lockerPlate}>
-              <Text style={styles.lockerTitle}>Vestuario</Text>
-              <Text style={styles.lockerText}>{look ? 'Tu placa, marco, pintura y título' : 'Pruébate placas y marcos animados'}</Text>
-            </PlateArt>
-          </TouchableOpacity>
+          <LockerCard look={look} onPress={() => navigation.navigate('PlusLocker')} style={styles.locker} />
 
           {engagement ? (
             <TouchableOpacity
@@ -1139,11 +1127,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   avatarFramed: { borderWidth: 0 },
-  heroPlate: { alignSelf: 'stretch', marginVertical: 10 },
   locker: { marginBottom: 14 },
-  lockerPlate: { minHeight: 76, justifyContent: 'center', paddingHorizontal: 18 },
-  lockerTitle: { color: '#fff', fontSize: 18, fontWeight: '900' },
-  lockerText: { color: '#e4e6ea', fontSize: 13, fontWeight: '600', marginTop: 3, maxWidth: '62%' },
   profileHeroName:{ color:colors.white, ...typography.heading, marginTop:spacing(1.5), textAlign:'center' },
   profileNameRow:{ flexDirection:'row', alignItems:'center', justifyContent:'center', gap:spacing(0.75) },
   plusName:{ color:'#D9DFE8' },

@@ -33,8 +33,10 @@ export const PLUS_TITLES = [
   })),
 ];
 
-// Lo que lleva un Plus que todavía no ha entrado en su vestuario.
-export const DEFAULT_LOOK = { plate: 'amatista', frame: 'laurel', paint: 'amatista', title: 'PLUS_MIEMBRO', goal: 'estallido', counter: null };
+// Lo que lleva un Plus que todavía no ha entrado en su vestuario: el amatista de
+// siempre y sin marco. La app solo enseña `paint` y `frame`; lo demás (placa, título,
+// celebración, contador, conjuntos y piezas del mes) está aparcado y no lo pinta nadie.
+export const DEFAULT_LOOK = { plate: 'amatista', frame: null, paint: 'amatista', title: 'PLUS_MIEMBRO', goal: 'estallido', counter: null };
 // Los tres conjuntos de serie: se enseñan hasta que el socio guarda los suyos.
 export const DEFAULT_SETS = [
   DEFAULT_LOOK,

@@ -4,7 +4,7 @@ import { DEFAULT_LOOK, buildSets, counterValue, evaluateTitles, goalsByWeekday, 
 import { attachPlusLooks, withPlusPaint } from '../src/services/plusLookService.js';
 
 test('publicLook: conjunto de serie, piezas quitadas y códigos desconocidos', () => {
-  assert.deepEqual(publicLook(null), { plate: 'amatista', frame: 'laurel', paint: 'amatista', title: 'Miembro Plus', goal: 'estallido', counter: null });
+  assert.deepEqual(publicLook(null), { plate: 'amatista', frame: null, paint: 'amatista', title: 'Miembro Plus', goal: 'estallido', counter: null });
   assert.deepEqual(publicLook({ plate: null, frame: 'x', paint: 'nada', title: 'TITLE_MURO', goal: 'laser' }), { plate: null, frame: null, paint: 'amatista', title: 'El Muro', goal: null, counter: null });
 });
 

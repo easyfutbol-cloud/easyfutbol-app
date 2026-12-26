@@ -33,6 +33,7 @@ export default function PlusShowcase({ isMember }) {
   const [width, setWidth] = useState(0);
   const [player, setPlayer] = useState(null);
   const [card, setCard] = useState(null);
+  const [look, setLook] = useState(null); // su marco del vestuario
   const [owned, setOwned] = useState(null);
   const [equipped, setEquipped] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -52,7 +53,10 @@ export default function PlusShowcase({ isMember }) {
         setOwned((albumRes.value.data?.cards || []).find((c) => c.key === PLUS_CARD_KEY) || null);
         setEquipped(albumRes.value.data?.equipped_card_key || null);
       }
-      if (profileRes.status === 'fulfilled') setCard(profileRes.value.data?.card || null);
+      if (profileRes.status === 'fulfilled') {
+        setCard(profileRes.value.data?.card || null);
+        setLook(profileRes.value.data?.user?.look || null);
+      }
     } catch {
       // Sin datos se enseña la carta de muestra.
     }
@@ -86,10 +90,10 @@ export default function PlusShowcase({ isMember }) {
       {width ? (
         <View style={{ height: coverH - overlap + cardW * 1.45 }}>
           <View style={[styles.cover, { width, height: coverH }]}>
-            <CoverArt code={COVER_CODE} animated extras={owned?.card?.plus ? { plus: owned.card.plus } : null} />
+            <CoverArt code={COVER_CODE} animated extras={base?.plus ? { plus: base.plus } : null} />
           </View>
           <View style={[styles.cardSlot, { top: coverH - overlap }]} pointerEvents="none">
-            <WeeklyCard theme={theme} card={base || SAMPLE_CARD} name={player?.name || 'Tu nombre'} nickname={player?.nickname} avatarUrl={player?.avatarUrl} width={cardW} animated />
+            <WeeklyCard theme={theme} card={base || SAMPLE_CARD} look={look} name={player?.name || 'Tu nombre'} nickname={player?.nickname} avatarUrl={player?.avatarUrl} width={cardW} animated />
           </View>
         </View>
       ) : null}

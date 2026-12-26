@@ -3,8 +3,6 @@ import { View, Text, Image, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { resolveSocialAvatarUrl } from './social/SocialComponents';
 import { avatarSource } from '../utils/defaultAvatar';
-import GoalCelebration from './plus/look/GoalCelebration';
-import { hasCelebration } from '../utils/plusLook';
 import ShareCardModal, { CARD_HEIGHT as TEMPLATE_HEIGHT, CARD_WIDTH as TEMPLATE_WIDTH } from './ShareCardModal';
 
 const TEMPLATE_IMAGE = require('../../assets/tarjetaresumen.png');
@@ -119,12 +117,7 @@ export function PlayerStatsCard({ name, avatarUrl, goals, assists, isMvp, date, 
 
 // Ventana con la vista previa de la tarjeta y los botones de Instagram,
 // descargar y compartir como imagen.
-export default function PlayerStatsShareModal({ visible, onClose, name, avatarUrl, goals, assists, isMvp, date, title, footer, banner = null, bannerHeight = 0, look = null, celebrate = false }) {
-  // celebrate: la primera vez que ves tus goles, si eres Plus y tienes celebración.
-  const [celebrated, setCelebrated] = useState(false);
-  const intro = visible && celebrate && !celebrated && hasCelebration({ goals, look })
-    ? <GoalCelebration look={look} name={name} avatarUrl={avatarUrl} goals={goals} onDone={() => setCelebrated(true)} />
-    : null;
+export default function PlayerStatsShareModal({ visible, onClose, name, avatarUrl, goals, assists, isMvp, date, title, footer, banner = null, bannerHeight = 0 }) {
   return (
     <ShareCardModal
       visible={visible}
@@ -133,7 +126,6 @@ export default function PlayerStatsShareModal({ visible, onClose, name, avatarUr
       footer={footer}
       banner={banner}
       bannerHeight={bannerHeight}
-      intro={intro}
       dialogTitle="Compartir mis estadísticas"
       fallbackMessage={`⚽ ${name}: ${goals} goles y ${assists} asistencias con EasyFutbol`}
       renderCard={(cardRef, cardWidth) => (

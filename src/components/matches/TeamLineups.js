@@ -2,8 +2,8 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { DEFAULT_AVATAR } from '../../utils/defaultAvatar';
 import { groupByTeam, positionShort, positionSummary } from '../../utils/matchDetail';
-import { hasPlate, hasPlusFrame, splitByPlate } from '../../utils/plusLook';
-import { LookAvatar, PlayerPlate } from '../plus/look/PlayerLook';
+import { hasPlusFrame } from '../../utils/plusLook';
+import { LookAvatar } from '../plus/look/PlayerLook';
 
 // Apuntados por equipo (camiseta blanca / negra) con los huecos libres de cada uno.
 // Tocar un hueco libre elige esa camiseta para reservar.
@@ -40,32 +40,6 @@ function PlayerTile({ player, friendStatus, onOpen, onLongPress, onAdd }) {
   );
 }
 
-// Socio Plus con placa: fila entera con su diseño, y a la derecha posición y amistad.
-function PlateRow({ player, friendStatus, animated, onOpen, onLongPress, onAdd }) {
-  const position = positionShort(player.position);
-  const keeper = player.position === 'goalkeeper';
-  return (
-    <PlayerPlate
-      look={player.look} name={player.username} avatarUrl={player.avatar} height={74} animated={animated} style={styles.plate}
-      onPress={() => player.id && onOpen?.(player)}
-      onLongPress={() => player.id && onLongPress?.(player)}
-      accessibilityLabel={`${player.username}${position ? `, ${POSITION_NAMES[player.position]}` : ''}, Plus${player.isFriend ? ', amigo' : ''}${player.look.counter ? `, ${player.look.counter.value} ${player.look.counter.unit}` : ''}`}
-      accessibilityHint="Mantén pulsado para ver una vista previa del perfil"
-      right={(
-        <View style={styles.plateSide}>
-          {position ? <View style={[styles.platePos, keeper && styles.posKeeper]}><Text style={[styles.platePosText, keeper && styles.posKeeperText]}>{position}</Text></View> : null}
-          {player.isFriend ? <View style={styles.plateTag}><Text style={styles.friend}>AMIGO</Text></View>
-            : friendStatus === 'none' && onAdd ? (
-              <TouchableOpacity onPress={() => onAdd(player)} hitSlop={8} style={[styles.add, styles.plateAdd]} accessibilityRole="button" accessibilityLabel={`Añadir a ${player.username} como amigo`}>
-                <Ionicons name="person-add" size={10} color="#fff" /><Text style={styles.addText}>Añadir</Text>
-              </TouchableOpacity>
-            ) : friendStatus === 'sent' ? <View style={styles.plateTag}><Text style={styles.sent}>ENVIADA</Text></View> : null}
-        </View>
-      )}
-    />
-  );
-}
-
 function FreeSlot({ color, onPick }) {
   return (
     <TouchableOpacity style={styles.tile} onPress={() => onPick?.(color)} disabled={!onPick} accessibilityRole="button" accessibilityLabel={`Hueco libre con camiseta ${color === 'white' ? 'blanca' : 'negra'}`}>
@@ -79,8 +53,7 @@ function FreeSlot({ color, onPick }) {
 
 const POSITION_NAMES = { goalkeeper: 'portero', defender: 'defensa', midfielder: 'centrocampista', forward: 'delantero' };
 
-function Team({ color, title, players, left, renderPlayer, renderPlate, onPickSlot }) {
-  const { plates, rest } = splitByPlate(players);
+function Team({ color, title, players, left, renderPlayer, onPickSlot }) {
   const free = Math.max(0, Math.min(Number(left) || 0, 10));
   const summary = positionSummary(players);
   return (
@@ -96,9 +69,8 @@ function Team({ color, title, players, left, renderPlayer, renderPlate, onPickSl
           {summary.noGoalkeeper ? <Text style={styles.noKeeper}>{'  ·  Sin portero'}</Text> : null}
         </Text>
       ) : null}
-      {plates.map(renderPlate)}
       <View style={styles.grid}>
-        {rest.map(renderPlayer)}
+        {players.map(renderPlayer)}
         {color !== 'other' && Array.from({ length: free }, (_, index) => <FreeSlot key={`free-${color}-${index}`} color={color} onPick={onPickSlot} />)}
       </View>
     </View>
@@ -107,30 +79,19 @@ function Team({ color, title, players, left, renderPlayer, renderPlate, onPickSl
 
 export default function TeamLineups({ players, whiteLeft, blackLeft, statusFor, onOpen, onLongPress, onAdd, onPickSlot }) {
   const teams = groupByTeam(players);
-  // Como mucho 6 placas en movimiento por partido, para no gastar batería.
-  const animatedKeys = new Set([...teams.white, ...teams.black, ...teams.other].filter((p) => hasPlate(p.look)).slice(0, 6).map((p) => p.key));
-  const renderPlate = (player) => (
-    <PlateRow key={player.key} player={player} friendStatus={statusFor?.(player.id)} animated={animatedKeys.has(player.key)} onOpen={onOpen} onLongPress={onLongPress} onAdd={onAdd} />
-  );
   const renderPlayer = (player) => (
     <PlayerTile key={player.key} player={player} friendStatus={statusFor?.(player.id)} onOpen={onOpen} onLongPress={onLongPress} onAdd={onAdd} />
   );
   return (
     <View>
-      <Team color="white" title="Blancas" players={teams.white} left={whiteLeft} renderPlayer={renderPlayer} renderPlate={renderPlate} onPickSlot={onPickSlot} />
-      <Team color="black" title="Negras" players={teams.black} left={blackLeft} renderPlayer={renderPlayer} renderPlate={renderPlate} onPickSlot={onPickSlot} />
-      {teams.other.length ? <Team color="other" title="Sin camiseta" players={teams.other} renderPlayer={renderPlayer} renderPlate={renderPlate} /> : null}
+      <Team color="white" title="Blancas" players={teams.white} left={whiteLeft} renderPlayer={renderPlayer} onPickSlot={onPickSlot} />
+      <Team color="black" title="Negras" players={teams.black} left={blackLeft} renderPlayer={renderPlayer} onPickSlot={onPickSlot} />
+      {teams.other.length ? <Team color="other" title="Sin camiseta" players={teams.other} renderPlayer={renderPlayer} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  plate: { marginBottom: 7 },
-  plateSide: { alignItems: 'flex-end', gap: 4 },
-  platePos: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 7, backgroundColor: 'rgba(6,6,8,0.8)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
-  platePosText: { color: '#fff', fontSize: 11, fontWeight: '900' },
-  plateTag: { paddingHorizontal: 6, paddingBottom: 2, borderRadius: 7, backgroundColor: 'rgba(6,6,8,0.8)' },
-  plateAdd: { marginTop: 0 },
   team: { marginTop: 12 },
   teamHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   summary: { color: '#9a9aa2', fontSize: 11, fontWeight: '800', letterSpacing: 0.3, marginBottom: 6, marginLeft: 20 },

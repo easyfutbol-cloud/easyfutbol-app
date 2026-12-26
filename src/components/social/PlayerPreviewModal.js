@@ -11,7 +11,7 @@ import { api } from '../../api/client';
 import { radii, spacing } from '../../theme';
 import { PlayerTitleBadge } from '../engagement/Cosmetics';
 import { LookAvatar } from '../plus/look/PlayerLook';
-import { hasPlusFrame, lookTitle } from '../../utils/plusLook';
+import { hasPlusFrame } from '../../utils/plusLook';
 import { SocialAvatar } from './SocialComponents';
 import EquippedPlayerCard from '../profile/EquippedPlayerCard';
 import ProfileCover from '../profile/ProfileCover';
@@ -67,7 +67,7 @@ export default function PlayerPreviewModal({ player, onClose, onOpenProfile, fri
 
           <Text numberOfLines={1} style={[styles.name, isPlus && styles.plusName]}>{name}</Text>
           {user.nickname ? <Text numberOfLines={1} style={[styles.nickname, { color: accent.color }]}>«{user.nickname}»</Text> : null}
-          {lookTitle(user.look, user.cosmetics?.title) ? <PlayerTitleBadge title={lookTitle(user.look, user.cosmetics?.title)} style={styles.title} /> : null}
+          {user.cosmetics?.title ? <PlayerTitleBadge title={user.cosmetics.title} style={styles.title} /> : null}
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
 
           {loading ? (

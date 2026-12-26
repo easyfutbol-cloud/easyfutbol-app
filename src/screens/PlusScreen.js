@@ -9,7 +9,7 @@ import { goBackOrFallback } from '../utils/navigation';
 import PlusShowcase from '../components/profile/PlusShowcase';
 import PackOpening from '../components/profile/PackOpening';
 import ReportTeaser from '../components/plus/ReportTeaser';
-import { PlateArt } from '../components/plus/look/PlayerLook';
+import LockerCard from '../components/plus/look/LockerCard';
 import TenurePath from '../components/plus/TenurePath';
 import { PLUS } from '../components/plus/plusTheme';
 import { markPackOpened, offeredPacks, openedPacks, markPacksOffered, pendingPacks, storedUser } from '../utils/cardPacks';
@@ -24,7 +24,7 @@ const BENEFITS = [
   { icon: 'flash-outline', title: 'Prioridad en listas de espera', text: 'Tu solicitud Plus tendrá prioridad cuando se libere una plaza.' },
   { icon: 'swap-horizontal-outline', title: 'Pide cambiar de equipo', text: 'Si tus amigos están en el otro equipo, pide el cambio desde el partido. La app avisa a los demás y, si alguien acepta, os cambia.' },
   { icon: 'time-outline', title: 'Cancelación más flexible', text: 'Recupera tu EasyPass cancelando con más de 4 horas de antelación.' },
-  { icon: 'shirt-outline', title: 'Vestuario', text: 'Placas y marcos animados, celebración de gol, contador en tu placa y títulos que se ganan jugando. Guarda tres conjuntos y gana la pieza del mes jugando dos partidos.' },
+  { icon: 'shirt-outline', title: 'Vestuario', text: 'Elige el color de tu carta y tu portada Plus y ponle un marco animado a tu foto. Se ve en tu perfil y en los partidos.' },
   { icon: 'star-outline', title: 'Identidad Plus', text: 'Tu nombre aparecerá en platino dentro de EasyFutbol.' },
 ];
 
@@ -261,14 +261,7 @@ export default function PlusScreen({ navigation }) {
     ? `Tus ventajas estarán activas hasta ${renewalDate || 'el final del periodo'}.`
     : `Próxima renovación: ${renewalDate || 'según tu periodo de Stripe'}.`;
 
-  const locker = (
-    <TouchableOpacity onPress={() => navigation.navigate('PlusLocker')} activeOpacity={0.86} accessibilityRole="button" accessibilityLabel="Abrir el vestuario">
-      <PlateArt plate="fuego" paint="amatista" fade animated radius={22} style={styles.locker}>
-        <Text style={styles.cardTitle}>Vestuario</Text>
-        <Text style={[styles.cardText, styles.lockerText]}>{isMember ? 'Tus tres conjuntos, celebración y contador' : 'Pruébate las placas y marcos animados'}</Text>
-      </PlateArt>
-    </TouchableOpacity>
-  );
+  const locker = <LockerCard onPress={() => navigation.navigate('PlusLocker')} />;
 
   const raffle = (
     <View style={styles.card}>
@@ -460,8 +453,6 @@ const styles = StyleSheet.create({
   cityButtonText: { color: '#fff', fontWeight: '900', fontSize: 15 },
   subscribe: { minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: PLUS.accent, marginTop: 16 },
   subscribeText: { color: PLUS.ink, fontSize: 17, fontWeight: '900' },
-  locker: { minHeight: 96, justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 14 },
-  lockerText: { maxWidth: '62%' },
   benefit: { flexDirection: 'row', gap: 14, paddingVertical: 14 },
   benefitLine: { borderTopWidth: 1, borderTopColor: 'rgba(205,191,232,0.12)' },
   benefitTitle: { color: '#fff', fontSize: 16, fontWeight: '900' },

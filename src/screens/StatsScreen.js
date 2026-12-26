@@ -6,8 +6,6 @@ import { colors, layout, radii, spacing, typography } from '../theme';
 import { api } from '../api/client';
 import ScreenHeader from '../components/ScreenHeader';
 import { avatarSource } from '../utils/defaultAvatar';
-import { PlayerPlate } from '../components/plus/look/PlayerLook';
-import { hasPlate } from '../utils/plusLook';
 
 const ORANGE = '#ff5a00';
 function buildAvatarUrl(rawAvatar) {
@@ -104,27 +102,11 @@ export default function StatsScreen({ navigation }) {
     fetchStats();
   }, [fetchStats]);
 
-  // Solo se mueven las primeras placas: con 50 filas, animarlas todas calienta el móvil.
-  const animatedIds = useMemo(() => new Set(items.filter((item) => hasPlate(item.look)).slice(0, 4).map((item) => item.id)), [items]);
-
   const renderRow = ({ item, index }) => {
     const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}`;
     const rawAvatar = item.avatar_url || item.avatarUrl || item.avatar || item.profile_image || item.photo || null;
     const avatar = buildAvatarUrl(rawAvatar);
     const displayName = item.username || item.name || 'Usuario';
-    if (hasPlate(item.look)) {
-      return (
-        <View style={styles.plateRow}>
-          <Text style={[styles.rank, index < 3 && styles.rankMedal]}>{medal}</Text>
-          <PlayerPlate
-            look={item.look} name={displayName} avatarUrl={avatar} height={74} animated={animatedIds.has(item.id)} style={{ flex: 1 }}
-            meta={`${item.goals ?? 0} G · ${item.assists ?? 0} A · ${item.wins ?? 0} V`}
-            value={item.total ?? (item.goals ?? 0) + (item.assists ?? 0)} unit="Total"
-            accessibilityLabel={`Posición ${index + 1}, ${displayName}, ${item.goals ?? 0} goles, ${item.assists ?? 0} asistencias`}
-          />
-        </View>
-      );
-    }
     return (
       <View style={[styles.row, index < 3 && styles.rowPodium]} accessible accessibilityLabel={`Posición ${index + 1}, ${displayName}, ${item.goals ?? 0} goles, ${item.assists ?? 0} asistencias`}>
         <Text style={[styles.rank, index < 3 && styles.rankMedal]}>{medal}</Text>
@@ -308,7 +290,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  plateRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing(1) },
   rowPodium: { borderColor: 'rgba(255,90,0,0.42)', backgroundColor: 'rgba(255,90,0,0.08)' },
   rank: { color: ORANGE, fontSize: 16, fontWeight: '800', width: 36, textAlign: 'center' },
   rankMedal: { fontSize: 18 },

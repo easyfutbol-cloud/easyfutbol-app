@@ -5,9 +5,8 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { LookAvatar } from '../plus/look/PlayerLook';
+import { FramedAvatar } from '../engagement/Cosmetics';
 import { SocialAvatar } from './SocialComponents';
-import { hasPlusFrame } from '../../utils/plusLook';
 import { CARD_TIERS, POSITION_SHORT, accentFor, withAlpha } from '../../utils/profileTheme';
 
 const WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -27,15 +26,13 @@ export function shortMatchDate(value, now = new Date()) {
 export default function FriendTile({ friend, onPress, onOpenMatch, style }) {
   const accent = accentFor(friend.profile_accent);
   const tier = friend.card ? CARD_TIERS[friend.card.tier] : null;
-  // El marco Plus sobresale: foto más pequeña para que no pise el nombre. Hueco: siempre 68.
-  const photo = hasPlusFrame(friend.look) ? 48 : 62;
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={[styles.tile, { borderColor: withAlpha(accent.color, 0.28) }, style]} accessibilityRole="button" accessibilityLabel={`Ver perfil de ${friend.name}`}>
       <LinearGradient colors={accent.banner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.band} />
       <View style={styles.avatarWrap}>
-        <LookAvatar look={friend.look} frame={friend.cosmetics?.frame} size={photo} ring={(68 - photo) / 2}>
-          <SocialAvatar uri={friend.avatar_url} name={friend.name} size={photo} />
-        </LookAvatar>
+        <FramedAvatar frame={friend.cosmetics?.frame} size={62} ring={3}>
+          <SocialAvatar uri={friend.avatar_url} name={friend.name} size={62} />
+        </FramedAvatar>
         {friend.shirt_number ? <View style={[styles.shirt, { backgroundColor: accent.color }]}><Text style={styles.shirtText}>{friend.shirt_number}</Text></View> : null}
       </View>
 
