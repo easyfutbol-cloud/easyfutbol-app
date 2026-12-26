@@ -57,6 +57,7 @@ export default function AdminMatchEditScreen({ route, navigation }) {
   const [endTime, setEndTime] = useState('');
   const [totalSlots, setTotalSlots] = useState('');
   const [status, setStatus] = useState('open');
+  const [savedStatus, setSavedStatus] = useState('open');
   const [easyPassRequired, setEasyPassRequired] = useState('1');
   const [shirtColor, setShirtColor] = useState('');
   const [hasAftergame, setHasAftergame] = useState(false);
@@ -109,6 +110,7 @@ export default function AdminMatchEditScreen({ route, navigation }) {
       setEndTime(normalizeTimeForInput(data?.local_end_time || data?.end_time));
       setTotalSlots(String(data?.total_slots ?? ''));
       setStatus(data?.status || 'open');
+      setSavedStatus(data?.status || 'open');
       setEasyPassRequired(String(data?.easypass_required ?? 1));
       setShirtColor(data?.shirt_color || '');
       setHasAftergame(
@@ -247,6 +249,22 @@ export default function AdminMatchEditScreen({ route, navigation }) {
       return;
     }
 
+    if (status === 'cancelled' && savedStatus !== 'cancelled') {
+      Alert.alert(
+        'Cancelar partido',
+        'Se cancelarán las entradas, se devolverán los EasyPass y se avisará a los jugadores. Si después lo reabres, tendrán que volver a apuntarse.',
+        [
+          { text: 'Volver', style: 'cancel' },
+          { text: 'Cancelar partido', style: 'destructive', onPress: saveMatch },
+        ]
+      );
+      return;
+    }
+
+    await saveMatch();
+  };
+
+  const saveMatch = async () => {
     try {
       setSaving(true);
 
@@ -287,7 +305,7 @@ export default function AdminMatchEditScreen({ route, navigation }) {
         throw new Error(data?.error || 'No se pudo actualizar el partido');
       }
 
-      Alert.alert('Guardado', 'El partido se actualizó correctamente.', [
+      Alert.alert('Guardado', data?.message || 'El partido se actualizó correctamente.', [
         {
           text: 'OK',
           onPress: () => navigation.goBack(),

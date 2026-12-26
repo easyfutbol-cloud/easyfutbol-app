@@ -6,10 +6,13 @@ import { createSocialNotification } from '../services/socialService.js';
 import { resolveOrganizerId } from './adminOrganizers.js';
 import {
   createExtraMatchFromWaitlist,
-  releaseWaitlistHolds,
-  sendWaitlistPushes,
   WaitlistError,
 } from '../services/waitlistService.js';
+import {
+  cancellationSummary,
+  notifyMatchCancelled,
+  refundCancelledMatch,
+} from '../services/matchCancellationService.js';
 
 const router = express.Router();
 
@@ -44,6 +47,28 @@ function mapAdminStatusToDbStatus(status) {
   if (status === 'full') return 'full';
   if (status === 'cancelled') return 'cancelled';
   return 'scheduled';
+}
+
+// Bloquea el partido, aplica el cambio y, si pasa a cancelado, devuelve los
+// EasyPass en la misma transacción. Devuelve null si no se acaba de cancelar.
+async function updateMatchStatus(matchId, dbStatus, update) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [[match]] = await conn.query('SELECT * FROM matches WHERE id=? FOR UPDATE', [matchId]);
+    const cancelling = Boolean(match) && dbStatus === 'cancelled' && match.status !== 'cancelled';
+    await update(conn);
+    const result = cancelling
+      ? await refundCancelledMatch(conn, match, 'Partido cancelado por la organización')
+      : null;
+    await conn.commit();
+    return result;
+  } catch (error) {
+    await conn.rollback().catch(() => {});
+    throw error;
+  } finally {
+    conn.release();
+  }
 }
 
 async function getConfirmedCount(matchId) {
@@ -396,7 +421,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
     // reabriría al liberarse una plaza.
     const autoStatus = dbStatus;
 
-    await pool.query(
+    const cancellation = await updateMatchStatus(id, autoStatus, (conn) => conn.query(
       `
         UPDATE matches
         SET
@@ -426,7 +451,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
         organizerId ?? null,
         id,
       ]
-    );
+    ));
 
     const [updatedRows] = await pool.query(
       `
@@ -463,8 +488,8 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
 
     const updatedLocal = formatMadridAdminDateTime(updatedRows[0].starts_at, updatedRows[0].duration_min);
     const previous = existingRows[0];
-    if (autoStatus === 'cancelled' && previous.status !== 'cancelled') {
-      await notifyMatchPlayers(id, 'Partido cancelado', `${title} ha sido cancelado. Abre la app para consultar los detalles.`, 'match_cancelled');
+    if (cancellation) {
+      await notifyMatchCancelled({ id, title }, cancellation);
     } else if (
       new Date(previous.starts_at).getTime() !== startsAt.getTime() ||
       Number(previous.field_id) !== parsedFieldId
@@ -473,13 +498,13 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
       await notifyMatchPlayers(id, 'Cambio en tu partido', `${title} se jugará el ${when}. Revisa el campo y los detalles en la app.`, 'match_updated');
     }
     res.json({
-      message: 'Partido actualizado correctamente',
+      message: cancellation ? cancellationSummary(cancellation) : 'Partido actualizado correctamente',
       match: {
         ...updatedRows[0],
         local_match_date: updatedLocal?.match_date,
         local_start_time: updatedLocal?.start_time,
         local_end_time: updatedLocal?.end_time,
-        confirmed_count: confirmedCount,
+        confirmed_count: cancellation ? 0 : confirmedCount,
       },
     });
   } catch (error) {
@@ -504,20 +529,13 @@ router.patch('/:id/status', requireAuth, requireAdmin, async (req, res) => {
     const [[match]] = await pool.query('SELECT id,title,status FROM matches WHERE id=? LIMIT 1', [id]);
     if (!match) return res.status(404).json({ error: 'Partido no encontrado' });
 
-    const [result] = await pool.query(
-      `
-        UPDATE matches
-        SET status = ?
-        WHERE id = ?
-      `,
+    const cancellation = await updateMatchStatus(id, dbStatus, (conn) => conn.query(
+      'UPDATE matches SET status = ? WHERE id = ?',
       [dbStatus, id]
-    );
+    ));
+    if (cancellation) await notifyMatchCancelled(match, cancellation);
 
-    if (dbStatus === 'cancelled' && match.status !== 'cancelled') {
-      await notifyMatchPlayers(id, 'Partido cancelado', `${match.title} ha sido cancelado. Abre la app para consultar los detalles.`, 'match_cancelled');
-    }
-
-    res.json({ message: 'Estado actualizado correctamente' });
+    res.json({ message: cancellation ? cancellationSummary(cancellation) : 'Estado actualizado correctamente' });
   } catch (error) {
     console.error('Error actualizando estado del partido:', error);
     res.status(500).json({ error: 'Error interno del servidor' });
@@ -535,64 +553,18 @@ router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
   const matchId = Number(req.params.id);
   const conn = await pool.getConnection();
   try {
-    const [[match]] = await conn.query('SELECT * FROM matches WHERE id=?', [matchId]);
-    if (!match) { conn.release(); return res.status(404).json({ ok: false, msg: 'Partido no encontrado' }); }
-
-    const [assignedPlayers] = await conn.query(
-      `SELECT DISTINCT assigned_user_id AS user_id
-       FROM inscriptions
-       WHERE match_id=? AND status='confirmed' AND assigned_user_id IS NOT NULL`,
-      [matchId]
-    );
-    const locationId = Number(
-      match.location_id
-      || (['avilés', 'aviles', 'oviedo', 'gijón', 'gijon', 'asturias'].includes(String(match.city || '').toLowerCase()) ? 2 : 1)
-    );
-
     await conn.beginTransaction();
-
-    // Primero se liberan las retenciones de la lista de espera (tienen su propio
-    // spend/refund con event_id = partido), para que el cálculo de abajo no las cuente.
-    const waitlistPushes = await releaseWaitlistHolds(conn, match, 'cancelled');
-
-    // Lo que se debe a cada uno = EasyPass gastados en este partido menos lo ya devuelto.
-    // No se usa inscriptions.payment_type porque la inscripción normal con EasyPass no lo guarda.
-    const [buyers] = await conn.query(
-      `SELECT user_id, -SUM(amount) AS owed
-       FROM easypass_transactions
-       WHERE event_id=? AND type IN ('spend', 'refund')
-       GROUP BY user_id
-       HAVING -SUM(amount) > 0`,
-      [matchId]
-    );
-
-    // Quienes juegan con una entrada ajena no reciben devolución, pero también hay que avisarles.
-    const buyerIds = new Set(buyers.map((buyer) => Number(buyer.user_id)));
-    const invitedPlayers = assignedPlayers.filter((player) => !buyerIds.has(Number(player.user_id)));
-
-    for (const buyer of buyers) {
-      const refundAmount = Number(buyer.owed);
-      await conn.query(
-        `INSERT INTO user_easypass_balances (user_id, location_id, balance)
-         VALUES (?, ?, ?)
-         ON DUPLICATE KEY UPDATE balance = balance + VALUES(balance)`,
-        [buyer.user_id, locationId, refundAmount]
-      );
-      await conn.query(
-        'UPDATE users SET easypass_balance = COALESCE(easypass_balance, 0) + ? WHERE id=?',
-        [refundAmount, buyer.user_id]
-      );
-      await conn.query(
-        `INSERT INTO easypass_transactions (user_id, type, amount, description, event_id, created_at)
-         VALUES (?, 'refund', ?, ?, ?, NOW())`,
-        [buyer.user_id, refundAmount, `Partido eliminado por la organización: devolución de ${refundAmount} EasyPass`, matchId]
-      );
+    const [[match]] = await conn.query('SELECT * FROM matches WHERE id=? FOR UPDATE', [matchId]);
+    if (!match) {
+      await conn.rollback();
+      return res.status(404).json({ ok: false, msg: 'Partido no encontrado' });
     }
+
+    const cancellation = await refundCancelledMatch(conn, match, 'Partido eliminado por la organización');
 
     await conn.query('DELETE FROM match_extra_invitations WHERE extra_match_id=? OR source_match_id=?', [matchId, matchId]);
     await conn.query('DELETE FROM match_waitlist WHERE match_id=?', [matchId]);
 
-    await conn.query('UPDATE inscriptions SET status=\'cancelled\' WHERE match_id=? AND status=\'confirmed\'', [matchId]);
     await conn.query('DELETE FROM match_live_events WHERE match_id=?', [matchId]);
     await conn.query('DELETE FROM match_player_stats WHERE match_id=?', [matchId]);
     await conn.query('DELETE FROM inscriptions WHERE match_id=?', [matchId]);
@@ -600,31 +572,9 @@ router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
 
     await conn.commit();
 
-    await sendWaitlistPushes(waitlistPushes);
+    await notifyMatchCancelled(match, cancellation, { deleted: true });
 
-    await Promise.all(buyers.map(({ user_id: userId }) => createSocialNotification(pool, {
-      userId,
-      type: 'match_cancelled',
-      entityType: 'match',
-      entityId: matchId,
-      title: 'Partido eliminado',
-      body: `${match.title} ha sido eliminado por la organización. Se te ha devuelto el EasyPass.`,
-      data: { type: 'match_cancelled', screen: 'Home' },
-      dedupeKey: `admin-match:deleted:${matchId}:${userId}`,
-    })).map((p) => p.catch((err) => console.error('[DELETE match notify]', err?.message || err))));
-
-    await Promise.all(invitedPlayers.map(({ user_id: userId }) => createSocialNotification(pool, {
-      userId,
-      type: 'match_cancelled',
-      entityType: 'match',
-      entityId: matchId,
-      title: 'Partido eliminado',
-      body: `${match.title} ha sido eliminado por la organización.`,
-      data: { type: 'match_cancelled', screen: 'Home' },
-      dedupeKey: `admin-match:deleted:${matchId}:${userId}`,
-    })).map((p) => p.catch((err) => console.error('[DELETE match notify]', err?.message || err))));
-
-    res.json({ ok: true, msg: `Partido eliminado. ${buyers.length} jugador(es) reembolsado(s).` });
+    res.json({ ok: true, msg: cancellationSummary(cancellation, 'eliminado') });
   } catch (e) {
     await conn.rollback().catch(() => {});
     console.error('[DELETE /admin/matches/:id]', e);
