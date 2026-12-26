@@ -12,6 +12,7 @@ import { pool } from '../config/db.js';
 import { getLineupRecord } from '../services/weeklyLineupService.js';
 import { equippedEditionExtras } from '../services/weeklyCardService.js';
 import { activePlusSql } from '../services/subscriptionService.js';
+import { attachPlusLooks } from '../services/plusLookService.js';
 import { requireAuth } from '../middlewares/auth.js';
 import { createSocialNotification, positiveId } from '../services/socialService.js';
 import { getPlayerReputation, publicReputation } from '../services/playerReputationService.js';
@@ -68,6 +69,7 @@ router.get('/:userId', async (req, res) => {
     );
     if (!user) return fail(res, 404, 'Usuario no encontrado');
     user.is_plus = Boolean(Number(user.is_plus));
+    await attachPlusLooks(pool, [user]);
     const memberSince = user.created_at || null;
     delete user.created_at;
     user.cosmetics = equippedCosmetics(user.equipped_frame, user.equipped_title);

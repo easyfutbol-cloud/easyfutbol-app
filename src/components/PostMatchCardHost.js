@@ -62,7 +62,7 @@ export default function PostMatchCardHost({ enabled, onSettled, navigation }) {
       if (!data?.personal) return;
       await markPostMatchCardSeen(last.match_id);
       found = true;
-      setCard({ match: data.match, personal: data.personal, nextMatch: data.next_match || null, matchesPlayed: recent.length, cardProgress: data.card_progress || null, milestones: data.milestones || [] });
+      setCard({ match: data.match, personal: data.personal, nextMatch: data.next_match || null, matchesPlayed: recent.length, cardProgress: data.card_progress || null, milestones: data.milestones || [], newPiece: data.new_piece || null });
     } catch {
       // Sin red o sin acta: ya saldrá en la siguiente apertura.
     } finally {
@@ -80,7 +80,7 @@ export default function PostMatchCardHost({ enabled, onSettled, navigation }) {
     return () => sub.remove();
   }, [enabled, check]);
 
-  // stats → (tu carta) → valoración de la tienda
+  // stats → (tu carta) → pieza del mes recién ganada, o valoración de la tienda
   const [step, setStep] = useState('stats');
   useEffect(() => { if (card) setStep('stats'); }, [card]);
 
@@ -91,10 +91,16 @@ export default function PostMatchCardHost({ enabled, onSettled, navigation }) {
 
   const finish = useCallback(() => {
     const closing = card;
+    if (closing?.newPiece && navigation) {
+      // Sin `onSettled`: los popups de la portada esperan a la próxima vez que se abra la app.
+      setCard(null);
+      setTimeout(() => navigation.navigate('PlusMonthly'), 450);
+      return;
+    }
     dismiss();
     // Tras cerrar, y con margen para que termine la animación del modal.
     if (closing) setTimeout(() => maybeAskForReview(closing), 600);
-  }, [card, dismiss]);
+  }, [card, dismiss, navigation]);
 
   const close = useCallback(() => {
     if (!card?.cardProgress) return finish();
@@ -127,6 +133,8 @@ export default function PostMatchCardHost({ enabled, onSettled, navigation }) {
         assists={personal.assists}
         isMvp={personal.is_mvp}
         date={match?.starts_at}
+        look={personal.look}
+        celebrate
       />
       {cardProgress ? (
         <CardProgressReveal

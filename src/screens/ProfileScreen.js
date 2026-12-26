@@ -13,7 +13,9 @@ import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, CommonActions } from '@react-navigation/native';
 import useFocusLoad from '../utils/useFocusLoad';
-import { FramedAvatar, PlayerTitleBadge } from '../components/engagement/Cosmetics';
+import { PlayerTitleBadge } from '../components/engagement/Cosmetics';
+import { LookAvatar, PlateArt, PlayerPlate } from '../components/plus/look/PlayerLook';
+import { hasPlate, hasPlusFrame, lookTitle } from '../utils/plusLook';
 import FriendSearchCard from '../components/social/FriendSearchCard';
 import ProfileCover from '../components/profile/ProfileCover';
 import EquippedPlayerCard from '../components/profile/EquippedPlayerCard';
@@ -565,6 +567,9 @@ export default function ProfileScreen({ navigation }) {
   const hasSubscription = subscriptionCode === 'plus' || subscriptionCode === 'pro';
   const accent = accentFor(publicProfile?.user?.profile_accent);
   const showCard = Boolean(publicProfile?.card) && showCardPref;
+  const look = publicProfile?.user?.look || null; // vestuario Plus
+  const onPlate = showCard && hasPlate(look); // con la carta delante no hay foto que enmarcar
+  const framed = Boolean(engagement?.equipped?.frame) || hasPlusFrame(look);
   const hasGoldenName = Boolean(user?.has_golden_name || user?.is_plus || ['plus','pro'].includes(user?.subscription_plan));
   const stats = data?.stats || {};
   const avatarUrl = user?.avatar_url
@@ -657,18 +662,18 @@ export default function ProfileScreen({ navigation }) {
                   )}
                 </View>
               ) : (
-                <View style={styles.pubAvatar}>
-                  <FramedAvatar frame={engagement?.equipped?.frame} size={112} ring={5}>
+                <View style={[styles.pubAvatar, hasPlusFrame(look) && { marginBottom: 14 }]}>
+                  <LookAvatar look={look} frame={engagement?.equipped?.frame} size={112} ring={5} animated>
                   <TouchableOpacity onPress={pickImage} disabled={uploading} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil" accessibilityState={{ disabled: uploading, busy: uploading }}>
                     {avatarPreviewUri ? (
-                      <Image key={`preview-${avatarNonce}`} source={{ uri: avatarPreviewUri }} style={[styles.pubAvatarImage, engagement?.equipped?.frame && styles.avatarFramed]} />
+                      <Image key={`preview-${avatarNonce}`} source={{ uri: avatarPreviewUri }} style={[styles.pubAvatarImage, framed && styles.avatarFramed]} />
                     ) : avatarUrl ? (
-                      <Image key={`remote-${avatarNonce}`} source={{ uri: avatarUrl, cache: 'reload' }} style={[styles.pubAvatarImage, engagement?.equipped?.frame && styles.avatarFramed]} />
+                      <Image key={`remote-${avatarNonce}`} source={{ uri: avatarUrl, cache: 'reload' }} style={[styles.pubAvatarImage, framed && styles.avatarFramed]} />
                     ) : (
-                      <Image source={DEFAULT_AVATAR} style={[styles.pubAvatarImage, engagement?.equipped?.frame && styles.avatarFramed]} />
+                      <Image source={DEFAULT_AVATAR} style={[styles.pubAvatarImage, framed && styles.avatarFramed]} />
                     )}
                   </TouchableOpacity>
-                  </FramedAvatar>
+                  </LookAvatar>
                   {publicProfile?.user?.shirt_number ? <View style={[styles.pubShirt, { backgroundColor: accent.color }]}><Text style={styles.pubShirtText}>{publicProfile.user.shirt_number}</Text></View> : null}
                   <View style={styles.pubCamera} pointerEvents="none"><Ionicons name={uploading ? 'hourglass-outline' : 'camera'} size={13} color="#fff" /></View>
                 </View>
@@ -699,12 +704,19 @@ export default function ProfileScreen({ navigation }) {
                   />
                 </View>
               ) : null}
-              <View style={styles.profileNameRow}>
+              {onPlate ? (
+                <PlayerPlate
+                  look={look} name={user?.name || 'Jugador EasyFutbol'} avatarUrl={avatarUrl} frame={engagement?.equipped?.frame} height={78} animated style={styles.heroPlate}
+                  right={look.counter ? null : <View style={styles.plusBadge}><Text style={styles.plusBadgeText}>PLUS</Text></View>}
+                  onPress={() => navigation.navigate('PlusLocker')}
+                  accessibilityLabel={`${user?.name}, Plus${look.title ? `, ${look.title}` : ''}`} accessibilityHint="Abre tu vestuario"
+                />
+              ) : <View style={styles.profileNameRow}>
                 <Text style={[styles.profileHeroName, hasGoldenName && styles.plusName]} numberOfLines={1}>{user?.name || 'Jugador EasyFutbol'}</Text>
                 {hasSubscription ? <View style={styles.plusBadge}><Text style={styles.plusBadgeText}>PLUS</Text></View> : null}
-              </View>
+              </View>}
               {publicProfile?.user?.nickname ? <Text style={[styles.pubNickname, { color: accent.color }]}>«{publicProfile.user.nickname}»</Text> : null}
-              <PlayerTitleBadge title={engagement?.equipped?.title} />
+              {onPlate && look.title ? null : <PlayerTitleBadge title={lookTitle(look, engagement?.equipped?.title)} />}
               <Text style={styles.profileHeroMeta}>Jugador #{user?.id || '—'}</Text>
               {engagement?.streak?.current > 0 ? (
                 <View style={[styles.pubStreak, { backgroundColor: accent.color }]}>
@@ -766,6 +778,13 @@ export default function ProfileScreen({ navigation }) {
           </View>
 
           <Text style={styles.moreLabel}>MÁS OPCIONES</Text>
+
+          <TouchableOpacity style={styles.locker} onPress={() => navigation.navigate('PlusLocker')} activeOpacity={0.84} accessibilityRole="button" accessibilityLabel="Abrir el vestuario Plus">
+            <PlateArt plate={look?.plate || 'fuego'} paint={look?.paint || 'amatista'} fade style={styles.lockerPlate}>
+              <Text style={styles.lockerTitle}>Vestuario</Text>
+              <Text style={styles.lockerText}>{look ? 'Tu placa, marco, pintura y título' : 'Pruébate placas y marcos animados'}</Text>
+            </PlateArt>
+          </TouchableOpacity>
 
           {engagement ? (
             <TouchableOpacity
@@ -1118,6 +1137,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   avatarFramed: { borderWidth: 0 },
+  heroPlate: { alignSelf: 'stretch', marginVertical: 10 },
+  locker: { marginBottom: 14 },
+  lockerPlate: { minHeight: 76, justifyContent: 'center', paddingHorizontal: 18 },
+  lockerTitle: { color: '#fff', fontSize: 18, fontWeight: '900' },
+  lockerText: { color: '#e4e6ea', fontSize: 13, fontWeight: '600', marginTop: 3, maxWidth: '62%' },
   profileHeroName:{ color:colors.white, ...typography.heading, marginTop:spacing(1.5), textAlign:'center' },
   profileNameRow:{ flexDirection:'row', alignItems:'center', justifyContent:'center', gap:spacing(0.75) },
   plusName:{ color:'#D9DFE8' },

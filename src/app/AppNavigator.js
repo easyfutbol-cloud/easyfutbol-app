@@ -21,6 +21,8 @@ import MisPartidosScreen from '../screens/MisPartidosScreen';
 import PostMatchSummaryScreen from '../screens/PostMatchSummaryScreen';
 import ChallengesScreen from '../screens/ChallengesScreen';
 import EasyPointsShopScreen from '../screens/EasyPointsShopScreen';
+import PlusLockerScreen from '../screens/PlusLockerScreen';
+import PlusMonthlyScreen from '../screens/PlusMonthlyScreen';
 import StatsScreen from '../screens/StatsScreen';
 import MySeasonScreen from '../screens/MySeasonScreen';
 import WrappedScreen from '../screens/WrappedScreen';
@@ -161,6 +163,8 @@ export default function AppShell({ currentRouteName }) {
         <Stack.Screen name="PostMatchSummary" component={PostMatchSummaryScreen} />
         <Stack.Screen name="Challenges" component={ChallengesScreen} />
         <Stack.Screen name="EasyPointsShop" component={EasyPointsShopScreen} />
+        <Stack.Screen name="PlusLocker" component={PlusLockerScreen} />
+        <Stack.Screen name="PlusMonthly" component={PlusMonthlyScreen} />
         <Stack.Screen name="Stats" component={StatsScreen} />
         <Stack.Screen name="MySeason" component={MySeasonScreen} />
         <Stack.Screen name="HallOfFame" component={HallOfFameScreen} />

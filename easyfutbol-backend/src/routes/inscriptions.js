@@ -13,6 +13,8 @@ import { createSocialNotification } from '../services/socialService.js';
 import { addPlusFairPlayWarning, getPlusFairPlayStatus } from '../services/plusFairPlayService.js';
 import { canShareTicket, PERSONAL_EASYPASS_CODE, PERSONAL_TICKET_MSG } from '../services/personalEasyPassService.js';
 import { activePlusSql } from '../services/subscriptionService.js';
+import { attachPlusLooks } from '../services/plusLookService.js';
+import { newPieceAfterMatch } from '../services/plusMonthlyService.js';
 import { buildCardProgress } from '../services/playerCardService.js';
 import { getSeasonTotals } from '../services/profileShareService.js';
 import { concededInMatch, defenseOf, getDefenseIndex } from '../services/defenseService.js';
@@ -224,6 +226,7 @@ router.get('/matches/:id/post-match', requireAuth, async (req, res) => {
 
     const [players] = await pool.query(
       `SELECT mps.user_id,u.name,u.avatar_url,mps.goals,mps.assists,mps.is_mvp,mps.result,
+              ${activePlusSql('u.id')} AS is_plus,
               COALESCE((SELECT i.ticket_type FROM inscriptions i
                         WHERE i.match_id=mps.match_id AND COALESCE(i.assigned_user_id,i.user_id)=mps.user_id
                           AND i.status IN ('confirmed','paid','active')
@@ -233,6 +236,7 @@ router.get('/matches/:id/post-match', requireAuth, async (req, res) => {
        ORDER BY FIELD(team,'white','black','pending'),mps.is_mvp DESC,mps.goals DESC,u.name`,
       [matchId]
     );
+    await attachPlusLooks(pool, players, 'user_id'); // celebración de gol del vestuario Plus
 
     const normalized = players.map((player) => ({
       ...player,
@@ -279,6 +283,13 @@ router.get('/matches/:id/post-match', requireAuth, async (req, res) => {
         return null;
       })
       : null;
+    // Pieza del mes del vestuario Plus que acaba de ganar y aún no ha visto.
+    const newPiece = personal && Number(personal.is_plus) === 1 && personal.result
+      ? await newPieceAfterMatch(pool, Number(req.user.id), match.starts_at).catch((error) => {
+        console.error('[POST MATCH PIECE]', error?.message || error);
+        return null;
+      })
+      : null;
     const [[feedbackRow]] = await pool.query(
       'SELECT 1 AS found FROM match_feedback WHERE match_id=? AND user_id=? LIMIT 1',
       [matchId, req.user.id]
@@ -294,6 +305,7 @@ router.get('/matches/:id/post-match', requireAuth, async (req, res) => {
         card_progress: cardProgress,
         plus_highlight: plusHighlight,
         milestones,
+        new_piece: newPiece,
       },
     });
   } catch (error) {

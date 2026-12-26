@@ -2,6 +2,7 @@
 // con lo que hace falta para pintarla (color, dorsal, carta, próximo partido).
 // Los tops enseñan lo mismo que el ranking público (/stats/top-players).
 import { activePlusSql } from './subscriptionService.js';
+import { attachPlusLooks } from './plusLookService.js';
 import { equippedCosmetics } from './engagementRules.js';
 import { defenseOf, getDefenseIndex } from './defenseService.js';
 import { computePlayerCard, parseProfileSections } from './playerCardService.js';
@@ -36,7 +37,7 @@ export function rankCategory(rows, key, meId, limit = 10) {
   });
   const toItem = ({ rank: position, row }) => ({
     rank: position, id: row.id, name: row.name, nickname: row.nickname, avatar_url: row.avatar_url,
-    is_plus: row.is_plus, profile_accent: row.profile_accent, value: Number(row[key]), matches: row.matches,
+    is_plus: row.is_plus, look: row.look || null, profile_accent: row.profile_accent, value: Number(row[key]), matches: row.matches,
   });
   const mine = ranked.find((entry) => entry.row.id === meId);
   return { items: ranked.slice(0, limit).map(toItem), me: mine ? { rank: mine.rank, value: Number(mine.row[key]) } : null };
@@ -87,6 +88,8 @@ export async function getSocialTops(db, userId, { period = 'month', scope = 'sed
     mvps: Number(row.mvps), saves: Number(row.saves), wins: Number(row.wins), reactions: 0,
   }));
 
+  await attachPlusLooks(db, players);
+
   // Reacciones recibidas en el periodo, solo entre los jugadores que han jugado en él.
   if (players.length) {
     const [reactionRows] = await db.query(
@@ -125,6 +128,7 @@ export async function getFriendsOverview(db, userId) {
     [userId, userId, userId, userId, userId]
   );
   if (!friends.length) return [];
+  await attachPlusLooks(db, friends);
   const ids = friends.map((f) => f.id);
 
   const [statRows] = await db.query(
@@ -182,6 +186,7 @@ export async function getFriendsOverview(db, userId) {
       preferred_location: formatLocationLabel(friend.preferred_location),
       is_plus: Boolean(Number(friend.is_plus)),
       cosmetics: equippedCosmetics(friend.equipped_frame, friend.equipped_title),
+      look: friend.look || null,
       friends_since: friend.friends_since,
       card: card && !card.provisional ? { overall: card.overall, tier: card.tier } : null,
       equipped_card_key: card && !card.provisional ? friend.equipped_card_key || null : null,

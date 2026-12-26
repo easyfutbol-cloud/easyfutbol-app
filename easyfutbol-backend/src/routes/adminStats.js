@@ -4,6 +4,7 @@ import { pool } from '../config/db.js';
 import { requireAuth, requireAdmin } from '../middlewares/auth.js';
 import { addPlusFairPlayWarning, getPlusFairPlayStatus } from '../services/plusFairPlayService.js';
 import { syncEngagementAfterMatch } from '../services/engagementService.js';
+import { syncMonthlyAfterMatch } from '../services/plusMonthlyService.js';
 
 
 const router = Router();
@@ -256,6 +257,7 @@ router.post(
 
       await conn.commit();
       syncEngagementAfterMatch(matchId).catch((error) => console.error('[adminStats] retos', error?.message || error));
+      syncMonthlyAfterMatch(pool, matchId).catch((error) => console.error('[adminStats] pieza del mes', error?.message || error));
       return res.json({
         ok: true,
         msg: `Estadísticas de ${normalized.length} jugadores importadas`,

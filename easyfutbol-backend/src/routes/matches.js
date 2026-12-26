@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import Stripe from 'stripe';
 import { pool } from '../config/db.js';
 import { activePlusSql } from '../services/subscriptionService.js';
+import { attachPlusLooks } from '../services/plusLookService.js';
 import { getOptionalUser, requireAuth } from '../middlewares/auth.js';
 import { canViewPrivateMatch, getWaitlistBookingBlock } from '../services/waitlistService.js';
 import { applySitePromo, getSitePromo } from '../services/sitePromoService.js';
@@ -160,6 +161,7 @@ router.get('/matches/:id/attendees', async (req, res) => {
       [matchId]
     );
 
+    await attachPlusLooks(pool, rows, 'user_id');
     return res.json({ ok: true, data: { attendees: rows } });
   } catch (e) {
     console.error('Error listando asistentes', e);

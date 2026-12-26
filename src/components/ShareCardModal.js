@@ -23,8 +23,9 @@ try {
 // Instagram, descargar y compartir como imagen. `renderCard(cardRef, width)`
 // pinta la tarjeta; `fallbackMessage` se comparte como texto si el móvil no
 // puede compartir imágenes. `footer` va debajo de los botones (p. ej. "¿Repites?")
+// `intro` tapa toda la ventana al abrirse (celebración de gol) hasta que se quita,
 // y `banner` encima de la tarjeta (p. ej. hitos), con `bannerHeight` reservado.
-export default function ShareCardModal({ visible, onClose, title, renderCard, fallbackMessage, dialogTitle = 'Compartir', footer = null, banner = null, bannerHeight = 0 }) {
+export default function ShareCardModal({ visible, onClose, title, renderCard, fallbackMessage, dialogTitle = 'Compartir', footer = null, banner = null, bannerHeight = 0, intro = null }) {
   const cardRef = useRef(null);
   const [busy, setBusy] = useState(null);
   const { width: winWidth, height: winHeight } = useWindowDimensions();
@@ -143,6 +144,7 @@ export default function ShareCardModal({ visible, onClose, title, renderCard, fa
           )}
         </TouchableOpacity>
         {footer ? <View style={styles.footer}>{footer}</View> : null}
+        {intro}
       </View>
     </Modal>
   );

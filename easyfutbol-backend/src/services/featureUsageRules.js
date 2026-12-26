@@ -22,6 +22,8 @@ export const FEATURES = [
   { key: 'my_season', label: 'Mi temporada', visits: true },
   { key: 'post_match', label: 'Resumen del partido', visits: true },
   { key: 'plus', label: 'EasyFutbol Plus', visits: true },
+  { key: 'plus_locker', label: 'Vestuario (Plus)', visits: true },
+  { key: 'plus_monthly', label: 'Pieza del mes (Plus)', visits: true },
   { key: 'plus_report', label: 'Informe del jugador (Plus)', visits: true },
   { key: 'rankings', label: 'Estadísticas y rankings', visits: true },
   { key: 'achievements', label: 'Logros', visits: true },

@@ -4,6 +4,8 @@ import { pool } from '../config/db.js';
 import { requireAdmin, requireAuth } from '../middlewares/auth.js';
 import { getPlusFairPlayStatus } from '../services/plusFairPlayService.js';
 import { getPlayerReport, getPlusMember, getReportSummary } from '../services/playerReportService.js';
+import { LockerError, getLocker, saveLocker } from '../services/plusLookService.js';
+import { getMonthly, markPieceSeen } from '../services/plusMonthlyService.js';
 import { getSitePromo, getSitePromoStripeCouponId } from '../services/sitePromoService.js';
 
 const router = express.Router();
@@ -76,6 +78,48 @@ router.get('/report', requireAuth, async (req, res) => {
   } catch (error) {
     console.error('[GET /plus/report]', error);
     return res.status(500).json({ ok: false, msg: 'No se pudo cargar tu informe' });
+  }
+});
+
+/** GET /api/plus/locker — Vestuario: sus tres conjuntos, cuál lleva puesto, títulos y contadores. Sin Plus se puede mirar y probar. */
+router.get('/locker', requireAuth, async (req, res) => {
+  try {
+    return res.json({ ok: true, data: await getLocker(pool, Number(req.user.id)) });
+  } catch (error) {
+    console.error('[GET /plus/locker]', error);
+    return res.status(500).json({ ok: false, msg: 'No se pudo abrir tu vestuario' });
+  }
+});
+
+/** PUT /api/plus/locker — { slot: 1..3, plate, frame, paint, title, goal, counter }: guarda ese conjunto y se lo pone. Todo menos la pintura admite null. */
+router.put('/locker', requireAuth, async (req, res) => {
+  try {
+    return res.json({ ok: true, data: { look: await saveLocker(pool, Number(req.user.id), req.body || {}) } });
+  } catch (error) {
+    if (error instanceof LockerError) return res.status(error.status).json({ ok: false, msg: error.message });
+    console.error('[PUT /plus/locker]', error);
+    return res.status(500).json({ ok: false, msg: 'No se pudo guardar tu vestuario' });
+  }
+});
+
+/** GET /api/plus/monthly — pieza del mes, progreso, colección y la recién ganada (celebrate). */
+router.get('/monthly', requireAuth, async (req, res) => {
+  try {
+    return res.json({ ok: true, data: await getMonthly(pool, Number(req.user.id)) });
+  } catch (error) {
+    console.error('[GET /plus/monthly]', error);
+    return res.status(500).json({ ok: false, msg: 'No se pudo cargar la pieza del mes' });
+  }
+});
+
+/** POST /api/plus/monthly/seen — { piece }: ya ha visto la celebración. */
+router.post('/monthly/seen', requireAuth, async (req, res) => {
+  try {
+    await markPieceSeen(pool, Number(req.user.id), req.body?.piece);
+    return res.json({ ok: true });
+  } catch (error) {
+    console.error('[POST /plus/monthly/seen]', error);
+    return res.status(500).json({ ok: false, msg: 'No se pudo guardar' });
   }
 });
 

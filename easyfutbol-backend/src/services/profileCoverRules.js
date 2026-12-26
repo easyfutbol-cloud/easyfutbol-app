@@ -28,7 +28,7 @@ export const PROFILE_COVERS = [
   { code: 'RED', name: 'La red', free: true },
   { code: 'ASFALTO', name: 'Asfalto', free: true },
 
-  { code: 'VESTUARIO', name: 'Vestuario', metric: 'matches_played', target: 10, requirement: 'Juega 10 partidos' },
+  { code: 'VESTUARIO', name: 'Taquillas', metric: 'matches_played', target: 10, requirement: 'Juega 10 partidos' },
   { code: 'VETERANO', name: 'Veterano', metric: 'matches_played', target: 50, requirement: 'Juega 50 partidos' },
   { code: 'GOLEADOR', name: 'Red rota', metric: 'goals', target: 25, requirement: 'Marca 25 goles' },
   { code: 'ASISTENTE', name: 'Pase al hueco', metric: 'assists', target: 20, requirement: 'Da 20 asistencias' },

@@ -4,7 +4,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/client';
-import { FramedAvatar, PlayerTitleBadge } from '../components/engagement/Cosmetics';
+import { PlayerTitleBadge } from '../components/engagement/Cosmetics';
+import { LookAvatar, PlayerPlate } from '../components/plus/look/PlayerLook';
+import { flatFrame, hasPlate, hasPlusFrame, lookTitle } from '../utils/plusLook';
 import { SocialAvatar } from '../components/social/SocialComponents';
 import ProfileShareModal, { FORM_COLORS, FORM_LETTER } from '../components/profile/ProfileShareCard';
 import PhotoGrid from '../components/profile/PhotoGrid';
@@ -132,6 +134,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
   const extraStats = visibleStats.slice(3);
   const statValue = (key) => `${publicData.stats?.[key] ?? 0}${key === 'win_rate' ? '%' : ''}`;
   const cosmetics = publicData.user?.cosmetics || {};
+  const look = publicData.user?.look || null; // vestuario Plus
   const streak = publicData.streak;
   const form = publicData.recent_form || [];
   const chips = [
@@ -335,6 +338,8 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
   const sectionViews = { card: cardSection, evolution: evolutionSection, form: formSection, stats: statsSection, photos: photosSection, showcase: showcaseSection, reactions: reactionsSection };
   const orderedSections = (isOwner ? [...['card', 'evolution'].filter(hiddenForOwner), ...sections] : sections)
     .filter((key) => !(heroCard && key === 'card'));
+  // Con la carta delante no hay foto que enmarcar: el vestuario se luce en la placa.
+  const onPlate = Boolean(heroCard) && hasPlate(look);
   const openAlbum = () => navigation.navigate('WeeklyCardsAlbum', isOwner ? {} : { userId: data.user.id, name: data.user.name, nickname: publicData.user?.nickname, avatarUrl: data.user.avatar_url });
   return <View style={styles.page}>
     <View style={styles.bg}>
@@ -356,8 +361,8 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
           {heroCard ? (
             flippable(heroCard, <EquippedPlayerCard equippedKey={publicData.user?.equipped_card_key} card={heroCard} name={data.user.name} nickname={publicData.user?.nickname} avatarUrl={data.user.avatar_url} shirtNumber={publicData.user?.shirt_number} width={HERO_CARD_WIDTH} />, HERO_CARD_WIDTH, true)
           ) : (
-            <View style={styles.heroAvatar}>
-              <FramedAvatar frame={cosmetics.frame} size={112} ring={5}><SocialAvatar uri={data.user.avatar_url} name={data.user.name} size={112} /></FramedAvatar>
+            <View style={[styles.heroAvatar, hasPlusFrame(look) && { marginBottom: 14 }]}>
+              <LookAvatar look={look} frame={cosmetics.frame} size={112} ring={5} animated><SocialAvatar uri={data.user.avatar_url} name={data.user.name} size={112} /></LookAvatar>
               {publicData.user?.shirt_number ? <View style={[styles.shirtBadge, { backgroundColor: accent.color }]}><Text style={styles.shirtBadgeText}>{publicData.user.shirt_number}</Text></View> : null}
             </View>
           )}
@@ -379,12 +384,19 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
               <Text style={styles.duelButtonText}>Duelo de cartas</Text>
             </TouchableOpacity>
           ) : null}
-          <View style={styles.nameRow}>
+          {onPlate ? (
+            <PlayerPlate
+              look={look} name={data.user.name} avatarUrl={data.user.avatar_url} frame={cosmetics.frame} height={78} animated style={styles.plate}
+              right={look.counter ? null : <View style={styles.plusBadge}><Text style={styles.plusBadgeText}>PLUS</Text></View>}
+              onPress={isOwner ? () => navigation.navigate('PlusLocker') : undefined}
+              accessibilityLabel={`${data.user.name}, Plus${look.title ? `, ${look.title}` : ''}`} accessibilityHint={isOwner ? 'Abre tu vestuario' : undefined}
+            />
+          ) : <View style={styles.nameRow}>
             <Text style={[styles.name, publicData.user?.is_plus && styles.plusName]} numberOfLines={1}>{data.user.name}</Text>
             {publicData.user?.is_plus ? <View style={styles.plusBadge}><Text style={styles.plusBadgeText}>PLUS</Text></View> : null}
-          </View>
+          </View>}
           {publicData.user?.nickname ? <Text style={[styles.nickname, { color: accent.color }]}>«{publicData.user.nickname}»</Text> : null}
-          <PlayerTitleBadge title={cosmetics.title} />
+          {onPlate && look.title ? null : <PlayerTitleBadge title={lookTitle(look, cosmetics.title)} />}
           {streak?.current > 0 ? <View style={[styles.streakPill, { backgroundColor: accent.color }]}><Ionicons name="flame" size={14} color="#fff" /><Text style={styles.streakPillText}>{streak.current} {streak.current === 1 ? 'semana' : 'semanas'}</Text></View> : null}
           {heroCard && isOwner && publicData.card_outlook ? <View style={styles.outlookWrap}><CardOutlook outlook={publicData.card_outlook} /></View> : null}
           {heroCard && heroCard.provisional ? <Text style={styles.cardHint}>{`${isOwner ? 'Juega' : 'Le faltan'} ${3 - heroCard.matches_played} ${3 - heroCard.matches_played === 1 ? 'partido' : 'partidos'} más para ${isOwner ? 'desbloquear tu' : 'tener su'} media`}</Text> : null}
@@ -498,8 +510,8 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
       onClose={() => setShareCard(null)}
       name={data.user.name}
       avatarUrl={data.user.avatar_url}
-      frame={cosmetics.frame}
-      title={cosmetics.title}
+      frame={flatFrame(look, cosmetics.frame)}
+      title={lookTitle(look, cosmetics.title)}
       chips={chips}
       stats={heroStats.map((key) => ({ label: PUBLIC_STAT_LABELS[key], value: statValue(key) }))}
       streak={streak}
@@ -529,6 +541,7 @@ const styles = StyleSheet.create({
   heroBanner:{width:'100%',aspectRatio:16/9,overflow:'hidden',backgroundColor:'rgba(20,20,24,0.55)'},
   streakPill:{marginTop:10,flexDirection:'row',alignItems:'center',gap:4,backgroundColor:'#ff5a00',borderRadius:999,paddingHorizontal:10,paddingVertical:5},streakPillText:{color:'#fff',fontWeight:'900',fontSize:12},
   identity:{alignItems:'center',paddingHorizontal:18,paddingBottom:18,marginTop:-64},heroAvatar:{borderRadius:999,padding:4,backgroundColor:'#171719'},
+  plate:{alignSelf:'stretch',marginTop:12},
   nameRow:{flexDirection:'row',alignItems:'center',gap:8,marginTop:10,maxWidth:'100%'},name:{color:'#fff',fontSize:25,fontWeight:'900',flexShrink:1},plusName:{color:'#D9DFE8'},
   plusBadge:{backgroundColor:'#D9DFE8',borderRadius:6,paddingHorizontal:6,paddingVertical:2},plusBadgeText:{color:'#1d2129',fontSize:9,fontWeight:'900'},
   chips:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:6,marginTop:12},chip:{backgroundColor:'#222327',borderRadius:999,paddingHorizontal:10,paddingVertical:5,borderWidth:1,borderColor:'#2e3036'},chipText:{color:'#c9cbd0',fontSize:11,fontWeight:'800'},

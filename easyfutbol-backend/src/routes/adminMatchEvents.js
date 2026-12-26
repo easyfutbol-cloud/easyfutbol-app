@@ -6,6 +6,7 @@ import { pool } from '../config/db.js';
 import { requireAuth, requireAdmin } from '../middlewares/auth.js';
 import { applyEventStatDelta, setMvp, clearMvp, applyMatchResult, notifyMatchResultToPlayers } from '../services/matchLiveStatsService.js';
 import { syncEngagementAfterMatch } from '../services/engagementService.js';
+import { syncMonthlyAfterMatch } from '../services/plusMonthlyService.js';
 import { capOccurredAt, minuteFromOccurredAt, parseOccurredAt } from '../utils/matchEventTime.js';
 
 const router = express.Router({ mergeParams: true });
@@ -328,6 +329,7 @@ router.post('/result', requireAuth, requireAdmin, async (req, res) => {
     // Retos y racha: mismo criterio, el acta ya está guardada pase lo que pase.
     try {
       await syncEngagementAfterMatch(matchId);
+      await syncMonthlyAfterMatch(pool, matchId).catch((error) => console.error('[adminMatchEvents] pieza del mes', error?.message || error));
     } catch (engagementError) {
       console.error('[POST /admin/matches/:matchId/events/result] retos', engagementError?.message || engagementError);
     }

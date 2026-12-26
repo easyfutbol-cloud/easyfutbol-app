@@ -3,6 +3,7 @@ import { pool } from '../config/db.js';
 import { getLineupRecord } from '../services/weeklyLineupService.js';
 import { requireAuth } from '../middlewares/auth.js';
 import { activePlusSql } from '../services/subscriptionService.js';
+import { attachPlusLooks } from '../services/plusLookService.js';
 import { getLocationFilter, getPeriodBounds } from '../services/rankingScope.js';
 import { getSeasonHighlights } from '../services/seasonHighlightsService.js';
 import { getWrapped } from '../services/wrappedService.js';
@@ -52,6 +53,7 @@ router.get('/stats/top-players', async (req, res) => {
     `;
 
     const [rows] = await pool.query(sql, [bounds.start, bounds.end, ...locationFilter.params]);
+    await attachPlusLooks(pool, rows);
 
     res.json({
       ok: true,

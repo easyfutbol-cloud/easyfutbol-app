@@ -9,7 +9,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../api/client';
 import { radii, spacing } from '../../theme';
-import { FramedAvatar, PlayerTitleBadge } from '../engagement/Cosmetics';
+import { PlayerTitleBadge } from '../engagement/Cosmetics';
+import { LookAvatar } from '../plus/look/PlayerLook';
+import { hasPlusFrame, lookTitle } from '../../utils/plusLook';
 import { SocialAvatar } from './SocialComponents';
 import EquippedPlayerCard from '../profile/EquippedPlayerCard';
 import ProfileCover from '../profile/ProfileCover';
@@ -56,16 +58,16 @@ export default function PlayerPreviewModal({ player, onClose, onOpenProfile, fri
             <LinearGradient colors={['rgba(17,21,27,0)', 'rgba(17,21,27,.6)', '#11151b']} locations={[0, 0.6, 1]} style={StyleSheet.absoluteFill} />
           </View>
 
-          <View style={styles.avatarWrap}>
-            <FramedAvatar frame={user.cosmetics?.frame} size={84} ring={3}>
+          <View style={[styles.avatarWrap, hasPlusFrame(user.look) && { marginBottom: 10 }]}>
+            <LookAvatar look={user.look} frame={user.cosmetics?.frame} size={84} ring={3} animated>
               <SocialAvatar uri={avatar} name={name} size={84} />
-            </FramedAvatar>
+            </LookAvatar>
             {user.shirt_number ? <View style={[styles.shirt, { backgroundColor: accent.color }]}><Text style={styles.shirtText}>{user.shirt_number}</Text></View> : null}
           </View>
 
           <Text numberOfLines={1} style={[styles.name, isPlus && styles.plusName]}>{name}</Text>
           {user.nickname ? <Text numberOfLines={1} style={[styles.nickname, { color: accent.color }]}>«{user.nickname}»</Text> : null}
-          {user.cosmetics?.title ? <PlayerTitleBadge title={user.cosmetics.title} style={styles.title} /> : null}
+          {lookTitle(user.look, user.cosmetics?.title) ? <PlayerTitleBadge title={lookTitle(user.look, user.cosmetics?.title)} style={styles.title} /> : null}
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
 
           {loading ? (

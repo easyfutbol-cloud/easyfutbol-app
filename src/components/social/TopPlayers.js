@@ -5,6 +5,8 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SocialAvatar } from './SocialComponents';
+import { PlayerPlate } from '../plus/look/PlayerLook';
+import { hasPlate } from '../../utils/plusLook';
 
 const MEDALS = { 1: '#f4c95d', 2: '#d5dade', 3: '#d99a62' };
 const PODIUM_HEIGHT = { 1: 96, 2: 72, 3: 58 };
@@ -52,7 +54,16 @@ export default function TopPlayers({ category, onOpenPlayer, myId }) {
         </View>
       </LinearGradient>
 
-      {rest.map((item) => (
+      {rest.map((item, index) => hasPlate(item.look) ? (
+        <View key={item.id} style={styles.plateRow}>
+          <Text style={styles.rowRank}>{item.rank}</Text>
+          <PlayerPlate
+            look={item.look} name={item.name} avatarUrl={item.avatar_url} value={item.value} unit={category.unit} height={62}
+            animated={index < 4} onPress={() => onOpenPlayer(item.id)} style={{ flex: 1 }}
+            accessibilityLabel={`${item.rank}º ${item.name}, ${item.value} ${category.unit}`}
+          />
+        </View>
+      ) : (
         <TouchableOpacity key={item.id} style={[styles.row, item.id === myId && styles.rowMine]} onPress={() => onOpenPlayer(item.id)} activeOpacity={0.85} accessibilityRole="button">
           <Text style={styles.rowRank}>{item.rank}</Text>
           <SocialAvatar uri={item.avatar_url} name={item.name} size={38} />
@@ -92,6 +103,7 @@ const styles = StyleSheet.create({
   podiumRank: { color: '#141417', fontSize: 22, fontWeight: '900' },
   plusName: { color: '#D9DFE8' },
   meName: { color: '#ff8a3d' },
+  plateRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: 'rgba(20,20,24,0.55)', borderRadius: 16, borderWidth: 1, borderColor: '#232327', paddingHorizontal: 13, paddingVertical: 10, marginBottom: 8 },
   rowMine: { borderColor: 'rgba(255,90,0,.55)', backgroundColor: 'rgba(255,90,0,.08)' },
   rowRank: { color: '#8d9097', fontSize: 14, fontWeight: '900', width: 24, textAlign: 'center' },

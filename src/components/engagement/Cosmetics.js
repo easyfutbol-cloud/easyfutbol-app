@@ -24,8 +24,8 @@ export function FramedAvatar({ frame, size, ring, children }) {
 export function PlayerTitleBadge({ title, style }) {
   if (!title?.label) return null;
   return (
-    <View style={[styles.badge, style]}>
-      <Text style={styles.badgeText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{title.label.toUpperCase()}</Text>
+    <View style={[styles.badge, title.color && { borderColor: title.color, backgroundColor: 'rgba(12,8,18,0.72)' }, style]}>
+      <Text style={[styles.badgeText, title.color && { color: title.color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{title.label.toUpperCase()}</Text>
     </View>
   );
 }

@@ -21,6 +21,8 @@ const FEATURE_BY_ROUTE = {
   PostMatchSummary: 'post_match',
   Plus: 'plus',
   PlusReport: 'plus_report',
+  PlusLocker: 'plus_locker',
+  PlusMonthly: 'plus_monthly',
   Stats: 'rankings',
   Achievements: 'challenges',
   HomeTournament: 'tournaments',
