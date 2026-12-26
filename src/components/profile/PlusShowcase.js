@@ -14,7 +14,7 @@ import { CARD_BY_KEY, PLUS_CARD_KEY } from '../../utils/weeklyCards';
 const COVER_CODE = `CARD:${PLUS_CARD_KEY}`;
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 // Para quien aún no tiene media: una carta de muestra para que vea el diseño.
-const SAMPLE_CARD = {
+export const SAMPLE_CARD = {
   overall: 84, tier: 'gold', position: 'forward', matches_played: 20,
   attributes: [
     { key: 'g', label: 'GOL', value: 86 }, { key: 'a', label: 'ASI', value: 78 }, { key: 'p', label: 'PAR', value: 61 },
@@ -86,7 +86,7 @@ export default function PlusShowcase({ isMember }) {
       {width ? (
         <View style={{ height: coverH - overlap + cardW * 1.45 }}>
           <View style={[styles.cover, { width, height: coverH }]}>
-            <CoverArt code={COVER_CODE} animated extras={since ? { plus: { since, signature_url: owned?.card?.plus?.signature_url || null } } : null} />
+            <CoverArt code={COVER_CODE} animated extras={owned?.card?.plus ? { plus: owned.card.plus } : null} />
           </View>
           <View style={[styles.cardSlot, { top: coverH - overlap }]} pointerEvents="none">
             <WeeklyCard theme={theme} card={base || SAMPLE_CARD} name={player?.name || 'Tu nombre'} nickname={player?.nickname} avatarUrl={player?.avatarUrl} width={cardW} animated />

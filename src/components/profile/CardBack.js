@@ -4,6 +4,7 @@ import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { paintedTheme } from '../../utils/plusTint';
 import { CARD_TIERS } from '../../utils/profileTheme';
 import { CARD_RATIO, INNER, SHIELD } from './PlayerCard';
 
@@ -11,7 +12,8 @@ const LOGO = require('../../../assets/Logo.png');
 const CLASSIC_BASE = ['#5a1d05', '#1c0a04', '#050505'];
 
 // back: { rows: [{ value, label }] (hasta 4), line, title } — ver utils/cardBack.js
-export default function CardBack({ theme, card, name, back, width = 230 }) {
+export default function CardBack({ theme: baseTheme, card, name, back, width = 230 }) {
+  const theme = paintedTheme(baseTheme, card);
   const u = width / 200;
   const tier = CARD_TIERS[card?.tier] || CARD_TIERS.bronze;
   const rim = theme?.rim || tier.rim;

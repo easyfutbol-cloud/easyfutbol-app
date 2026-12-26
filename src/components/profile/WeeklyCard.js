@@ -11,7 +11,10 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, LinearGradient, Path, Ra
 import { SocialAvatar, resolveSocialAvatarUrl } from '../social/SocialComponents';
 import { CARD_TIERS, POSITION_SHORT } from '../../utils/profileTheme';
 import { CARD_RATIO, INNER, SHIELD } from './PlayerCard';
-import { NativeSweep, Piece, WEEKLY_ART } from './weeklyCardArt';
+import { NativeSweep, Piece, weeklyArt } from './weeklyCardArt';
+import CardPhoto from '../plus/look/CardPhoto';
+import { hasPlusFrame } from '../../utils/plusLook';
+import { paintedTheme } from '../../utils/plusTint';
 import { AnimatedPath, twinkle, useNativeLegendClock } from './legendMotion';
 
 const TIER_NAMES = { bronze: 'BRONCE', silver: 'PLATA', gold: 'ORO', elite: 'ÉLITE' };
@@ -193,11 +196,14 @@ function LiveMotif({ kind, colors, seed, clock, u }) {
 // Ponlo a false para capturas o listas largas.
 // compact (cartas pequeñas, como en el campo del 8): sin estadísticas; en su
 // sitio va subtitle (la sede), igual que en la carta clásica compacta.
-export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, width = 230, animated = true, compact = false, subtitle }) {
+// look: con marco del vestuario Plus, va alrededor de la foto.
+export default function WeeklyCard({ theme: baseTheme, look = null, card, name, nickname, avatarUrl, width = 230, animated = true, compact = false, subtitle }) {
+  const theme = paintedTheme(baseTheme, card); // la carta Plus, en la pintura del socio
+  const framed = hasPlusFrame(look) && !compact && !weeklyArt(theme)?.ownFrame;
   const height = width * CARD_RATIO;
   const u = width / 200;
   const id = `wc-${theme.key}`;
-  const art = theme.art ? WEEKLY_ART[theme.art] : null;
+  const art = weeklyArt(theme, framed);
   // Algunas ediciones especiales (Hall of Fame) enseñan otros números en lugar de los atributos
   const attributes = art?.attributes?.(card) || card.attributes || [];
   const half = Math.ceil(attributes.length / 2);
@@ -207,7 +213,7 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
   // Algunas cartas llevan un aro grande alrededor de la foto (Plus): el nombre o la firma bajan un poco para no pisarlo
   const nameShift = art?.nameShift || 0;
   // Hall of Fame: el nombre va en letra manuscrita, como la firma, y es el nombre de usuario (nunca el apodo)
-  const scriptName = !!(theme.art && WEEKLY_ART[theme.art]?.scriptName);
+  const scriptName = !!art?.scriptName;
   const displayName = scriptName ? (name || nickname || '') : (nickname || name || '').toUpperCase();
   // iOS no encoge solo la letra manuscrita: los nombres largos bajan de tamaño (≈0,32 em por letra en 160 de ancho)
   const scriptSize = Math.min(38, 160 / (Math.max(1, displayName.length) * 0.32));
@@ -321,9 +327,11 @@ export default function WeeklyCard({ theme, card, name, nickname, avatarUrl, wid
         <View style={[styles.miniLine, { width: 28 * u, marginTop: 5 * u, backgroundColor: theme.accent }]} />
       </View>
 
-      <View style={[styles.avatar, { right: 26 * u, top: 38 * u, borderRadius: avatarSize, padding: 1.5 * u, backgroundColor: theme.rim[1] }]}>
-        <SocialAvatar uri={avatarUrl} name={name} size={avatarSize} />
-      </View>
+      {framed ? <CardPhoto look={look} uri={avatarUrl} name={name} u={u} animated={live} /> : (
+        <View style={[styles.avatar, { right: 26 * u, top: 38 * u, borderRadius: avatarSize, padding: 1.5 * u, backgroundColor: theme.rim[1] }]}>
+          <SocialAvatar uri={avatarUrl} name={name} size={avatarSize} />
+        </View>
+      )}
 
       {/* Hall of Fame: con firma, la firma va en el sitio del nombre; sin ella, el nombre en manuscrita */}
       {signatureSource ? (

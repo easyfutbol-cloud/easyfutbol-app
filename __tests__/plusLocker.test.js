@@ -10,6 +10,11 @@ import PlusMonthlyScreen from '../src/screens/PlusMonthlyScreen';
 import PlusLockerScreen from '../src/screens/PlusLockerScreen';
 import TeamLineups from '../src/components/matches/TeamLineups';
 import GoalCelebration, { FULL_MS, burstBits } from '../src/components/plus/look/GoalCelebration';
+import { LookAvatar } from '../src/components/plus/look/PlayerLook';
+import { weeklyArt } from '../src/components/profile/weeklyCardArt';
+import { eventCoverArt } from '../src/components/profile/eventCoverArt';
+import { paintedTheme } from '../src/utils/plusTint';
+import { CARD_BY_KEY, PLUS_CARD_KEY } from '../src/utils/weeklyCards';
 import { api } from '../src/api/client';
 
 jest.mock('../src/api/client', () => ({ api: { get: jest.fn(), put: jest.fn(), post: jest.fn(), defaults: { baseURL: 'https://x.test/api' } } }));
@@ -241,4 +246,36 @@ test('el vestuario solo enseña las piezas del mes ganadas y lleva a la pantalla
   await press(tree, 'Pieza de enero: Escarcha. Ya es tuya');
   expect(navigation.navigate).toHaveBeenCalledWith('PlusMonthly');
   await act(async () => tree.unmount());
+});
+
+test('la carta y la portada Plus cogen la pintura y conservan la luz de cada color', () => {
+  const plus = CARD_BY_KEY[PLUS_CARD_KEY];
+  expect(paintedTheme(plus, { plus: { paint: 'amatista' } })).toBe(plus);
+  expect(paintedTheme(plus, null)).toBe(plus);
+  expect(paintedTheme(plus, { plus: { paint: 'inventada' } })).toBe(plus);
+  const other = CARD_BY_KEY['2026-founders'];
+  expect(paintedTheme(other, { plus: { paint: 'azul' } })).toBe(other);
+  const light = (hex) => { const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return (Math.max(...v) + Math.min(...v)) / 2; };
+  const keys = new Set();
+  for (const paint of Object.keys(PAINTS)) {
+    const theme = paintedTheme(plus, { plus: { paint } });
+    expect(paintedTheme(plus, { plus: { paint } })).toBe(theme);
+    keys.add(theme.key);
+    [...theme.base, ...theme.rim, theme.accent].forEach((color, i) => {
+      expect(color).toMatch(/^#[0-9a-f]{6}$/);
+      expect(Math.abs(light(color) - light([...plus.base, ...plus.rim, plus.accent][i]))).toBeLessThan(2);
+    });
+    expect(eventCoverArt(theme)).toBe(eventCoverArt(theme));
+    expect(weeklyArt(theme)).not.toBe(weeklyArt(theme, true));
+  }
+  expect(keys.size).toBe(Object.keys(PAINTS).length); // cada pintura con sus propios degradados
+  expect(paintedTheme(plus, { plus: { paint: 'azul' } }).accent).not.toBe(plus.accent);
+});
+
+test('apuntados: el marco también se ve sin placa', () => {
+  const look = { plate: null, frame: 'laurel', paint: 'verde' };
+  let tree;
+  act(() => { tree = create(<TeamLineups whiteLeft={0} blackLeft={0} players={[{ key: 'a', id: 1, username: 'Ana', look, ticketColor: 'white' }, { key: 'b', id: 2, username: 'Leo', look: null, ticketColor: 'white' }]} />); });
+  const frames = tree.root.findAllByType(LookAvatar).map((node) => node.props.ring);
+  expect(frames).toEqual([4, 0]);
 });

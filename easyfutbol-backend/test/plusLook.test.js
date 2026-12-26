@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_LOOK, buildSets, counterValue, evaluateTitles, goalsByWeekday, parseLook, publicLook } from '../src/services/plusLookRules.js';
-import { attachPlusLooks } from '../src/services/plusLookService.js';
+import { attachPlusLooks, withPlusPaint } from '../src/services/plusLookService.js';
 
 test('publicLook: conjunto de serie, piezas quitadas y códigos desconocidos', () => {
   assert.deepEqual(publicLook(null), { plate: 'amatista', frame: 'laurel', paint: 'amatista', title: 'Miembro Plus', goal: 'estallido', counter: null });
@@ -56,4 +56,15 @@ test('attachPlusLooks solo viste a los Plus y nunca rompe la lista', async () =>
   assert.deepEqual(ok.map((r) => r.look?.plate ?? null), ['fuego', null, 'amatista']);
   const failed = await attachPlusLooks({ query: async () => { throw new Error('sin tabla'); } }, rows(), 'user_id');
   assert.deepEqual(failed.map((r) => r.look), [null, null, null]);
+});
+
+test('la carta Plus lleva la pintura del conjunto puesto, sin perder sus datos', async () => {
+  const db = (rows) => ({ query: async () => [rows] });
+  const card = { overall: 80, plus: { since: '2026-10', tier: 3 } };
+  assert.deepEqual(await withPlusPaint(db([{ paint: 'azul' }]), 1, card), { overall: 80, plus: { since: '2026-10', tier: 3, paint: 'azul' } });
+  assert.equal((await withPlusPaint(db([]), 1, card)).plus.paint, 'amatista');
+  assert.equal((await withPlusPaint(db([{ paint: 'inventada' }]), 1, {})).plus.paint, 'amatista');
+  assert.equal(card.plus.paint, undefined);
+  const { error } = console; console.error = () => {};
+  try { assert.equal((await withPlusPaint({ query: async () => { throw new Error('sin tabla'); } }, 1, card)).plus.paint, 'amatista'); } finally { console.error = error; }
 });

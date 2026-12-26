@@ -315,7 +315,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
   const cardSection = card && !heroCard ? <View style={styles.card}>
     {hiddenBar('card')}
     <SectionTitle color={accent.color} icon="id-card-outline" title="CARTA DE JUGADOR" />
-    <View style={styles.cardWrap}>{flippable(card, <EquippedPlayerCard equippedKey={publicData.user?.equipped_card_key} card={card} name={data.user.name} nickname={publicData.user?.nickname} avatarUrl={data.user.avatar_url} shirtNumber={publicData.user?.shirt_number} />, HERO_CARD_WIDTH)}</View>
+    <View style={styles.cardWrap}>{flippable(card, <EquippedPlayerCard look={look} equippedKey={publicData.user?.equipped_card_key} card={card} name={data.user.name} nickname={publicData.user?.nickname} avatarUrl={data.user.avatar_url} shirtNumber={publicData.user?.shirt_number} />, HERO_CARD_WIDTH)}</View>
     <TouchableOpacity onPress={() => navigation.navigate('WeeklyCardsAlbum', isOwner ? {} : { userId: data.user.id, name: data.user.name, nickname: publicData.user?.nickname, avatarUrl: data.user.avatar_url })} style={styles.cardInfoLink} accessibilityRole="button">
       <Ionicons name="albums-outline" size={15} color={accent.color} />
       <Text style={[styles.cardInfoText, { color: accent.color }]}>{isOwner ? 'Mi álbum de cartas' : 'Ver su álbum de cartas'}</Text>
@@ -338,7 +338,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
   const sectionViews = { card: cardSection, evolution: evolutionSection, form: formSection, stats: statsSection, photos: photosSection, showcase: showcaseSection, reactions: reactionsSection };
   const orderedSections = (isOwner ? [...['card', 'evolution'].filter(hiddenForOwner), ...sections] : sections)
     .filter((key) => !(heroCard && key === 'card'));
-  // Con la carta delante no hay foto que enmarcar: el vestuario se luce en la placa.
+  // Con la carta delante, la placa va debajo en lugar del nombre.
   const onPlate = Boolean(heroCard) && hasPlate(look);
   const openAlbum = () => navigation.navigate('WeeklyCardsAlbum', isOwner ? {} : { userId: data.user.id, name: data.user.name, nickname: publicData.user?.nickname, avatarUrl: data.user.avatar_url });
   return <View style={styles.page}>
@@ -359,7 +359,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
 
         <View style={[styles.identity, heroCard && styles.identityWithCard]}>
           {heroCard ? (
-            flippable(heroCard, <EquippedPlayerCard equippedKey={publicData.user?.equipped_card_key} card={heroCard} name={data.user.name} nickname={publicData.user?.nickname} avatarUrl={data.user.avatar_url} shirtNumber={publicData.user?.shirt_number} width={HERO_CARD_WIDTH} />, HERO_CARD_WIDTH, true)
+            flippable(heroCard, <EquippedPlayerCard look={look} equippedKey={publicData.user?.equipped_card_key} card={heroCard} name={data.user.name} nickname={publicData.user?.nickname} avatarUrl={data.user.avatar_url} shirtNumber={publicData.user?.shirt_number} width={HERO_CARD_WIDTH} />, HERO_CARD_WIDTH, true)
           ) : (
             <View style={[styles.heroAvatar, hasPlusFrame(look) && { marginBottom: 14 }]}>
               <LookAvatar look={look} frame={cosmetics.frame} size={112} ring={5} animated><SocialAvatar uri={data.user.avatar_url} name={data.user.name} size={112} /></LookAvatar>

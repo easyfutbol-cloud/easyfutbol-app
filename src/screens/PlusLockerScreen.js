@@ -11,8 +11,13 @@ import { api } from '../api/client';
 import { LookAvatar, PlateArt, PlayerPlate } from '../components/plus/look/PlayerLook';
 import { SocialAvatar } from '../components/social/SocialComponents';
 import { GoalBurst } from '../components/plus/look/GoalCelebration';
+import { CoverArt } from '../components/profile/ProfileCover';
+import { SAMPLE_CARD } from '../components/profile/PlusShowcase';
+import WeeklyCard from '../components/profile/WeeklyCard';
 import { colors, spacing } from '../theme';
+import { paintCover } from '../utils/coverTheme';
 import { goBackOrFallback } from '../utils/navigation';
+import { CARD_BY_KEY, PLUS_CARD_KEY } from '../utils/weeklyCards';
 import { COUNTERS, FRAME_NAMES, GOALS, PAINTS, PLATE_NAMES, available, capital, monthName, paintFor, pieceName, sameLook } from '../utils/plusLook';
 
 const TABS = [['plate', 'Placa'], ['frame', 'Marco'], ['paint', 'Pintura'], ['title', 'Título'], ['goal', 'Gol'], ['counter', 'Contador']];
@@ -59,6 +64,18 @@ function MonthlyBanner({ monthly, onPress }) {
   );
 }
 
+/** En la pestaña de pintura: la carta y la portada Plus con el color que se está probando. */
+function PaintedCard({ look, me, card }) {
+  const plus = { ...card?.plus, paint: look.paint };
+  const shown = card && !card.provisional ? card : SAMPLE_CARD;
+  return (
+    <View style={styles.painted} accessible accessibilityLabel="Tu carta y tu portada Plus con esta pintura">
+      <View style={styles.paintedCover}><CoverArt code={`CARD:${PLUS_CARD_KEY}`} extras={{ plus }} /></View>
+      <WeeklyCard theme={CARD_BY_KEY[PLUS_CARD_KEY]} card={{ ...shown, plus }} look={look} name={me.name || 'Tu nombre'} avatarUrl={me.avatar_url} width={132} />
+    </View>
+  );
+}
+
 function Stage({ paint }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -79,6 +96,7 @@ export default function PlusLockerScreen({ navigation }) {
   const { width } = useWindowDimensions();
   const [data, setData] = useState(null);
   const [me, setMe] = useState({});
+  const [card, setCard] = useState(null); // su media de hoy, para enseñar la carta Plus pintada
   const [drafts, setDrafts] = useState(null); // los tres conjuntos tal como se están editando
   const [slot, setSlot] = useState(1);
   const [burst, setBurst] = useState(null); // { id, goal } mientras suena la celebración
@@ -92,7 +110,10 @@ export default function PlusLockerScreen({ navigation }) {
     setError('');
     try {
       const raw = await AsyncStorage.getItem('user');
-      if (raw) setMe(JSON.parse(raw));
+      const user = raw ? JSON.parse(raw) : null;
+      if (user) setMe(user);
+      // Sin la media se enseña una carta de muestra.
+      if (user?.id) api.get(`/player-profile/${user.id}`).then((res) => setCard(res.data?.card || null)).catch(() => {});
     } catch {}
     try {
       const res = await api.get('/plus/locker');
@@ -145,6 +166,7 @@ export default function PlusLockerScreen({ navigation }) {
     try {
       setSaving(true);
       await api.put('/plus/locker', { ...draft, slot });
+      paintCover(draft.paint);
       loaded.current = loaded.current.map((item, i) => (i === slot - 1 ? draft : item));
       setData((current) => ({ ...current, active: slot, sets: current.sets.map((item, i) => (i === slot - 1 ? draft : item)) }));
     } catch (e) {
@@ -180,9 +202,11 @@ export default function PlusLockerScreen({ navigation }) {
       <View style={styles.stage} onLayout={({ nativeEvent: { layout } }) => setStage({ width: layout.width, height: layout.height })}>
         <Stage paint={paint} />
         <View style={styles.hero}>
-          <LookAvatar look={look} size={116} ring={4} animated>
-            <SocialAvatar uri={me.avatar_url} name={me.name} size={116} />
-          </LookAvatar>
+          {tab === 'paint' ? <PaintedCard look={look} me={me} card={card} /> : (
+            <LookAvatar look={look} size={116} ring={4} animated>
+              <SocialAvatar uri={me.avatar_url} name={me.name} size={116} />
+            </LookAvatar>
+          )}
         </View>
         {look.plate
           ? <PlayerPlate look={look} name={me.name || 'Tu nombre'} avatarUrl={me.avatar_url} height={78} animated />
@@ -225,12 +249,17 @@ export default function PlusLockerScreen({ navigation }) {
             {none('frame', 'Sin marco', styles.full)}
           </>
         ) : null}
-        {tab === 'paint' ? Object.entries(PAINTS).map(([key, item]) => (
-          <Option key={key} on={draft.paint === key} onPress={() => set('paint', key)} label={`Pintura ${item.name}`} style={styles.quarter}>
-            <LinearGradient colors={[item.l, item.l, item.m, item.m, item.x, item.x]} locations={[0, 0.25, 0.25, 0.68, 0.68, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.swatch} />
-            <Label on={draft.paint === key}>{item.name}</Label>
-          </Option>
-        )) : null}
+        {tab === 'paint' ? (
+          <>
+            <Text style={styles.note}>También cambia el color de tu carta Plus y de tu portada Plus.</Text>
+            {Object.entries(PAINTS).map(([key, item]) => (
+              <Option key={key} on={draft.paint === key} onPress={() => set('paint', key)} label={`Pintura ${item.name}`} style={styles.quarter}>
+                <LinearGradient colors={[item.l, item.l, item.m, item.m, item.x, item.x]} locations={[0, 0.25, 0.25, 0.68, 0.68, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.swatch} />
+                <Label on={draft.paint === key}>{item.name}</Label>
+              </Option>
+            ))}
+          </>
+        ) : null}
         {tab === 'title' ? (
           <>
             {titles.map((title) => {
@@ -296,6 +325,8 @@ const styles = StyleSheet.create({
   heading: { color: '#fff', fontSize: 24, fontWeight: '900' },
   stage: { overflow: 'hidden', paddingHorizontal: spacing(2), paddingBottom: 14 },
   hero: { height: 212, alignItems: 'center', justifyContent: 'center' },
+  painted: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
+  paintedCover: { position: 'absolute', left: 0, right: 0, top: 8, height: 170, borderRadius: 16, overflow: 'hidden' },
   bare: { minHeight: 78, alignItems: 'center', justifyContent: 'center' },
   bareName: { color: '#fff', fontSize: 20, fontWeight: '900' },
   bareTitle: { fontSize: 13, fontWeight: '800', marginTop: 3 },

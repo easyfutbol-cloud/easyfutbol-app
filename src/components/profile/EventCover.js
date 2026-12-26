@@ -21,8 +21,9 @@ import Svg, { ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Rect, Sto
 import { CARD_BY_KEY } from '../../utils/weeklyCards';
 import { INNER, SHIELD } from './PlayerCard';
 import { Motif } from './WeeklyCard';
-import { WEEKLY_ART } from './weeklyCardArt';
-import { EVENT_COVER_ART, LiveCoverSweep } from './eventCoverArt';
+import { weeklyArt } from './weeklyCardArt';
+import { LiveCoverSweep, eventCoverArt } from './eventCoverArt';
+import { paintedTheme } from '../../utils/plusTint';
 import { useNativeLegendClock } from './legendMotion';
 
 const W = 320;
@@ -56,7 +57,7 @@ function useAfterTransition(enabled) {
 }
 
 function EventCover({ code, idBase, animated = true, extras = null }) {
-  const theme = eventCoverTheme(code);
+  const theme = paintedTheme(eventCoverTheme(code), extras);
   const legendary = theme?.level === 'legendary';
   // Las de edición especial (Founders) también se mueven
   const moving = Boolean(theme) && (legendary || theme.level === 'special') && animated;
@@ -65,7 +66,7 @@ function EventCover({ code, idBase, animated = true, extras = null }) {
   const [size, setSize] = useState(null);
   const id = `${idBase}ev`;
   const seed = theme ? (theme.week || theme.year) * 7 + (theme.sede ? theme.sede.length : 0) : 0;
-  const custom = theme?.art ? EVENT_COVER_ART[theme.art] : null;
+  const custom = eventCoverArt(theme);
   const live = Boolean(clock && size && (!custom || custom.live));
 
   // El "slice" del SVG: dónde cae el viewBox de 320x180 en la vista.
@@ -108,7 +109,7 @@ function EventCover({ code, idBase, animated = true, extras = null }) {
     );
   }
 
-  const art = theme.art ? WEEKLY_ART[theme.art] : null;
+  const art = weeklyArt(theme);
   const lines = splitLabel(theme.label);
   const labelSize = Math.min(22, TEXT_WIDTH / (Math.max(...lines.map((l) => l.length)) * 0.76));
   const lineGap = labelSize * 1.05;

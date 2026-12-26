@@ -315,10 +315,12 @@ export default function ProfileScreen({ navigation }) {
       Alert.alert('Portada', error?.response?.data?.msg || 'No se pudo cambiar la portada');
       return;
     }
-    setCover(code, publicProfile?.user?.cover_extras);
+    // Las portadas de edición especial llevan datos del jugador (desde cuándo es Plus, su pintura…).
+    const cover = (covers || []).find((c) => c.code === code);
+    setProfileUserField('cover_extras', cover?.extras || {});
+    setCover(code, cover?.extras);
     setCoverPickerVisible(false);
     // Portada de una carta del álbum: ofrece ponerse también la carta, a juego.
-    const cover = (covers || []).find((c) => c.code === code);
     if (previous === code || !cover?.card_key || cover.card_key === publicProfile?.user?.equipped_card_key) return;
     Alert.alert('¿Carta a juego?', `Esta portada es la de tu carta ${cover.name}. ¿Quieres ponerte también la carta para que vayan a juego?`, [
       { text: 'Ahora no', style: 'cancel' },
@@ -568,7 +570,7 @@ export default function ProfileScreen({ navigation }) {
   const accent = accentFor(publicProfile?.user?.profile_accent);
   const showCard = Boolean(publicProfile?.card) && showCardPref;
   const look = publicProfile?.user?.look || null; // vestuario Plus
-  const onPlate = showCard && hasPlate(look); // con la carta delante no hay foto que enmarcar
+  const onPlate = showCard && hasPlate(look); // con la carta delante, la placa va debajo en lugar del nombre
   const framed = Boolean(engagement?.equipped?.frame) || hasPlusFrame(look);
   const hasGoldenName = Boolean(user?.has_golden_name || user?.is_plus || ['plus','pro'].includes(user?.subscription_plan));
   const stats = data?.stats || {};
@@ -632,7 +634,7 @@ export default function ProfileScreen({ navigation }) {
     </TouchableOpacity>
   );
   const heroCard = showCard ? (
-    <EquippedPlayerCard equippedKey={publicProfile.user?.equipped_card_key} card={publicProfile.card} name={user?.name} nickname={publicProfile.user?.nickname} avatarUrl={avatarUrl || publicProfile.user?.avatar_url} shirtNumber={publicProfile.user?.shirt_number} width={HERO_CARD_WIDTH} />
+    <EquippedPlayerCard look={look} equippedKey={publicProfile.user?.equipped_card_key} card={publicProfile.card} name={user?.name} nickname={publicProfile.user?.nickname} avatarUrl={avatarUrl || publicProfile.user?.avatar_url} shirtNumber={publicProfile.user?.shirt_number} width={HERO_CARD_WIDTH} />
   ) : null;
 
   return (

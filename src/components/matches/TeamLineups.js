@@ -2,8 +2,8 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { DEFAULT_AVATAR } from '../../utils/defaultAvatar';
 import { groupByTeam, positionShort, positionSummary } from '../../utils/matchDetail';
-import { hasPlate, splitByPlate } from '../../utils/plusLook';
-import { PlayerPlate } from '../plus/look/PlayerLook';
+import { hasPlate, hasPlusFrame, splitByPlate } from '../../utils/plusLook';
+import { LookAvatar, PlayerPlate } from '../plus/look/PlayerLook';
 
 // Apuntados por equipo (camiseta blanca / negra) con los huecos libres de cada uno.
 // Tocar un hueco libre elige esa camiseta para reservar.
@@ -19,8 +19,10 @@ function PlayerTile({ player, friendStatus, onOpen, onLongPress, onAdd }) {
       accessibilityLabel={`${player.username}${position ? `, ${POSITION_NAMES[player.position]}` : ''}${player.isFriend ? ', amigo' : ''}`}
       accessibilityHint="Mantén pulsado para ver una vista previa del perfil"
     >
-      <View style={[styles.ring, player.ticketColor === 'black' ? styles.ringBlack : player.ticketColor === 'white' ? styles.ringWhite : styles.ringOrange, player.isFriend && styles.ringFriend]}>
-        <Image source={player.avatar ? { uri: player.avatar } : DEFAULT_AVATAR} defaultSource={DEFAULT_AVATAR} style={styles.avatar} />
+      <View style={hasPlusFrame(player.look) ? styles.framed : [styles.ring, player.ticketColor === 'black' ? styles.ringBlack : player.ticketColor === 'white' ? styles.ringWhite : styles.ringOrange, player.isFriend && styles.ringFriend]}>
+        <LookAvatar look={player.look} size={44} ring={hasPlusFrame(player.look) ? 4 : 0}>
+          <Image source={player.avatar ? { uri: player.avatar } : DEFAULT_AVATAR} defaultSource={DEFAULT_AVATAR} style={styles.avatar} />
+        </LookAvatar>
         {position ? (
           <View style={[styles.pos, player.position === 'goalkeeper' && styles.posKeeper]}>
             <Text style={[styles.posText, player.position === 'goalkeeper' && styles.posKeeperText]}>{position}</Text>
@@ -44,7 +46,7 @@ function PlateRow({ player, friendStatus, animated, onOpen, onLongPress, onAdd }
   const keeper = player.position === 'goalkeeper';
   return (
     <PlayerPlate
-      look={player.look} name={player.username} avatarUrl={player.avatar} height={62} animated={animated} style={styles.plate}
+      look={player.look} name={player.username} avatarUrl={player.avatar} height={74} animated={animated} style={styles.plate}
       onPress={() => player.id && onOpen?.(player)}
       onLongPress={() => player.id && onLongPress?.(player)}
       accessibilityLabel={`${player.username}${position ? `, ${POSITION_NAMES[player.position]}` : ''}, Plus${player.isFriend ? ', amigo' : ''}${player.look.counter ? `, ${player.look.counter.value} ${player.look.counter.unit}` : ''}`}
@@ -147,6 +149,7 @@ const styles = StyleSheet.create({
   tile: { width: '25%', alignItems: 'center', paddingHorizontal: 3, paddingVertical: 6, borderRadius: 14 },
   tileFriend: { backgroundColor: 'rgba(255,90,0,.12)' },
   ring: { width: 52, height: 52, borderRadius: 26, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
+  framed: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }, // el marco Plus hace de aro
   ringWhite: { borderColor: '#f4f4f4' },
   ringBlack: { borderColor: '#2b2b31' },
   ringOrange: { borderColor: '#FF5A00' },

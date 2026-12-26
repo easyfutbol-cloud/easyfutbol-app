@@ -8,6 +8,7 @@ import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, Line, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { eventCoverTheme } from './profile/EventCover';
+import { paintedTheme } from '../utils/plusTint';
 import { getCover, loadCover, refreshCover, subscribeCover } from '../utils/coverTheme';
 
 const BASE = '#0b0b0d';
@@ -35,10 +36,10 @@ const CATALOG_BG = {
 };
 
 /** Solo los colores de fondo de una portada, o null si no hay portada válida. */
-function coverPalette(code) {
+function coverPalette({ code, extras } = {}) {
   if (!code) return null;
   if (CATALOG_BG[code]) return CATALOG_BG[code];
-  const theme = eventCoverTheme(code);
+  const theme = paintedTheme(eventCoverTheme(code), extras);
   if (!theme?.base) return null;
   return { colors: [theme.base[0], theme.base[1], theme.base[2]], glow: theme.accent };
 }
@@ -130,7 +131,7 @@ function PaletteBackdrop({ palette, width, height }) {
 function CoverBackdrop() {
   const cover = useCover();
   const { width, height } = useWindowDimensions();
-  const palette = coverPalette(cover?.code);
+  const palette = coverPalette(cover || undefined);
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.base]}>
       {palette ? <PaletteBackdrop palette={palette} width={width} height={height} /> : <BrandBackdrop width={width} />}

@@ -6,6 +6,8 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { SocialAvatar } from '../social/SocialComponents';
+import CardPhoto from '../plus/look/CardPhoto';
+import { hasPlusFrame } from '../../utils/plusLook';
 import { CARD_TIERS, POSITION_SHORT } from '../../utils/profileTheme';
 
 export const CARD_RATIO = 290 / 200;
@@ -32,7 +34,8 @@ const STREAKS = ['M-20 200 L120 -20 L132 -20 L-8 200 Z', 'M30 230 L190 -20 L198 
 // foto y el nombre más grandes, porque ahí los atributos no se leerían.
 // renderAvatar(size): opcional, para fotos que no vienen del backend (p. ej. la liga).
 // hideOverall: deja el hueco de la media vacío (la animación de subida pinta su propio número encima).
-export default function PlayerCard({ card, name, nickname, avatarUrl, shirtNumber, width = 230, compact = false, subtitle, nameColor, renderAvatar, footerLabel, brandLabel = 'EASYFUTBOL', hideOverall = false }) {
+// look: con marco del vestuario Plus, va alrededor de la foto (menos en las compactas).
+export default function PlayerCard({ look = null, animated = false, card, name, nickname, avatarUrl, shirtNumber, width = 230, compact = false, subtitle, nameColor, renderAvatar, footerLabel, brandLabel = 'EASYFUTBOL', hideOverall = false }) {
   if (!card) return null;
   const tier = CARD_TIERS[card.tier] || CARD_TIERS.bronze;
   const height = width * CARD_RATIO;
@@ -44,6 +47,12 @@ export default function PlayerCard({ card, name, nickname, avatarUrl, shirtNumbe
   const username = compact && nickname && name && nickname.toUpperCase() !== name.toUpperCase() ? name : null;
   const avatarSize = 78 * u;
   const id = `pc-${card.tier}`;
+  const framed = hasPlusFrame(look) && !compact && !renderAvatar;
+  const shirtBadge = shirtNumber && !compact ? (
+    <View style={[styles.shirtBadge, { minWidth: 26 * u, height: 26 * u, borderRadius: 13 * u, borderColor: tier.rim[1], left: -6 * u, bottom: -4 * u }]}>
+      <Text style={[styles.shirt, { fontSize: 12 * u }]}>{shirtNumber}</Text>
+    </View>
+  ) : null;
 
   return (
     <View style={[styles.shadow, { width, height, shadowColor: tier.glow }, compact && { shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4 }]}>
@@ -112,14 +121,10 @@ export default function PlayerCard({ card, name, nickname, avatarUrl, shirtNumbe
       </View>
 
       {/* Foto */}
-      <View style={[styles.avatar, compact ? { right: 22 * u, top: 42 * u } : { right: 26 * u, top: 38 * u }, { borderRadius: avatarSize, padding: (compact ? 4 : 1.5) * u, backgroundColor: tier.rim[1] }]}>
+      {framed ? <CardPhoto look={look} uri={avatarUrl} name={name} u={u} animated={animated}>{shirtBadge}</CardPhoto> : <View style={[styles.avatar, compact ? { right: 22 * u, top: 42 * u } : { right: 26 * u, top: 38 * u }, { borderRadius: avatarSize, padding: (compact ? 4 : 1.5) * u, backgroundColor: tier.rim[1] }]}>
         {renderAvatar ? renderAvatar(avatarSize) : <SocialAvatar uri={avatarUrl} name={name} size={avatarSize} />}
-        {shirtNumber && !compact ? (
-          <View style={[styles.shirtBadge, { minWidth: 26 * u, height: 26 * u, borderRadius: 13 * u, borderColor: tier.rim[1], left: -6 * u, bottom: -4 * u }]}>
-            <Text style={[styles.shirt, { fontSize: 12 * u }]}>{shirtNumber}</Text>
-          </View>
-        ) : null}
-      </View>
+        {shirtBadge}
+      </View>}
 
       {compact ? (
         <>

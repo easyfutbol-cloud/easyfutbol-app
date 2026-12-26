@@ -34,6 +34,7 @@ export function saveSplashCard(userId, profile) {
     nickname: user.nickname || null,
     avatarUrl: user.avatar_url || null,
     shirtNumber: user.shirt_number ?? null,
+    look: user.look || null,
   };
   return AsyncStorage.setItem(CACHE_KEY, JSON.stringify(data)).catch(() => {});
 }

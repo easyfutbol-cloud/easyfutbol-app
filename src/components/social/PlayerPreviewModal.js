@@ -102,7 +102,7 @@ export default function PlayerPreviewModal({ player, onClose, onOpenProfile, fri
 
               {data.card ? (
                 <View style={styles.cardWrap}>
-                  <EquippedPlayerCard equippedKey={user.equipped_card_key} animated={false} card={data.card} name={name} nickname={user.nickname} avatarUrl={avatar} shirtNumber={user.shirt_number} width={150} compact />
+                  <EquippedPlayerCard look={user.look} equippedKey={user.equipped_card_key} animated={false} card={data.card} name={name} nickname={user.nickname} avatarUrl={avatar} shirtNumber={user.shirt_number} width={150} compact />
                 </View>
               ) : null}
             </>

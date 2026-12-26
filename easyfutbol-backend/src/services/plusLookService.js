@@ -53,6 +53,21 @@ export async function attachPlusLooks(db, rows, idKey = 'id') {
   return rows;
 }
 
+/**
+ * La carta y la portada Plus van en la pintura del conjunto puesto: devuelve
+ * `card` con `plus.paint`. Sin vestuario guardado, o si falla, en la de serie.
+ */
+export async function withPlusPaint(db, userId, card) {
+  let paint = null;
+  try {
+    const [[row]] = await db.query('SELECT paint FROM user_plus_looks WHERE user_id = ? AND active = 1 LIMIT 1', [userId]);
+    paint = row?.paint;
+  } catch (error) {
+    console.error('[plus paint]', error?.message || error);
+  }
+  return { ...card, plus: { ...card?.plus, paint: publicLook(paint ? { paint } : null).paint } };
+}
+
 async function getTitles(db, userId) {
   const [metrics, matches, [owned]] = await Promise.all([
     getCoverMetrics(db, userId),

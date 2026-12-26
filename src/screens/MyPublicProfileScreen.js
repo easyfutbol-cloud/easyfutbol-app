@@ -388,7 +388,7 @@ export default function MyPublicProfileScreen({ navigation }) {
         {card ? <>
           <Text style={styles.sectionLabel}>Tu carta</Text>
           <Text style={styles.hint}>Se calcula sola con tus partidos y tu posición. Actívala en Secciones para que la vean los demás.</Text>
-          <EquippedPlayerCard equippedKey={profileUser?.equipped_card_key} card={card} name={profileUser?.name} nickname={savedIdentity.nickname} avatarUrl={profileUser?.avatar_url} shirtNumber={savedIdentity.shirt_number} width={210} />
+          <EquippedPlayerCard look={profileUser?.look} equippedKey={profileUser?.equipped_card_key} card={card} name={profileUser?.name} nickname={savedIdentity.nickname} avatarUrl={profileUser?.avatar_url} shirtNumber={savedIdentity.shirt_number} width={210} />
           <TouchableOpacity onPress={() => navigation.navigate('WeeklyCardsAlbum')} style={[styles.albumButton, { borderColor: accentFor(accent).color }]} accessibilityRole="button">
             <Ionicons name="albums-outline" size={17} color={accentFor(accent).color} />
             <Text style={[styles.albumButtonText, { color: accentFor(accent).color }]}>Mi álbum de cartas · cambiar diseño</Text>

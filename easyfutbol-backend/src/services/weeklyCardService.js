@@ -8,6 +8,7 @@ import { getSeasonStatsForUsers } from './profileShareService.js';
 import { concededInMatch, getDefenseIndex } from './defenseService.js';
 import { getHallOfFameCardStats, getHallOfFameTotals } from './hallOfFameService.js';
 import { activePlusSql } from './subscriptionService.js';
+import { withPlusPaint } from './plusLookService.js';
 import { getPlusTenure, plusNoticesOn } from './playerReportService.js';
 import { weekKey, shiftWeek } from './engagementRules.js';
 import { madridWallTimeToUtc, partsInMadrid, toMysqlUtc } from '../utils/madridDateTime.js';
@@ -609,7 +610,8 @@ export async function equippedEditionExtras(db, userId, cardKey) {
   const [[row]] = await db.query('SELECT card_json FROM user_weekly_cards WHERE user_id = ? AND card_key = ? LIMIT 1', [userId, cardKey]);
   if (!row) return {};
   const card = stripPlusPrivate(typeof row.card_json === 'string' ? JSON.parse(row.card_json) : row.card_json);
-  return Object.fromEntries(fields.filter((f) => card?.[f] != null).map((f) => [f, card[f]]));
+  const extras = Object.fromEntries(fields.filter((f) => card?.[f] != null).map((f) => [f, card[f]]));
+  return cardKey === PLUS_KEY ? withPlusPaint(db, userId, extras) : extras;
 }
 
 /** Sábado: aviso a quien ha jugado 1 partido en una semana normal y aún no tiene la carta. */
@@ -711,6 +713,7 @@ async function listCards(db, userId, { own = false } = {}) {
     [userId]
   );
   const cards = rows.map(presentCard);
+  for (const item of cards) if (item.key === PLUS_KEY) item.card = await withPlusPaint(db, userId, item.card);
   return own ? cards : cards.map((c) => (c.key === PLUS_KEY ? { ...c, card: stripPlusPrivate(c.card) } : c));
 }
 

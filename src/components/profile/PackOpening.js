@@ -8,6 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { api } from '../../api/client';
 import { albumCardBack } from '../../utils/cardBack';
 import { CARD_BY_KEY, PLUS_CARD_KEY, VIA_LABELS } from '../../utils/weeklyCards';
+import { paintedTheme } from '../../utils/plusTint';
 import CardBack from './CardBack';
 import { Rays } from './CardProgressReveal';
 import { NewCardShareModal } from './CardStories';
@@ -26,7 +27,7 @@ const spring = (value, toValue, friction = 6, tension = 50) => Animated.spring(v
 // item: { key, via, card }. player: { name, nickname, avatarUrl }. left: sobres que quedan después.
 // onOpened: en cuanto se rasga. onEquipped(key): se la ha puesto. onNext: cierra o pasa al siguiente.
 export default function PackOpening({ item, ...props }) {
-  const theme = item ? CARD_BY_KEY[item.key] : null;
+  const theme = item ? paintedTheme(CARD_BY_KEY[item.key], item.card) : null;
   return theme ? <Opening key={item.key} item={item} theme={theme} {...props} /> : null;
 }
 

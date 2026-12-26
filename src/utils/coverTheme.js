@@ -36,6 +36,11 @@ export function setCover(code, extras = null) {
   AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
 }
 
+/** Tras cambiar la pintura del vestuario: si llevas la portada Plus, el fondo de la app cambia al momento. */
+export function paintCover(paint) {
+  if (current?.extras?.plus) setCover(current.code, { ...current.extras, plus: { ...current.extras.plus, paint } });
+}
+
 let refreshed = false;
 /** Una vez por sesión: pide tu portada al servidor (por si la cambiaste en otro móvil). */
 export async function refreshCover() {

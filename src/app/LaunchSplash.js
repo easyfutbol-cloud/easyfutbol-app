@@ -82,6 +82,7 @@ export default function LaunchSplash({ ready, onDone }) {
               nickname={cardData.nickname}
               avatarUrl={cardData.avatarUrl}
               shirtNumber={cardData.shirtNumber}
+              look={cardData.look}
               width={cardWidth}
               animated
             />
