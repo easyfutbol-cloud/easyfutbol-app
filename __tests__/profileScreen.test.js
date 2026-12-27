@@ -173,12 +173,19 @@ it('un Plus con la firma aprobada la pone y la quita debajo de «Mostrar mi cart
   expect(find(tree, 'Firmar mis cartas')).toBeUndefined();
   await AsyncStorage.clear();
   await AsyncStorage.setItem('user', JSON.stringify({ id: USER.id }));
-  // ni sin firma aprobada, ni con la carta Plus o una del Hall of Fame
-  for (const [extra, user] of [[{ card_signature: null }, {}], [{}, { equipped_card_key: '2026-plus' }], [{}, { equipped_card_key: '2026-hall-of-fame' }]]) {
-    profile(extra, user);
+  // con la carta Plus o una del Hall of Fame sigue estando, y dice por qué no se nota
+  for (const [key, note] of [['2026-plus', /carta Plus ya va firmada/], ['2026-hall-of-fame', /Hall of Fame no cambian/]]) {
+    profile({}, { equipped_card_key: key });
     const other = await renderProfile();
-    expect(find(other, 'Mostrar mi carta')).toBeTruthy();
+    expect(find(other, 'Firmar mis cartas')).toBeTruthy();
+    expect(texts(other).some((t) => note.test(t))).toBe(true);
+  }
+  // un Plus sin firma aprobada ve dónde mandarla; quien no es Plus, nada
+  for (const is_plus of [true, false]) {
+    profile({ card_signature: null }, { is_plus });
+    const other = await renderProfile();
     expect(find(other, 'Firmar mis cartas')).toBeUndefined();
+    expect(texts(other).includes('Poner mi firma en la carta')).toBe(is_plus);
   }
   alertSpy.mockRestore();
 });

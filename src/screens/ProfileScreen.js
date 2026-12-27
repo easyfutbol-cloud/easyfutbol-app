@@ -652,9 +652,10 @@ export default function ProfileScreen({ navigation }) {
       <Ionicons name={uploading ? 'hourglass-outline' : 'camera'} size={14} color="#fff" />
     </TouchableOpacity>
   );
-  // Solo donde se nota: la carta Plus va siempre firmada y las del Hall of Fame no se firman así
+  // Un Plus ve siempre la firma: si con la carta que lleva no se nota, se dice por qué; sin firma aprobada, dónde mandarla
   const wornKey = publicProfile?.user?.equipped_card_key;
-  const canToggleSignature = showCard && Boolean(cardSignature) && wornKey !== PLUS_CARD_KEY && canSign(wornKey);
+  const signatureNote = wornKey === PLUS_CARD_KEY ? 'Tu carta Plus ya va firmada. Se verá en las demás.'
+    : !canSign(wornKey) ? 'Las del Hall of Fame no cambian. Se verá en las demás.' : null;
 
   const heroCard = showCard ? (
     <EquippedPlayerCard look={look} equippedKey={publicProfile.user?.equipped_card_key} card={publicProfile.card} name={user?.name} nickname={publicProfile.user?.nickname} avatarUrl={avatarUrl || publicProfile.user?.avatar_url} shirtNumber={publicProfile.user?.shirt_number} width={HERO_CARD_WIDTH} />
@@ -729,7 +730,8 @@ export default function ProfileScreen({ navigation }) {
                   />
                 </View>
               ) : null}
-              {canToggleSignature ? (
+              {showCard && cardSignature ? (
+                <>
                 <View style={styles.cardToggleRow}>
                   <Ionicons name="create-outline" size={16} color="#aab0bb" />
                   <Text style={styles.cardToggleText}>Firmar mis cartas</Text>
@@ -743,6 +745,13 @@ export default function ProfileScreen({ navigation }) {
                     accessibilityLabel="Firmar mis cartas"
                   />
                 </View>
+                {signatureNote ? <Text style={styles.signatureNote}>{signatureNote}</Text> : null}
+                </>
+              ) : showCard && publicProfile?.user?.is_plus ? (
+                <TouchableOpacity style={[styles.customizeBtn, { marginTop: 10 }]} onPress={() => navigation.navigate('PlusLocker')} activeOpacity={0.85} accessibilityRole="button">
+                  <Ionicons name="create-outline" size={16} color="#fff" />
+                  <Text style={styles.customizeText}>Poner mi firma en la carta</Text>
+                </TouchableOpacity>
               ) : null}
               <View style={styles.profileNameRow}>
                 <Text style={[styles.profileHeroName, hasGoldenName && styles.plusName]} numberOfLines={1}>{user?.name || 'Jugador EasyFutbol'}</Text>
@@ -1274,6 +1283,7 @@ const styles = StyleSheet.create({
   customizeRow:{ flexDirection:'row', gap:8, marginTop:14 },
   customizeBtn:{ flexDirection:'row', alignItems:'center', gap:6, backgroundColor:'#26272c', borderRadius:999, paddingHorizontal:14, paddingVertical:9 },
   customizeText:{ color:'#fff', fontSize:13, fontWeight:'800' },
+  signatureNote:{ color:'#8b919c', fontSize:12, marginTop:4, textAlign:'center' },
   cardToggleRow:{ flexDirection:'row', alignItems:'center', gap:8, marginTop:10 },
   cardToggleText:{ color:'#aab0bb', fontSize:13, fontWeight:'700', minWidth:118 },
   coverModal:{ width:'100%', maxWidth:520, backgroundColor:'#111', borderRadius:24, padding:20, borderWidth:1, borderColor:'#2a2d33' },
