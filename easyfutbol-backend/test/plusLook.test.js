@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_LOOK, buildSets, counterValue, evaluateTitles, goalsByWeekday, parseLook, publicLook } from '../src/services/plusLookRules.js';
-import { attachPlusLooks, getCardSignature, getSignatureSwitch, setSignAll, withPlusPaint } from '../src/services/plusLookService.js';
+import { attachPlusLooks, getCardSignature, getSignatureSwitch, saveLocker, setSignAll, withPlusPaint } from '../src/services/plusLookService.js';
 
 test('publicLook: conjunto de serie, piezas quitadas y códigos desconocidos', () => {
   assert.deepEqual(publicLook(null), { plate: 'amatista', frame: null, paint: 'amatista', title: 'Miembro Plus', goal: 'estallido', counter: null });
@@ -72,16 +72,34 @@ test('la carta Plus lleva la pintura del conjunto puesto, sin perder sus datos',
 test('el interruptor del perfil solo cambia la firma, y solo a un Plus con la firma aprobada', async () => {
   const make = (plus, member = 1) => { const writes = []; return { writes, query: async (sql, params) => { if (sql.startsWith('UPDATE')) { writes.push([sql, params]); return [{}]; } return [sql.includes('card_json') ? (plus ? [{ plus }] : []) : [{ on_plus: member }]]; } }; };
   const db = make({ signature_url: '/uploads/f.png' });
-  assert.deepEqual(await getSignatureSwitch(db, 1), { url: '/uploads/f.png', on: false });
-  assert.deepEqual(await setSignAll(db, 1, true), { url: '/uploads/f.png', on: true });
+  assert.deepEqual(await getSignatureSwitch(db, 1), { url: '/uploads/f.png', on: false, plus_on: true });
+  assert.deepEqual(await setSignAll(db, 1, true), { url: '/uploads/f.png', on: true, plus_on: true });
   assert.equal(db.writes.length, 1);
   assert.match(db.writes[0][0], /user_weekly_cards.*sign_all/);
-  assert.deepEqual(db.writes[0][1].slice(0, 2), [1, 1]);
+  assert.deepEqual(db.writes[0][1].slice(0, 3), [1, 0, 1]);
+  // apagarla la quita también de la carta Plus
+  assert.deepEqual(await setSignAll(db, 1, false), { url: '/uploads/f.png', on: false, plus_on: false });
+  assert.deepEqual(db.writes[1][1].slice(0, 3), [0, 1, 1]);
+  assert.equal((await getSignatureSwitch(make({ signature_url: '/uploads/f.png', unsigned: 1 }), 1)).plus_on, false);
   for (const other of [make({ signature_url: '/uploads/f.png' }, 0), make({ signature_pending: { url: 'x' } }), make(null)]) {
     assert.equal(await getSignatureSwitch(other, 1), null);
     await assert.rejects(setSignAll(other, 1, true), { status: 403 });
     assert.equal(other.writes.length, 0);
   }
+});
+
+test('guardar el Vestuario sin tocar la firma no la quita de la carta Plus', async () => {
+  const save = async (stored, sign_all) => {
+    const writes = [];
+    const db = { query: async (sql) => { if (/^UPDATE user_weekly_cards/.test(sql)) writes.push(sql); return [sql.includes('AS plus') ? [{ plus: stored }] : sql.includes('on_plus') ? [{ on_plus: 1 }] : []]; } };
+    await saveLocker(db, 1, { slot: 1, paint: 'azul', sign_all });
+    return writes.length;
+  };
+  const url = { signature_url: '/uploads/f.png' };
+  assert.equal(await save(url, false), 0);
+  assert.equal(await save({ ...url, sign_all: 1 }, true), 0);
+  assert.equal(await save(url, true), 1);
+  assert.equal(await save({ ...url, sign_all: 1 }, false), 1);
 });
 
 test('la firma sale en todas las cartas solo si es Plus, está aprobada y lo ha elegido', async () => {

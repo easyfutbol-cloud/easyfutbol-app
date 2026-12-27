@@ -14,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, CommonActions } from '@react-navigation/native';
 import useFocusLoad from '../utils/useFocusLoad';
 import { PlayerTitleBadge } from '../components/engagement/Cosmetics';
+import PlusSignatureSheet from '../components/profile/PlusSignatureSheet';
 import LockerCard from '../components/plus/look/LockerCard';
 import { LookAvatar } from '../components/plus/look/PlayerLook';
 import { canSign, hasPlusFrame } from '../utils/plusLook';
@@ -69,6 +70,7 @@ export default function ProfileScreen({ navigation }) {
   const [publicProfile, setPublicProfile] = useState(null);
   const [showCardPref, setShowCardPref] = useState(true);
   const [savingSignature, setSavingSignature] = useState(false);
+  const [sendingSignature, setSendingSignature] = useState(false); // hoja para mandar la firma
   useEffect(() => {
     AsyncStorage.getItem(SHOW_CARD_KEY).then((v) => { if (v === '0') setShowCardPref(false); }).catch(() => {});
   }, []);
@@ -309,16 +311,31 @@ export default function ProfileScreen({ navigation }) {
 
   // Firma en las cartas (Plus con la firma aprobada): se ve al momento y, si no se guarda, vuelve a como estaba.
   const cardSignature = publicProfile?.card_signature || null;
-  const paintSignature = (on) => setPublicProfile((p) => (p ? {
-    ...p, card_signature: { ...p.card_signature, on }, user: { ...p.user, look: { ...p.user?.look, signature: on ? p.card_signature.url : null } },
-  } : p));
+  // Afecta a todas: las cartas, la carta Plus y su portada (que también es el fondo de la app).
+  const signed = (data, on) => (data?.plus ? { ...data, plus: { ...data.plus, unsigned: on ? 0 : 1 } } : data);
   const toggleSignature = async (on) => {
-    paintSignature(on);
+    const before = publicProfile;
+    if (!before?.user?.is_plus) {
+      Alert.alert('Solo para miembros Plus', 'Firmar tus cartas es una opción para miembros de EasyFutbol Plus. Hazte Plus y tu firma irá en el lugar de tu nombre.', [
+        { text: 'Ahora no', style: 'cancel' },
+        { text: 'Ver EasyFutbol Plus', onPress: () => navigation.navigate('Plus') },
+      ]);
+      return;
+    }
+    if (!cardSignature) { setSendingSignature(true); return; }
+    const show = ({ card_signature, card, user: shown }) => {
+      setPublicProfile((p) => (p ? { ...p, card_signature, card, user: { ...p.user, look: shown.look, cover_extras: shown.cover_extras } } : p));
+      setCover(shown.cover_code, shown.cover_extras);
+    };
+    show({
+      card_signature: { ...before.card_signature, on, plus_on: on }, card: signed(before.card, on),
+      user: { ...before.user, look: { ...before.user?.look, signature: on ? before.card_signature.url : null }, cover_extras: signed(before.user?.cover_extras, on) },
+    });
     setSavingSignature(true);
     try {
       await api.put('/plus/signature', { on });
     } catch (error) {
-      paintSignature(!on);
+      show(before);
       Alert.alert('Firma', error?.response?.data?.msg || 'No se pudo cambiar tu firma');
     } finally {
       setSavingSignature(false);
@@ -652,10 +669,11 @@ export default function ProfileScreen({ navigation }) {
       <Ionicons name={uploading ? 'hourglass-outline' : 'camera'} size={14} color="#fff" />
     </TouchableOpacity>
   );
-  // Un Plus ve siempre la firma: si con la carta que lleva no se nota, se dice por qué; sin firma aprobada, dónde mandarla
+  // El interruptor lo ve todo el mundo: si le falta algo para firmar, se le dice al encenderlo (toggleSignature)
   const wornKey = publicProfile?.user?.equipped_card_key;
-  const signatureNote = wornKey === PLUS_CARD_KEY ? 'Tu carta Plus ya va firmada. Se verá en las demás.'
-    : !canSign(wornKey) ? 'Las del Hall of Fame no cambian. Se verá en las demás.' : null;
+  const signatureNote = !cardSignature || canSign(wornKey) ? null : 'Las del Hall of Fame no cambian. Se verá en las demás.';
+  // La Plus va firmada de serie: con ella puesta, el interruptor dice si ella lleva la firma
+  const signatureOn = Boolean(cardSignature && (wornKey === PLUS_CARD_KEY ? cardSignature.plus_on !== false : cardSignature.on));
 
   const heroCard = showCard ? (
     <EquippedPlayerCard look={look} equippedKey={publicProfile.user?.equipped_card_key} card={publicProfile.card} name={user?.name} nickname={publicProfile.user?.nickname} avatarUrl={avatarUrl || publicProfile.user?.avatar_url} shirtNumber={publicProfile.user?.shirt_number} width={HERO_CARD_WIDTH} />
@@ -730,13 +748,13 @@ export default function ProfileScreen({ navigation }) {
                   />
                 </View>
               ) : null}
-              {showCard && cardSignature ? (
+              {showCard ? (
                 <>
                 <View style={styles.cardToggleRow}>
                   <Ionicons name="create-outline" size={16} color="#aab0bb" />
                   <Text style={styles.cardToggleText}>Firmar mis cartas</Text>
                   <Switch
-                    value={cardSignature.on}
+                    value={signatureOn}
                     onValueChange={toggleSignature}
                     disabled={savingSignature}
                     trackColor={{ false: '#3a3d44', true: ORANGE }}
@@ -747,11 +765,6 @@ export default function ProfileScreen({ navigation }) {
                 </View>
                 {signatureNote ? <Text style={styles.signatureNote}>{signatureNote}</Text> : null}
                 </>
-              ) : showCard && publicProfile?.user?.is_plus ? (
-                <TouchableOpacity style={[styles.customizeBtn, { marginTop: 10 }]} onPress={() => navigation.navigate('PlusLocker')} activeOpacity={0.85} accessibilityRole="button">
-                  <Ionicons name="create-outline" size={16} color="#fff" />
-                  <Text style={styles.customizeText}>Poner mi firma en la carta</Text>
-                </TouchableOpacity>
               ) : null}
               <View style={styles.profileNameRow}>
                 <Text style={[styles.profileHeroName, hasGoldenName && styles.plusName]} numberOfLines={1}>{user?.name || 'Jugador EasyFutbol'}</Text>
@@ -990,6 +1003,11 @@ export default function ProfileScreen({ navigation }) {
             </View>
           </View>
 
+          <Modal visible={sendingSignature} transparent animationType="fade" onRequestClose={() => setSendingSignature(false)}>
+            <View style={styles.signatureBackdrop}>
+              <PlusSignatureSheet name={user?.name} onBack={() => setSendingSignature(false)} />
+            </View>
+          </Modal>
           <Modal visible={coverPickerVisible} transparent animationType="fade" onRequestClose={() => setCoverPickerVisible(false)}>
             <View style={styles.modalOverlay}>
               <View style={styles.coverModal}>
@@ -1283,6 +1301,7 @@ const styles = StyleSheet.create({
   customizeRow:{ flexDirection:'row', gap:8, marginTop:14 },
   customizeBtn:{ flexDirection:'row', alignItems:'center', gap:6, backgroundColor:'#26272c', borderRadius:999, paddingHorizontal:14, paddingVertical:9 },
   customizeText:{ color:'#fff', fontSize:13, fontWeight:'800' },
+  signatureBackdrop:{ flex:1, backgroundColor:'rgba(0,0,0,0.82)', justifyContent:'center', padding:20 },
   signatureNote:{ color:'#8b919c', fontSize:12, marginTop:4, textAlign:'center' },
   cardToggleRow:{ flexDirection:'row', alignItems:'center', gap:8, marginTop:10 },
   cardToggleText:{ color:'#aab0bb', fontSize:13, fontWeight:'700', minWidth:118 },

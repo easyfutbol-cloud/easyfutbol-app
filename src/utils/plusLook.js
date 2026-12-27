@@ -45,6 +45,9 @@ export function cardPaint(card) {
 /** Las del Hall of Fame y sus clubes no se firman: ahí la firma es parte del premio. */
 export const canSign = (cardKey) => !/hall-of-fame|-club-/.test(cardKey || '');
 
+/** La carta y la portada Plus van firmadas mientras el socio no apague la firma. */
+export const plusSigned = (data) => !Number(data?.plus?.unsigned);
+
 /** Marco liso con los colores del Plus, para imágenes compartidas; si no, el canjeado. */
 export function flatFrame(look, frame) {
   if (!hasPlusFrame(look)) return frame || null;

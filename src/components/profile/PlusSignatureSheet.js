@@ -9,6 +9,7 @@ import { resolveSocialAvatarUrl } from '../social/SocialComponents';
 
 const GOLD = '#cdbfe8'; // amatista, como el resto de Plus
 const WHATSAPP_NUMBER = '34659152445';
+const WHATSAPP_LABEL = '659\u00a015\u00a024\u00a045'; // espacios que no se parten entre líneas
 
 /** Estado de la firma de una carta Plus: none | pending | rejected | signed (+ pending encima de una ya puesta). */
 export function plusSignatureState(card) {
@@ -33,8 +34,8 @@ export function PlusSignatureButton({ card, onPress }) {
 }
 
 const TIPS = [
-  ['pencil-outline', 'Firma en un folio blanco con boli o rotulador negro, grande y sin tachones.'],
-  ['camera-outline', 'Haz la foto de cerca, recta y con buena luz, que se vea solo la firma.'],
+  ['pencil-outline', 'Firma en grande en un folio blanco, con rotulador negro. Con boli fino casi no se ve en la carta.'],
+  ['camera-outline', 'Haz la foto de cerca, recta y con buena luz, sin sombras y que se vea solo la firma.'],
   ['logo-whatsapp', 'Mándanosla por WhatsApp: la ponemos en tu carta y te avisamos cuando esté.'],
 ];
 
@@ -44,7 +45,7 @@ export default function PlusSignatureSheet({ card, name, onBack }) {
   const plus = card?.plus || {};
   const state = plusSignatureState(card);
   const preview = plus.signature_pending?.url || plus.signature_url || null;
-  const openWhatsApp = () => Linking.openURL(whatsappUrl(name)).catch(() => Alert.alert('WhatsApp', 'No se pudo abrir WhatsApp. Mándanos la foto de tu firma al 659 15 24 45.'));
+  const openWhatsApp = () => Linking.openURL(whatsappUrl(name)).catch(() => Alert.alert('WhatsApp', `No se pudo abrir WhatsApp. Mándanos la foto de tu firma al ${WHATSAPP_LABEL}.`));
   return (
     <View style={styles.sheet}>
       <Ionicons name="create-outline" size={30} color={GOLD} />
@@ -52,7 +53,7 @@ export default function PlusSignatureSheet({ card, name, onBack }) {
       <Text style={styles.lead}>
         {state === 'pending' ? 'Ya tenemos tu firma. La estamos revisando y te avisamos cuando aparezca en tu carta.'
           : state === 'signed' ? 'Tu carta ya lleva tu firma. Si quieres cambiarla, mándanos otra por WhatsApp.'
-          : 'Tu carta Plus ya va firmada con tu nombre. Para poner tu firma real, mándanos una foto por WhatsApp y la ponemos nosotros.'}
+          : `Para firmar tus cartas necesitamos tu firma. Mándanos una foto por WhatsApp al ${WHATSAPP_LABEL} y la ponemos nosotros.`}
       </Text>
       {state === 'rejected' ? (
         <View style={styles.rejected}>

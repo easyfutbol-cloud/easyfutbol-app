@@ -219,7 +219,7 @@ export default function WeeklyCard({ theme: baseTheme, look = null, card, name, 
   // Algunas cartas llevan un aro grande alrededor de la foto (Plus): el nombre o la firma bajan un poco para no pisarlo
   const nameShift = art?.nameShift || 0;
   // Hall of Fame: el nombre va en letra manuscrita, como la firma, y es el nombre de usuario (nunca el apodo)
-  const scriptName = !!art?.scriptName;
+  const scriptName = typeof art?.scriptName === 'function' ? art.scriptName(card) : !!art?.scriptName;
   const displayName = scriptName ? (name || nickname || '') : (nickname || name || '').toUpperCase();
   // iOS no encoge solo la letra manuscrita: los nombres largos bajan de tamaño (≈0,32 em por letra en 160 de ancho)
   const scriptSize = Math.min(38, 160 / (Math.max(1, displayName.length) * 0.32));

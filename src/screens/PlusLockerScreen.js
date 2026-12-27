@@ -44,8 +44,8 @@ const Section = ({ title, value, hint, children }) => (
  * Al tocar el marco (`other`) se enseña la carta que llevas puesta, porque toma
  * sus colores. Al tocar la firma, otra que no sea la Plus, que ya va firmada.
  */
-function Preview({ look, me, card, equippedKey, other }) {
-  const plus = { ...card?.plus, paint: look.paint };
+function Preview({ look, me, card, equippedKey, other, unsigned }) {
+  const plus = { ...card?.plus, paint: look.paint, ...(unsigned != null && { unsigned }) };
   const shown = card && !card.provisional ? card : SAMPLE_CARD;
   const worn = other === 'sign' && (equippedKey === PLUS_CARD_KEY || !canSign(equippedKey)) ? null : equippedKey;
   const swap = other && worn !== PLUS_CARD_KEY;
@@ -127,7 +127,7 @@ export default function PlusLockerScreen({ navigation }) {
       const next = { ...worn, ...pieces };
       await api.put('/plus/locker', { ...next, slot: data.active, ...(data.signature && { sign_all }) });
       paintCover(draft.paint);
-      setData((current) => ({ ...current, signature: current.signature && { ...current.signature, sign_all }, sets: current.sets.map((set, i) => (i === current.active - 1 ? next : set)) }));
+      setData((current) => ({ ...current, signature: current.signature && { ...current.signature, sign_all, unsigned: sign_all === saved.sign_all ? current.signature.unsigned : !sign_all }, sets: current.sets.map((set, i) => (i === current.active - 1 ? next : set)) }));
     } catch (e) {
       Alert.alert('Vestuario', e?.response?.data?.msg || 'No se pudo guardar. Inténtalo otra vez.');
     } finally {
@@ -139,7 +139,7 @@ export default function PlusLockerScreen({ navigation }) {
     <View style={styles.screen}>
       {header}
       <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
-        <Preview look={{ ...draft, signature: draft.sign_all ? signature : null }} me={me} card={card} equippedKey={equippedKey} other={other} />
+        <Preview look={{ ...draft, signature: draft.sign_all ? signature : null }} me={me} card={card} equippedKey={equippedKey} other={other} unsigned={draft.sign_all === saved.sign_all ? data.signature?.unsigned : !draft.sign_all} />
 
         <Section title="Color" value={paintFor(draft.paint).name} hint="De tu carta y tu portada Plus">
           {Object.entries(PAINTS).map(([key, paint]) => (

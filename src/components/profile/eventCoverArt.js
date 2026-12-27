@@ -28,6 +28,7 @@ import { Firework, FootballBall, GALA_FONT, King, LOGO_WHITE, LiveFirework, Live
 import { AnimatedCircle, AnimatedLine, AnimatedPath, AnimatedRect, pulse, twinkle } from './legendMotion';
 import { resolveSocialAvatarUrl } from '../social/SocialComponents';
 import { perPaint } from '../../utils/plusTint';
+import { plusSigned } from '../../utils/plusLook';
 
 // Brillo que cruza la portada una vez por ciclo, como en las cartas
 // legendarias. Lo pinta EventCover encima de cualquier portada legendaria.
@@ -1859,7 +1860,7 @@ const plusCoverFor = perPaint((c) => {
     // Firma real del jugador (extras.plus.signature_url, la pone un admin desde
     // Panel → Firmas Plus): en platino, entre "Plus" y el medallón, un poco inclinada.
     overlay: ({ u, extras }) => {
-      const signature = extras?.plus?.signature_url || null;
+      const signature = (plusSigned(extras) && extras?.plus?.signature_url) || null;
       if (!signature) return null;
       const source = typeof signature === 'number' ? signature : { uri: resolveSocialAvatarUrl(signature) };
       const S = PC_SIGN;

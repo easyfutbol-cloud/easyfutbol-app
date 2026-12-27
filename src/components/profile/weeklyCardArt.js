@@ -22,6 +22,7 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, Image as SvgImage, LinearGradi
 import { AnimatedCircle, AnimatedLine, AnimatedPath, AnimatedRect, pulse, twinkle } from './legendMotion';
 import { INNER, SHIELD } from './PlayerCard';
 import { perPaint } from '../../utils/plusTint';
+import { plusSigned } from '../../utils/plusLook';
 
 // Pieza de una capa nativa: un SVG pequeño (en coordenadas de la carta, recortado
 // a `box` = [x, y, ancho, alto]) dentro de una vista que mueve el reloj nativo
@@ -3030,14 +3031,14 @@ function buildPlusArt(c, bezel) {
     subText: (card) => {
       const [y, m] = String(card?.plus?.since || '').split('-').map(Number);
       const since = y && m ? `DESDE ${MONTHS_SHORT[m - 1]} ${y}` : 'MIEMBRO PLUS';
-      return `${since} · FIRMADA`;
+      return plusSigned(card) ? `${since} · FIRMADA` : since;
     },
     // Firma aprobada (la suben desde la app y la aprobamos en Panel → Firmas Plus): en el sitio del nombre, como en el Hall of Fame.
-    signature: (card) => card?.plus?.signature_url || null,
+    signature: (card) => (plusSigned(card) && card?.plus?.signature_url) || null,
     // Firma en platino sobre el mármol negro
     signatureColor: c('#efe9fb'),
-    // Siempre firmada: hasta que suban la suya (y la aprobemos), su nombre en manuscrita, como en el Hall of Fame
-    scriptName: true,
+    // Hasta que suban la suya (y la aprobemos), su nombre en manuscrita, como en el Hall of Fame; si apagan la firma, el nombre normal
+    scriptName: plusSigned,
   };
 
   return plus;

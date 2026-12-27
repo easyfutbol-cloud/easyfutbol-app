@@ -115,7 +115,7 @@ it('el interruptor «Mostrar mi carta» cambia la carta por la foto, lo recuerda
   const { Switch } = require('react-native');
   const tree = await renderProfile();
   expect(tree.root.findAllByType('EquippedPlayerCard')).toHaveLength(1);
-  const toggle = tree.root.findByType(Switch);
+  const toggle = tree.root.findAllByType(Switch)[0];
   expect(toggle.props.value).toBe(true);
   await renderer.act(async () => { toggle.props.onValueChange(false); });
   expect(tree.root.findAllByType('EquippedPlayerCard')).toHaveLength(0);
@@ -126,10 +126,10 @@ it('el interruptor «Mostrar mi carta» cambia la carta por la foto, lo recuerda
 
   const again = await renderProfile();
   expect(again.root.findAllByType('EquippedPlayerCard')).toHaveLength(0);
-  expect(again.root.findByType(Switch).props.value).toBe(false);
+  expect(again.root.findAllByType(Switch)[0].props.value).toBe(false);
   // Al volver a encenderla, como era pública antes, se devuelve al perfil público.
   api.patch.mockClear();
-  await renderer.act(async () => { again.root.findByType(Switch).props.onValueChange(true); });
+  await renderer.act(async () => { again.root.findAllByType(Switch)[0].props.onValueChange(true); });
   expect(api.patch).toHaveBeenCalledWith('/player-profile/me/customization', { profile_sections: ['card', 'stats'] });
   renderer.act(() => again.unmount());
   await AsyncStorage.multiRemove(['profile.showCard', 'profile.cardWasPublic']);
@@ -140,7 +140,7 @@ it('encender la carta no la publica si no era pública', async () => {
   publicSections = ['stats'];
   await AsyncStorage.setItem('profile.showCard', '0');
   const tree = await renderProfile();
-  await renderer.act(async () => { tree.root.findByType(Switch).props.onValueChange(true); });
+  await renderer.act(async () => { tree.root.findAllByType(Switch)[0].props.onValueChange(true); });
   expect(api.patch).not.toHaveBeenCalledWith('/player-profile/me/customization', expect.anything());
   expect(tree.root.findAllByType('EquippedPlayerCard')).toHaveLength(1);
   renderer.act(() => tree.unmount());
@@ -151,7 +151,7 @@ it('un Plus con la firma aprobada la pone y la quita debajo de «Mostrar mi cart
   const { Alert } = require('react-native');
   const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   const profile = (extra = {}, user = {}) => api.get.mockImplementation((url) => (url === `/player-profile/${USER.id}`
-    ? Promise.resolve({ data: { ...PUBLIC, sections: publicSections, card_signature: { url: '/uploads/f.png', on: false }, ...extra, user: { ...PUBLIC.user, look: { frame: 'laurel', paint: 'azul' }, ...user } } })
+    ? Promise.resolve({ data: { ...PUBLIC, sections: publicSections, card_signature: { url: '/uploads/f.png', on: false }, ...extra, user: { ...PUBLIC.user, is_plus: true, look: { frame: 'laurel', paint: 'azul' }, ...user } } })
     : Promise.reject(new Error('Sin red en tests'))));
   const find = (tree, label) => tree.root.findAll((n) => n.props.accessibilityLabel === label && n.props.onValueChange)[0];
   const flip = (tree, label, value) => renderer.act(async () => { await find(tree, label).props.onValueChange(value); });
@@ -173,19 +173,61 @@ it('un Plus con la firma aprobada la pone y la quita debajo de «Mostrar mi cart
   expect(find(tree, 'Firmar mis cartas')).toBeUndefined();
   await AsyncStorage.clear();
   await AsyncStorage.setItem('user', JSON.stringify({ id: USER.id }));
-  // con la carta Plus o una del Hall of Fame sigue estando, y dice por qué no se nota
-  for (const [key, note] of [['2026-plus', /carta Plus ya va firmada/], ['2026-hall-of-fame', /Hall of Fame no cambian/]]) {
-    profile({}, { equipped_card_key: key });
-    const other = await renderProfile();
-    expect(find(other, 'Firmar mis cartas')).toBeTruthy();
-    expect(texts(other).some((t) => note.test(t))).toBe(true);
-  }
-  // un Plus sin firma aprobada ve dónde mandarla; quien no es Plus, nada
-  for (const is_plus of [true, false]) {
-    profile({ card_signature: null }, { is_plus });
-    const other = await renderProfile();
-    expect(find(other, 'Firmar mis cartas')).toBeUndefined();
-    expect(texts(other).includes('Poner mi firma en la carta')).toBe(is_plus);
-  }
+  // con una del Hall of Fame sigue estando, y dice por qué no se nota
+  profile({}, { equipped_card_key: '2026-hall-of-fame' });
+  const hof = await renderProfile();
+  expect(find(hof, 'Firmar mis cartas')).toBeTruthy();
+  expect(texts(hof).some((t) => /Hall of Fame no cambian/.test(t))).toBe(true);
+  // la carta Plus va firmada de serie; al apagarla se quita de la carta y de la portada, y si falla vuelven las dos
+  const plus = { since: '2026-10', signature_url: '/uploads/f.png' };
+  profile({ card: { ...PUBLIC.card, plus }, card_signature: { url: '/uploads/f.png', on: false, plus_on: true } }, { equipped_card_key: '2026-plus', cover_code: 'CARD:2026-plus', cover_extras: { plus } });
+  const worn = await renderProfile();
+  const unsigned = () => [worn.root.findByType('EquippedPlayerCard').props.card.plus.unsigned, worn.root.findByType('ProfileCover').props.extras.plus.unsigned];
+  expect(find(worn, 'Firmar mis cartas').props.value).toBe(true);
+  api.put.mockRejectedValue(new Error('sin red'));
+  await flip(worn, 'Firmar mis cartas', false);
+  expect(unsigned()).toEqual([undefined, undefined]);
+  api.put.mockResolvedValue({ data: { ok: true } });
+  await flip(worn, 'Firmar mis cartas', false);
+  expect(find(worn, 'Firmar mis cartas').props.value).toBe(false);
+  expect(unsigned()).toEqual([1, 1]);
+  alertSpy.mockRestore();
+});
+
+it('la firma le sale a todo el mundo, y al encenderla cada uno ve lo que le falta', async () => {
+  const { Alert, Linking } = require('react-native');
+  const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const linkSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  api.put.mockClear();
+  const start = async (is_plus) => {
+    api.get.mockImplementation((url) => (url === `/player-profile/${USER.id}`
+      ? Promise.resolve({ data: { ...PUBLIC, sections: publicSections, user: { ...PUBLIC.user, is_plus, equipped_card_key: is_plus ? '2026-plus' : null } } })
+      : Promise.reject(new Error('Sin red en tests'))));
+    const navigation = { navigate: jest.fn(), replace: jest.fn(), dispatch: jest.fn() };
+    let tree;
+    await renderer.act(async () => { tree = mount(navigation); });
+    await renderer.act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    const toggle = () => tree.root.findAll((n) => n.props.accessibilityLabel === 'Firmar mis cartas' && n.props.onValueChange)[0];
+    expect(toggle().props.value).toBe(false);
+    await renderer.act(async () => { await toggle().props.onValueChange(true); });
+    expect(toggle().props.value).toBe(false);
+    return { tree, navigation };
+  };
+  // sin Plus: es para miembros, y desde ahí se va a Plus
+  const free = await start(false);
+  const [title, body, buttons] = alertSpy.mock.calls[0];
+  expect(`${title} ${body}`).toMatch(/miembros de EasyFutbol Plus/);
+  buttons.find((b) => /Ver EasyFutbol Plus/.test(b.text)).onPress();
+  expect(free.navigation.navigate).toHaveBeenCalledWith('Plus');
+  // Plus sin firma: a qué número mandarla y cómo hacerla para que se vea
+  const plus = await start(true);
+  const shown = texts(plus.tree).join(' ');
+  expect(shown).toMatch(/659\s15\s24\s45/);
+  expect(shown).toMatch(/rotulador negro/);
+  const send = plus.tree.root.findAll((n) => n.props.onPress && n.props.accessibilityRole === 'button' && n.findAll((c) => c.props.children === 'Enviar mi firma por WhatsApp').length)[0];
+  await renderer.act(async () => { send.props.onPress(); });
+  expect(linkSpy.mock.calls[0][0]).toMatch(/wa\.me\/34659152445.*Roberto/);
+  expect(api.put).not.toHaveBeenCalled();
+  linkSpy.mockRestore();
   alertSpy.mockRestore();
 });

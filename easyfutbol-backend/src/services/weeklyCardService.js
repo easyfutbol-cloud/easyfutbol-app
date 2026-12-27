@@ -885,7 +885,7 @@ export async function reviewPlusSignature(userId, { approve, reason = null, db =
   const { signature_pending: _pending, ...plus } = card.plus;
   const cleanReason = reason ? String(reason).trim().slice(0, 200) || null : null;
   const next = approve
-    ? { ...plus, signature_url: pending.url }
+    ? { ...plus, signature_url: pending.url, unsigned: 0 } // firma nueva: la carta Plus vuelve a ir firmada
     : { ...plus, signature_rejected: { at: now.toISOString(), reason: cleanReason } };
   await savePlus(db, userId, next);
   if (notify) {
@@ -927,7 +927,7 @@ export async function setPlusSignatureByAdmin(userId, url, { db = pool, notify =
   const card = await loadPlusCard(db, userId);
   if (!card) throw new WeeklyCardError(404, 'Este jugador no tiene la carta Plus.');
   const { signature_pending: pending, signature_rejected: _rejected, ...plus } = card.plus || {};
-  await savePlus(db, userId, { ...plus, signature_url: url });
+  await savePlus(db, userId, { ...plus, signature_url: url, unsigned: 0 });
   if (notify) {
     await createSocialNotification(db, {
       userId,

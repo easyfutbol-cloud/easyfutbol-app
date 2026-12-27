@@ -199,3 +199,18 @@ test('en una carta el marco va con sus colores; en la Plus, con los del socio', 
   expect(paintIn('2026-founders')).toBe(cardPaint(CARD_BY_KEY['2026-founders']));
   expect(paintIn('2026-plus')).toBe(PAINTS.azul);
 });
+
+test('la carta Plus lleva la firma hasta que el socio la apaga: entonces, su nombre normal', () => {
+  const plus = { since: '2026-10', signature_url: '/uploads/f.png' };
+  const art = weeklyArt(CARD_BY_KEY[PLUS_CARD_KEY]);
+  expect(art.signature({ plus })).toBe('/uploads/f.png');
+  expect(art.scriptName({ plus })).toBe(true);
+  expect(art.subText({ plus })).toMatch(/FIRMADA/);
+  const off = { plus: { ...plus, unsigned: 1 } };
+  expect(art.signature(off)).toBe(null);
+  expect(art.scriptName(off)).toBe(false);
+  expect(art.subText(off)).not.toMatch(/FIRMADA/);
+  const cover = eventCoverArt(CARD_BY_KEY[PLUS_CARD_KEY]);
+  expect(cover.overlay({ u: 1, extras: { plus } })).toBeTruthy();
+  expect(cover.overlay({ u: 1, extras: off })).toBe(null);
+});

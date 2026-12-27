@@ -70,15 +70,16 @@ export async function withPlusPaint(db, userId, card) {
 }
 
 // Firma en todas las cartas: el interruptor (sign_all) se guarda junto a la firma,
-// en los datos de su carta Plus. Sin carta Plus todavía no hay firma: null.
+// en los datos de su carta Plus. La Plus va firmada de serie, hasta que él lo apaga
+// (unsigned). Sin carta Plus todavía no hay firma: null.
 async function readSignature(db, userId) {
   const [[row]] = await db.query(
     `SELECT JSON_EXTRACT(card_json, '$.plus') AS plus FROM user_weekly_cards WHERE user_id = ? AND week_start = ? AND card_key = ?`,
     [userId, PLUS_SLOT, PLUS_KEY]
   );
   if (!row) return null;
-  const { signature_url = null, signature_pending = null, signature_rejected = null, sign_all = 0 } = (typeof row.plus === 'string' ? JSON.parse(row.plus) : row.plus) || {};
-  return { signature_url, signature_pending, signature_rejected, sign_all: Number(sign_all) === 1 };
+  const { signature_url = null, signature_pending = null, signature_rejected = null, sign_all = 0, unsigned = 0 } = (typeof row.plus === 'string' ? JSON.parse(row.plus) : row.plus) || {};
+  return { signature_url, signature_pending, signature_rejected, sign_all: Number(sign_all) === 1, unsigned: Number(unsigned) === 1 };
 }
 
 /** La firma aprobada de un socio que firma todas sus cartas; null si no es Plus, no la tiene o no lo ha elegido. */
@@ -92,28 +93,28 @@ export async function getCardSignature(db, userId) {
   }
 }
 
-/** Para el interruptor de su propio perfil: { url, on } si es Plus y tiene la firma aprobada; si no, null. */
+/** Para el interruptor de su propio perfil: { url, on (sus cartas), plus_on (la carta Plus) } si es Plus y tiene la firma aprobada; si no, null. */
 export async function getSignatureSwitch(db, userId) {
   try {
     const signature = await readSignature(db, userId);
-    return signature?.signature_url && await isPlus(db, userId) ? { url: signature.signature_url, on: signature.sign_all } : null;
+    return signature?.signature_url && await isPlus(db, userId) ? { url: signature.signature_url, on: signature.sign_all, plus_on: !signature.unsigned } : null;
   } catch (error) {
     console.error('[plus signature]', error?.message || error);
     return null;
   }
 }
 
-/** Firmar o no todas sus cartas. Devuelve lo mismo que getSignatureSwitch. */
+/** Firmar o no todas sus cartas, la Plus y su portada incluidas. Devuelve lo mismo que getSignatureSwitch. */
 export async function setSignAll(db, userId, on) {
   const current = await getSignatureSwitch(db, userId);
   if (!current) throw new LockerError(403, 'Para firmar tus cartas necesitas Plus y tu firma aprobada');
   await saveSignAll(db, userId, on);
-  return { ...current, on };
+  return { ...current, on, plus_on: on };
 }
 
 const saveSignAll = (db, userId, on) => db.query(
-  `UPDATE user_weekly_cards SET card_json = JSON_SET(card_json, '$.plus.sign_all', ?) WHERE user_id = ? AND week_start = ? AND card_key = ?`,
-  [on ? 1 : 0, userId, PLUS_SLOT, PLUS_KEY]
+  `UPDATE user_weekly_cards SET card_json = JSON_SET(card_json, '$.plus.sign_all', ?, '$.plus.unsigned', ?) WHERE user_id = ? AND week_start = ? AND card_key = ?`,
+  [on ? 1 : 0, on ? 0 : 1, userId, PLUS_SLOT, PLUS_KEY]
 );
 
 async function getTitles(db, userId) {
@@ -169,7 +170,11 @@ export async function saveLocker(db, userId, body) {
   );
   // Primero se pone el nuevo y luego se quitan los demás: nunca se queda sin ninguno.
   await db.query('UPDATE user_plus_looks SET active = 0 WHERE user_id = ? AND slot <> ?', [userId, slot]);
-  if (body.sign_all !== undefined) await saveSignAll(db, userId, body.sign_all === true);
+  if (body.sign_all !== undefined) {
+    // La app lo manda siempre: solo cuenta si lo ha cambiado, para no quitar la firma de la carta Plus sin querer
+    const signature = await readSignature(db, userId);
+    if (signature && signature.sign_all !== (body.sign_all === true)) await saveSignAll(db, userId, body.sign_all === true);
+  }
   const counters = look.counter ? await readCounters(db, [userId]) : null;
   return publicLook(look, counters?.get(`${userId}:${look.counter}`) || null);
 }
