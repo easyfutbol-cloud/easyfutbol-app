@@ -13,7 +13,9 @@ import { CARD_TIERS, POSITION_SHORT } from '../../utils/profileTheme';
 import { CARD_RATIO, INNER, SHIELD } from './PlayerCard';
 import { NativeSweep, Piece, weeklyArt } from './weeklyCardArt';
 import CardPhoto from '../plus/look/CardPhoto';
-import { hasPlusFrame } from '../../utils/plusLook';
+import CardSignature from '../plus/look/CardSignature';
+import { canSign, cardPaint, hasPlusFrame } from '../../utils/plusLook';
+import { PLUS_CARD_KEY } from '../../utils/weeklyCards';
 import { paintedTheme } from '../../utils/plusTint';
 import { AnimatedPath, twinkle, useNativeLegendClock } from './legendMotion';
 
@@ -200,6 +202,8 @@ function LiveMotif({ kind, colors, seed, clock, u }) {
 export default function WeeklyCard({ theme: baseTheme, look = null, card, name, nickname, avatarUrl, width = 230, animated = true, compact = false, subtitle }) {
   const theme = paintedTheme(baseTheme, card); // la carta Plus, en la pintura del socio
   const framed = hasPlusFrame(look) && !compact && !weeklyArt(theme)?.ownFrame;
+  // El marco va en los colores de la carta; la Plus ya es del color del socio
+  const framePaint = framed && baseTheme.key !== PLUS_CARD_KEY ? cardPaint(baseTheme) : undefined;
   const height = width * CARD_RATIO;
   const u = width / 200;
   const id = `wc-${theme.key}`;
@@ -209,6 +213,8 @@ export default function WeeklyCard({ theme: baseTheme, look = null, card, name, 
   const half = Math.ceil(attributes.length / 2);
   const signature = art?.signature ? art.signature(card) : null;
   const signatureSource = typeof signature === 'number' ? signature : signature ? { uri: resolveSocialAvatarUrl(signature) } : null;
+  // La firma del socio Plus en cualquier otra carta (la Plus ya lleva la suya); en las compactas no se leería
+  const plusSignature = !compact && !art?.signature && canSign(theme.key) ? look?.signature : null;
   const columns = [attributes.slice(0, half), attributes.slice(half)];
   // Algunas cartas llevan un aro grande alrededor de la foto (Plus): el nombre o la firma bajan un poco para no pisarlo
   const nameShift = art?.nameShift || 0;
@@ -243,6 +249,12 @@ export default function WeeklyCard({ theme: baseTheme, look = null, card, name, 
   const clock = null; // las piezas SVG de la carta se dibujan quietas
   const motifSeed = (theme.week || theme.year) * 7 + (theme.sede ? theme.sede.length : 0);
   const motif = useMemo(() => <Motif kind={theme.motif} colors={theme.motifColors} seed={motifSeed} clock={clock} live={live} />, [theme, clock, live, motifSeed]);
+
+  const nameText = (
+    <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.name, glowStyle, scriptName
+      ? [styles.scriptName, { top: (112 + nameShift) * u, left: 10 * u, right: 10 * u, fontSize: scriptSize * u, lineHeight: 54 * u, color: art?.signatureColor || theme.accent }]
+      : [{ top: (127 + nameShift) * u, left: 16 * u, right: 16 * u, fontSize: 19 * u }, ink ? { color: ink.name } : null]]}>{displayName}</Text>
+  );
 
   return (
     <View style={[styles.shadow, { width, height, shadowColor: theme.rim[1] }]}>
@@ -327,7 +339,7 @@ export default function WeeklyCard({ theme: baseTheme, look = null, card, name, 
         <View style={[styles.miniLine, { width: 28 * u, marginTop: 5 * u, backgroundColor: theme.accent }]} />
       </View>
 
-      {framed ? <CardPhoto look={look} uri={avatarUrl} name={name} u={u} animated={live} /> : (
+      {framed ? <CardPhoto look={look} paint={framePaint} uri={avatarUrl} name={name} u={u} animated={live} /> : (
         <View style={[styles.avatar, { right: 26 * u, top: 38 * u, borderRadius: avatarSize, padding: 1.5 * u, backgroundColor: theme.rim[1] }]}>
           <SocialAvatar uri={avatarUrl} name={name} size={avatarSize} />
         </View>
@@ -337,11 +349,9 @@ export default function WeeklyCard({ theme: baseTheme, look = null, card, name, 
       {signatureSource ? (
         <Image source={signatureSource} resizeMode="contain" tintColor={art?.signatureColor || theme.accent}
           style={[styles.signature, { left: 8 * u, top: (120 + nameShift) * u, width: 184 * u, height: (37 - nameShift) * u }]} />
-      ) : (
-        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.name, glowStyle, scriptName
-          ? [styles.scriptName, { top: (112 + nameShift) * u, left: 10 * u, right: 10 * u, fontSize: scriptSize * u, lineHeight: 54 * u, color: art?.signatureColor || theme.accent }]
-          : [{ top: (127 + nameShift) * u, left: 16 * u, right: 16 * u, fontSize: 19 * u }, ink ? { color: ink.name } : null]]}>{displayName}</Text>
-      )}
+      ) : plusSignature ? (
+        <CardSignature uri={plusSignature} name={name || nickname} u={u} framed={framed}>{nameText}</CardSignature>
+      ) : nameText}
 
       {compact ? (
         subtitle ? <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.compactSubtitle, glowStyle, { top: 172 * u, left: 24 * u, right: 24 * u, fontSize: 22 * u, color: ink ? ink.name : '#ffffff' }]}>{subtitle}</Text> : null

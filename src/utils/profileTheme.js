@@ -39,11 +39,12 @@ export const FOOT_LABELS = { right: 'Diestro', left: 'Zurdo', both: 'Ambidiestro
 
 // Todas las cartas son negras con llamas naranjas; el nivel cambia el borde
 // metálico y el color del brillo.
+const TIER_BASE = ['#5a1d05', '#1c0a04', '#050505']; // el fondo es el mismo en todos los niveles
 export const CARD_TIERS = {
-  bronze: { label: 'BRONCE', rim: ['#f0b383', '#8a4f26', '#d99a62', '#5c3216'], glow: '#c26a2c' },
-  silver: { label: 'PLATA', rim: ['#ffffff', '#9aa1aa', '#e3e6ea', '#5d636b'], glow: '#9aa1aa' },
-  gold: { label: 'ORO', rim: ['#fff4bf', '#d4a52c', '#ffe08a', '#8a6414'], glow: '#e0a72a' },
-  elite: { label: 'ÉLITE', rim: ['#ffd29a', '#ff5a00', '#ff9a3d', '#b32700'], glow: '#ff5a00' },
+  bronze: { label: 'BRONCE', rim: ['#f0b383', '#8a4f26', '#d99a62', '#5c3216'], base: TIER_BASE, glow: '#c26a2c' },
+  silver: { label: 'PLATA', rim: ['#ffffff', '#9aa1aa', '#e3e6ea', '#5d636b'], base: TIER_BASE, glow: '#9aa1aa' },
+  gold: { label: 'ORO', rim: ['#fff4bf', '#d4a52c', '#ffe08a', '#8a6414'], base: TIER_BASE, glow: '#e0a72a' },
+  elite: { label: 'ÉLITE', rim: ['#ffd29a', '#ff5a00', '#ff9a3d', '#b32700'], base: TIER_BASE, glow: '#ff5a00' },
 };
 
 export const ATTRIBUTE_NAMES = { gol: 'Gol', asi: 'Asistencia', par: 'Paradas', vic: 'Victorias', mvp: 'MVP', exp: 'Experiencia' };

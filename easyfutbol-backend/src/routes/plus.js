@@ -91,7 +91,7 @@ router.get('/locker', requireAuth, async (req, res) => {
   }
 });
 
-/** PUT /api/plus/locker — { slot: 1..3, plate, frame, paint, title, goal, counter }: guarda ese conjunto y se lo pone. Todo menos la pintura admite null. */
+/** PUT /api/plus/locker — { slot: 1..3, plate, frame, paint, title, goal, counter, sign_all }: guarda ese conjunto y se lo pone. sign_all (opcional): firmar todas sus cartas. Todo menos la pintura admite null. */
 router.put('/locker', requireAuth, async (req, res) => {
   try {
     return res.json({ ok: true, data: { look: await saveLocker(pool, Number(req.user.id), req.body || {}) } });

@@ -13,7 +13,7 @@ export default function LockerCard({ look, onPress, style }) {
       <LinearGradient colors={[paint.d, paint.x]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={[styles.card, { borderColor: paint.m }]}>
         <View style={styles.copy}>
           <Text style={styles.title}>Vestuario</Text>
-          <Text style={styles.text}>{look ? 'Tu color y tu marco' : 'Pruébate colores y marcos'}</Text>
+          <Text style={styles.text}>{look ? 'Tu color, tu marco y tu firma' : 'Pruébate colores y marcos'}</Text>
         </View>
         <View style={styles.dots}>
           {DOTS.map((key, i) => <View key={key} style={[styles.dot, { backgroundColor: PAINTS[key].m, borderColor: paint.d }, i > 0 && styles.over]} />)}

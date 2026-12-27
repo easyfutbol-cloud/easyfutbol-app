@@ -23,7 +23,7 @@ export function PlusSignatureButton({ card, onPress }) {
   const label = state === 'pending' ? 'Tu firma está en revisión'
     : state === 'signed' ? 'Cambiar mi firma'
     : state === 'rejected' ? 'Enviar otra firma'
-    : 'Enviar mi firma para la carta Plus';
+    : 'Enviar mi firma';
   return (
     <TouchableOpacity onPress={onPress} style={styles.button} accessibilityRole="button" activeOpacity={0.85}>
       <Ionicons name={state === 'pending' ? 'time-outline' : 'create-outline'} size={17} color={GOLD} />

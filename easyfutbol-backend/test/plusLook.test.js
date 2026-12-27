@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_LOOK, buildSets, counterValue, evaluateTitles, goalsByWeekday, parseLook, publicLook } from '../src/services/plusLookRules.js';
-import { attachPlusLooks, withPlusPaint } from '../src/services/plusLookService.js';
+import { attachPlusLooks, getCardSignature, withPlusPaint } from '../src/services/plusLookService.js';
 
 test('publicLook: conjunto de serie, piezas quitadas y códigos desconocidos', () => {
   assert.deepEqual(publicLook(null), { plate: 'amatista', frame: null, paint: 'amatista', title: 'Miembro Plus', goal: 'estallido', counter: null });
@@ -67,4 +67,16 @@ test('la carta Plus lleva la pintura del conjunto puesto, sin perder sus datos',
   assert.equal(card.plus.paint, undefined);
   const { error } = console; console.error = () => {};
   try { assert.equal((await withPlusPaint({ query: async () => { throw new Error('sin tabla'); } }, 1, card)).plus.paint, 'amatista'); } finally { console.error = error; }
+});
+
+test('la firma sale en todas las cartas solo si es Plus, está aprobada y lo ha elegido', async () => {
+  const db = (plus, member = 1) => ({ query: async (sql) => [sql.includes('card_json') ? (plus ? [{ plus }] : []) : [{ on_plus: member }]] });
+  const signed = { signature_url: '/uploads/f.png', sign_all: 1 };
+  assert.equal(await getCardSignature(db(JSON.stringify(signed)), 1), '/uploads/f.png');
+  assert.equal(await getCardSignature(db(signed, 0), 1), null);
+  assert.equal(await getCardSignature(db({ ...signed, sign_all: 0 }), 1), null);
+  assert.equal(await getCardSignature(db({ signature_pending: { url: '/uploads/p.png' }, sign_all: 1 }), 1), null);
+  assert.equal(await getCardSignature(db(null), 1), null);
+  const { error } = console; console.error = () => {};
+  try { assert.equal(await getCardSignature({ query: async () => { throw new Error('x'); } }, 1), null); } finally { console.error = error; }
 });

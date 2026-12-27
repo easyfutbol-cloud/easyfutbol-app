@@ -8,7 +8,7 @@ import { getSeasonStatsForUsers } from './profileShareService.js';
 import { concededInMatch, getDefenseIndex } from './defenseService.js';
 import { getHallOfFameCardStats, getHallOfFameTotals } from './hallOfFameService.js';
 import { activePlusSql } from './subscriptionService.js';
-import { withPlusPaint } from './plusLookService.js';
+import { getCardSignature, withPlusPaint } from './plusLookService.js';
 import { getPlusTenure, plusNoticesOn } from './playerReportService.js';
 import { weekKey, shiftWeek } from './engagementRules.js';
 import { madridWallTimeToUtc, partsInMadrid, toMysqlUtc } from '../utils/madridDateTime.js';
@@ -795,6 +795,7 @@ export async function getMyAlbum(userId, { db = pool, now = new Date() } = {}) {
       matches_needed: progress.matches_needed,
       challenge: position ? { position, text: CHALLENGES[position].text, met: progress.challenge_met } : null,
     } : null,
+    signature: isPlus ? await getCardSignature(db, userId) : null, // si firma todas sus cartas
     cards,
   };
 }
@@ -812,7 +813,7 @@ export async function getPlayerAlbum(viewerId, userId, { db = pool } = {}) {
   if ((await hiddenIdsFor(db, viewerId)).has(Number(userId))) return null;
   const [[user]] = await db.query('SELECT id, equipped_card_key FROM users WHERE id = ?', [userId]);
   if (!user) return null;
-  return { sede: await usualSede(db, userId), equipped_card_key: user.equipped_card_key || null, cards: await listCards(db, userId) };
+  return { sede: await usualSede(db, userId), equipped_card_key: user.equipped_card_key || null, signature: await getCardSignature(db, userId), cards: await listCards(db, userId) };
 }
 
 /**

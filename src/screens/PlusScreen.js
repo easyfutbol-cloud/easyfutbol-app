@@ -24,7 +24,7 @@ const BENEFITS = [
   { icon: 'flash-outline', title: 'Prioridad en listas de espera', text: 'Tu solicitud Plus tendrá prioridad cuando se libere una plaza.' },
   { icon: 'swap-horizontal-outline', title: 'Pide cambiar de equipo', text: 'Si tus amigos están en el otro equipo, pide el cambio desde el partido. La app avisa a los demás y, si alguien acepta, os cambia.' },
   { icon: 'time-outline', title: 'Cancelación más flexible', text: 'Recupera tu EasyPass cancelando con más de 4 horas de antelación.' },
-  { icon: 'shirt-outline', title: 'Vestuario', text: 'Elige el color de tu carta y tu portada Plus y ponle un marco animado a tu foto. Se ve en tu perfil y en los partidos.' },
+  { icon: 'shirt-outline', title: 'Vestuario', text: 'Elige el color de tu carta y tu portada Plus y ponle un marco animado a tu foto. Con tu firma, además, puedes firmar todas tus cartas.' },
   { icon: 'star-outline', title: 'Identidad Plus', text: 'Tu nombre aparecerá en platino dentro de EasyFutbol.' },
 ];
 

@@ -7,7 +7,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { SocialAvatar } from '../social/SocialComponents';
 import CardPhoto from '../plus/look/CardPhoto';
-import { hasPlusFrame } from '../../utils/plusLook';
+import CardSignature from '../plus/look/CardSignature';
+import { cardPaint, hasPlusFrame } from '../../utils/plusLook';
 import { CARD_TIERS, POSITION_SHORT } from '../../utils/profileTheme';
 
 export const CARD_RATIO = 290 / 200;
@@ -48,6 +49,7 @@ export default function PlayerCard({ look = null, animated = false, card, name, 
   const avatarSize = 78 * u;
   const id = `pc-${card.tier}`;
   const framed = hasPlusFrame(look) && !compact && !renderAvatar;
+  const nameText = <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.name, { top: 127 * u, left: 16 * u, right: 16 * u, fontSize: 19 * u }]}>{displayName}</Text>;
   const shirtBadge = shirtNumber && !compact ? (
     <View style={[styles.shirtBadge, { minWidth: 26 * u, height: 26 * u, borderRadius: 13 * u, borderColor: tier.rim[1], left: -6 * u, bottom: -4 * u }]}>
       <Text style={[styles.shirt, { fontSize: 12 * u }]}>{shirtNumber}</Text>
@@ -62,9 +64,7 @@ export default function PlayerCard({ look = null, animated = false, card, name, 
             {tier.rim.map((color, i) => <Stop key={i} offset={i / (tier.rim.length - 1)} stopColor={color} />)}
           </LinearGradient>
           <RadialGradient id={`${id}-base`} cx="62%" cy="30%" r="80%">
-            <Stop offset="0" stopColor="#5a1d05" />
-            <Stop offset="0.45" stopColor="#1c0a04" />
-            <Stop offset="1" stopColor="#050505" />
+            {tier.base.map((color, i) => <Stop key={color} offset={[0, 0.45, 1][i]} stopColor={color} />)}
           </RadialGradient>
           <LinearGradient id={`${id}-flame`} x1="0" y1="1" x2="0.4" y2="0">
             <Stop offset="0" stopColor="#ffb347" stopOpacity="0.95" />
@@ -121,7 +121,7 @@ export default function PlayerCard({ look = null, animated = false, card, name, 
       </View>
 
       {/* Foto */}
-      {framed ? <CardPhoto look={look} uri={avatarUrl} name={name} u={u} animated={animated}>{shirtBadge}</CardPhoto> : <View style={[styles.avatar, compact ? { right: 22 * u, top: 42 * u } : { right: 26 * u, top: 38 * u }, { borderRadius: avatarSize, padding: (compact ? 4 : 1.5) * u, backgroundColor: tier.rim[1] }]}>
+      {framed ? <CardPhoto look={look} paint={cardPaint(tier)} uri={avatarUrl} name={name} u={u} animated={animated}>{shirtBadge}</CardPhoto> : <View style={[styles.avatar, compact ? { right: 22 * u, top: 42 * u } : { right: 26 * u, top: 38 * u }, { borderRadius: avatarSize, padding: (compact ? 4 : 1.5) * u, backgroundColor: tier.rim[1] }]}>
         {renderAvatar ? renderAvatar(avatarSize) : <SocialAvatar uri={avatarUrl} name={name} size={avatarSize} />}
         {shirtBadge}
       </View>}
@@ -133,8 +133,8 @@ export default function PlayerCard({ look = null, animated = false, card, name, 
           {subtitle ? <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.compactSubtitle, { top: (username ? 216 : 208) * u, left: 30 * u, right: 30 * u, fontSize: (username ? 16 : 19) * u }]}>{subtitle}</Text> : null}
         </>
       ) : <>
-      {/* Nombre */}
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.name, { top: 127 * u, left: 16 * u, right: 16 * u, fontSize: 19 * u }]}>{displayName}</Text>
+      {/* Nombre, o la firma del socio Plus que firma sus cartas */}
+      {look?.signature ? <CardSignature uri={look.signature} name={name || nickname} u={u} framed={framed}>{nameText}</CardSignature> : nameText}
 
       {/* Atributos */}
       <View style={[styles.attributes, { top: 158 * u, left: 26 * u, right: 26 * u }]}>

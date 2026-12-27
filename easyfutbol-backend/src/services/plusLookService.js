@@ -4,6 +4,7 @@ import { activePlusSql } from './subscriptionService.js';
 import { getPlayedMatches } from './engagementService.js';
 import { getCoverMetrics } from './profileCoverService.js';
 import { getMonthlySummary, getOwnedPieces } from './plusMonthlyService.js';
+import { PLUS_KEY, PLUS_SLOT } from './weeklyCardRules.js';
 import { COUNTERS, buildSets, counterValue, evaluateTitles, goalsByWeekday, parseLook, publicLook } from './plusLookRules.js';
 
 export class LockerError extends Error {
@@ -68,6 +69,29 @@ export async function withPlusPaint(db, userId, card) {
   return { ...card, plus: { ...card?.plus, paint: publicLook(paint ? { paint } : null).paint } };
 }
 
+// Firma en todas las cartas: el interruptor (sign_all) se guarda junto a la firma,
+// en los datos de su carta Plus. Sin carta Plus todavía no hay firma: null.
+async function readSignature(db, userId) {
+  const [[row]] = await db.query(
+    `SELECT JSON_EXTRACT(card_json, '$.plus') AS plus FROM user_weekly_cards WHERE user_id = ? AND week_start = ? AND card_key = ?`,
+    [userId, PLUS_SLOT, PLUS_KEY]
+  );
+  if (!row) return null;
+  const { signature_url = null, signature_pending = null, signature_rejected = null, sign_all = 0 } = (typeof row.plus === 'string' ? JSON.parse(row.plus) : row.plus) || {};
+  return { signature_url, signature_pending, signature_rejected, sign_all: Number(sign_all) === 1 };
+}
+
+/** La firma aprobada de un socio que firma todas sus cartas; null si no es Plus, no la tiene o no lo ha elegido. */
+export async function getCardSignature(db, userId) {
+  try {
+    const signature = await readSignature(db, userId);
+    return signature?.sign_all && signature.signature_url && await isPlus(db, userId) ? signature.signature_url : null;
+  } catch (error) {
+    console.error('[plus signature]', error?.message || error);
+    return null;
+  }
+}
+
 async function getTitles(db, userId) {
   const [metrics, matches, [owned]] = await Promise.all([
     getCoverMetrics(db, userId),
@@ -84,12 +108,13 @@ const isPlus = async (db, userId) => {
 
 /** Los tres conjuntos (o los de serie), cuál lleva puesto, sus títulos y cuánto marcaría cada contador. */
 export async function getLocker(db, userId) {
-  const [plus, titles, [rows], counters, monthly] = await Promise.all([
+  const [plus, titles, [rows], counters, monthly, signature] = await Promise.all([
     isPlus(db, userId),
     getTitles(db, userId),
     db.query(`SELECT ${LOOK_COLUMNS} FROM user_plus_looks WHERE user_id = ?`, [userId]),
     readCounters(db, [userId]),
     getMonthlySummary(db, userId),
+    readSignature(db, userId),
   ]);
   return {
     is_plus: plus,
@@ -97,10 +122,11 @@ export async function getLocker(db, userId) {
     titles,
     counters: Object.fromEntries(METRICS.map((metric) => [metric, counters.get(`${userId}:${metric}`)])),
     monthly,
+    signature,
   };
 }
 
-/** Guarda un conjunto y se lo pone. El contador empieza la primera vez que se elige. */
+/** Guarda un conjunto y se lo pone; con `sign_all`, además, si firma todas sus cartas. El contador empieza la primera vez que se elige. */
 export async function saveLocker(db, userId, body) {
   if (!await isPlus(db, userId)) throw new LockerError(403, 'El vestuario es para socios Plus');
   const { slot, look, error, status } = parseLook(body, body.title ? await getTitles(db, userId) : [], await getOwnedPieces(db, userId));
@@ -119,6 +145,12 @@ export async function saveLocker(db, userId, body) {
   );
   // Primero se pone el nuevo y luego se quitan los demás: nunca se queda sin ninguno.
   await db.query('UPDATE user_plus_looks SET active = 0 WHERE user_id = ? AND slot <> ?', [userId, slot]);
+  if (body.sign_all !== undefined) {
+    await db.query(
+      `UPDATE user_weekly_cards SET card_json = JSON_SET(card_json, '$.plus.sign_all', ?) WHERE user_id = ? AND week_start = ? AND card_key = ?`,
+      [body.sign_all === true ? 1 : 0, userId, PLUS_SLOT, PLUS_KEY]
+    );
+  }
   const counters = look.counter ? await readCounters(db, [userId]) : null;
   return publicLook(look, counters?.get(`${userId}:${look.counter}`) || null);
 }

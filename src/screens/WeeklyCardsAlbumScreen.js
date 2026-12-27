@@ -249,6 +249,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
   };
   const packSlot = (owned) => ({ sealed: Boolean(owned) && sealed.includes(owned.key), onUnpack: (card) => setUnpacking([card]) });
 
+  const signed = album?.signature ? { signature: album.signature } : null; // firma todas sus cartas (Plus)
   const openTheme = open ? CARD_BY_KEY[open.key] : null;
   const openWidth = open ? Math.min(screenWidth - 80, 300, (screenHeight - (mine && (hofNeedsSignature(open.card) || open.key === PLUS_CARD_KEY) ? 470 : 400)) / 1.45) : 0;
   return (
@@ -314,7 +315,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
       ) : null}
 
       <PackOpening
-        item={unpacking[0]} player={player} equippedKey={album?.equipped_card_key} left={unpacking.length - 1}
+        item={unpacking[0]} player={player} look={signed} equippedKey={album?.equipped_card_key} left={unpacking.length - 1}
         onOpened={opened}
         onEquipped={(key) => setAlbum((a) => ({ ...a, equipped_card_key: key }))}
         onNext={() => setUnpacking((list) => list.slice(1))} onLater={() => setUnpacking([])}
@@ -335,7 +336,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
               {openTheme.level === 'special' ? <Text style={styles.specialTag}>Edición especial</Text> : null}
               <FlipCard key={open.key} width={openWidth} hint label={`${openTheme.title}, media ${open.card?.overall}`}
                 back={<CardBack theme={openTheme} card={open.card} name={player.nickname || player.name} back={albumCardBack({ card: open.card, theme: openTheme })} width={openWidth} />}>
-                <WeeklyCard theme={openTheme} card={open.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} width={openWidth} animated />
+                <WeeklyCard theme={openTheme} card={open.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} width={openWidth} look={signed} animated />
               </FlipCard>
               <Text style={styles.modalTitle}>{openTheme.title}</Text>
               <Text style={styles.modalSub}>{openTheme.week ? `Semana ${openTheme.week} · ${openTheme.dates}` : open.key === PLUS_CARD_KEY ? (monthYear(open.card?.plus?.since) ? `Plus desde ${monthYear(open.card.plus.since)} · ${openTheme.dates}` : openTheme.dates) : open.card?.founder_no ? `Founder Nº ${open.card.founder_no} · ${openTheme.dates}` : open.card?.hof?.no ? `Hall of Fame Nº ${open.card.hof.no} · ${openTheme.dates}` : open.card?.club ? openTheme.dates : 'Carta especial · 2026'}</Text>

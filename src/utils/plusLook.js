@@ -17,6 +17,34 @@ export const FRAME_NAMES = { laurel: 'Laurel', llamas: 'Llamarada', rayos: 'Alto
 export const paintFor = (key) => PAINTS[key] || PAINTS.amatista;
 export const hasPlusFrame = (look) => Boolean(look && FRAME_NAMES[look.frame]);
 
+const light = (hex) => [1, 3, 5].reduce((sum, at, i) => {
+  const c = parseInt(hex.slice(at, at + 2), 16) / 255;
+  return sum + [0.2126, 0.7152, 0.0722][i] * (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+}, 0);
+/** Contraste entre dos colores, de 1 (iguales) a 21. */
+export const contrast = (a, b) => { const [x, y] = [light(a), light(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+
+const MIN_CONTRAST = 2.4;
+const cardPaints = new WeakMap(); // por carta: el dibujo del marco solo se rehace si cambia la pintura
+/**
+ * Pintura del marco dentro de una carta: sale de su borde, para que parezca
+ * parte de ella. rim: luz, color, luz media y sombra; base: su fondo. Si el
+ * color se pierde sobre el fondo, se usa el tono del borde que más se ve.
+ */
+export function cardPaint(card) {
+  if (cardPaints.has(card)) return cardPaints.get(card);
+  const { rim, base } = card;
+  const [l, main, soft, x] = rim;
+  const seen = (color) => contrast(color, base[0]);
+  const m = seen(main) >= MIN_CONTRAST ? main : [main, soft, l].reduce((best, color) => (seen(color) > seen(best) ? color : best));
+  const paint = { d: base[base.length - 1], x, m, l: m === l ? soft : l };
+  cardPaints.set(card, paint);
+  return paint;
+}
+
+/** Las del Hall of Fame y sus clubes no se firman: ahí la firma es parte del premio. */
+export const canSign = (cardKey) => !/hall-of-fame|-club-/.test(cardKey || '');
+
 /** Marco liso con los colores del Plus, para imágenes compartidas; si no, el canjeado. */
 export function flatFrame(look, frame) {
   if (!hasPlusFrame(look)) return frame || null;

@@ -31,7 +31,7 @@ export default function PackOpening({ item, ...props }) {
   return theme ? <Opening key={item.key} item={item} theme={theme} {...props} /> : null;
 }
 
-function Opening({ item, theme, player, equippedKey, left = 0, onOpened, onEquipped, onNext, onLater }) {
+function Opening({ item, theme, player, equippedKey, left = 0, onOpened, onEquipped, onNext, onLater, look = null }) {
   const { width, height } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
   const size = Math.min(width - 110, 270, (height - 400) / PACK_RATIO);
@@ -160,7 +160,7 @@ function Opening({ item, theme, player, equippedKey, left = 0, onOpened, onEquip
             }}>
               <FlipCard width={size} startTurned onFlip={turned} label={front ? `${theme.title}, media ${item.card?.overall}` : 'Carta nueva boca abajo'}
                 back={<CardBack theme={theme} card={item.card} name={player?.nickname || player?.name} back={front ? albumCardBack({ card: item.card, theme }) : { rows: [] }} width={size} />}>
-                <WeeklyCard theme={theme} card={item.card} name={player?.name} nickname={player?.nickname} avatarUrl={player?.avatarUrl} width={size} animated={front} />
+                <WeeklyCard theme={theme} card={item.card} name={player?.name} nickname={player?.nickname} avatarUrl={player?.avatarUrl} width={size} look={look} animated={front} />
               </FlipCard>
             </Animated.View>
           ) : null}
@@ -246,7 +246,7 @@ function Opening({ item, theme, player, equippedKey, left = 0, onOpened, onEquip
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#fff', opacity: v.flash }]} />
       </LinearGradient>
       {/* Dentro del Modal: en iOS un Modal solo se abre encima de otro si va dentro. */}
-      <NewCardShareModal visible={sharing} onClose={() => setSharing(false)} theme={theme} card={item.card} player={player || {}} />
+      <NewCardShareModal visible={sharing} onClose={() => setSharing(false)} theme={theme} card={item.card} player={player || {}} look={look} />
     </Modal>
   );
 }

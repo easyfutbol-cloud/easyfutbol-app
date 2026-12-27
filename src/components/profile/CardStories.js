@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import ShareCardModal, { CARD_HEIGHT, CARD_WIDTH } from '../ShareCardModal';
 import WeeklyCard from './WeeklyCard';
+import { canSign } from '../../utils/plusLook';
 
 const LOGO = require('../../../assets/Logo.png');
 const ORANGE = '#ff5a00';
@@ -77,14 +78,14 @@ export function DuelShareModal({ visible, onClose, duel, names, colors, result, 
   );
 }
 
-export function NewCardShareModal({ visible, onClose, theme, card, player }) {
+export function NewCardShareModal({ visible, onClose, theme, card, player, look = null }) {
   return (
     <ShareCardModal
       visible={visible} onClose={onClose} title="Comparte tu carta" dialogTitle="Compartir mi carta"
       fallbackMessage={`🃏 ¡Carta nueva en mi álbum de EasyFutbol: ${theme.title}!`}
       renderCard={(cardRef, cardWidth) => (
-        <StoryFrame cardRef={cardRef} cardWidth={cardWidth} title="¡CARTA NUEVA!" sub={theme.title} titleColor={theme.accent} glow={theme.rim[1]} colors={[theme.base[0], theme.base[1], '#08090b']} cta="Juega y gánate la tuya">
-          {(k) => <WeeklyCard theme={theme} card={card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} width={760 * k} animated={false} />}
+        <StoryFrame cardRef={cardRef} cardWidth={cardWidth} title="¡CARTA NUEVA!" sub={look?.signature && canSign(theme.key) ? `${theme.title} · ${player.nickname || player.name}` : theme.title} titleColor={theme.accent} glow={theme.rim[1]} colors={[theme.base[0], theme.base[1], '#08090b']} cta="Juega y gánate la tuya">
+          {(k) => <WeeklyCard theme={theme} card={card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} width={760 * k} look={look} animated={false} />}
         </StoryFrame>
       )}
     />
