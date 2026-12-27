@@ -92,6 +92,30 @@ export async function getCardSignature(db, userId) {
   }
 }
 
+/** Para el interruptor de su propio perfil: { url, on } si es Plus y tiene la firma aprobada; si no, null. */
+export async function getSignatureSwitch(db, userId) {
+  try {
+    const signature = await readSignature(db, userId);
+    return signature?.signature_url && await isPlus(db, userId) ? { url: signature.signature_url, on: signature.sign_all } : null;
+  } catch (error) {
+    console.error('[plus signature]', error?.message || error);
+    return null;
+  }
+}
+
+/** Firmar o no todas sus cartas. Devuelve lo mismo que getSignatureSwitch. */
+export async function setSignAll(db, userId, on) {
+  const current = await getSignatureSwitch(db, userId);
+  if (!current) throw new LockerError(403, 'Para firmar tus cartas necesitas Plus y tu firma aprobada');
+  await saveSignAll(db, userId, on);
+  return { ...current, on };
+}
+
+const saveSignAll = (db, userId, on) => db.query(
+  `UPDATE user_weekly_cards SET card_json = JSON_SET(card_json, '$.plus.sign_all', ?) WHERE user_id = ? AND week_start = ? AND card_key = ?`,
+  [on ? 1 : 0, userId, PLUS_SLOT, PLUS_KEY]
+);
+
 async function getTitles(db, userId) {
   const [metrics, matches, [owned]] = await Promise.all([
     getCoverMetrics(db, userId),
@@ -145,12 +169,7 @@ export async function saveLocker(db, userId, body) {
   );
   // Primero se pone el nuevo y luego se quitan los demás: nunca se queda sin ninguno.
   await db.query('UPDATE user_plus_looks SET active = 0 WHERE user_id = ? AND slot <> ?', [userId, slot]);
-  if (body.sign_all !== undefined) {
-    await db.query(
-      `UPDATE user_weekly_cards SET card_json = JSON_SET(card_json, '$.plus.sign_all', ?) WHERE user_id = ? AND week_start = ? AND card_key = ?`,
-      [body.sign_all === true ? 1 : 0, userId, PLUS_SLOT, PLUS_KEY]
-    );
-  }
+  if (body.sign_all !== undefined) await saveSignAll(db, userId, body.sign_all === true);
   const counters = look.counter ? await readCounters(db, [userId]) : null;
   return publicLook(look, counters?.get(`${userId}:${look.counter}`) || null);
 }

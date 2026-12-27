@@ -16,14 +16,14 @@ import useFocusLoad from '../utils/useFocusLoad';
 import { PlayerTitleBadge } from '../components/engagement/Cosmetics';
 import LockerCard from '../components/plus/look/LockerCard';
 import { LookAvatar } from '../components/plus/look/PlayerLook';
-import { hasPlusFrame } from '../utils/plusLook';
+import { canSign, hasPlusFrame } from '../utils/plusLook';
 import FriendSearchCard from '../components/social/FriendSearchCard';
 import ProfileCover from '../components/profile/ProfileCover';
 import EquippedPlayerCard from '../components/profile/EquippedPlayerCard';
 import FlipCard from '../components/profile/FlipCard';
 import CardBack from '../components/profile/CardBack';
 import { profileCardBack } from '../utils/cardBack';
-import { CARD_BY_KEY } from '../utils/weeklyCards';
+import { CARD_BY_KEY, PLUS_CARD_KEY } from '../utils/weeklyCards';
 import CoverBackdrop from '../components/CoverBackdrop';
 import { saveSplashCard } from '../utils/splashCard';
 import { setCover } from '../utils/coverTheme';
@@ -68,6 +68,7 @@ export default function ProfileScreen({ navigation }) {
   // Lo mismo que ven los demás en tu perfil público: portada, apodo, dorsal y carta.
   const [publicProfile, setPublicProfile] = useState(null);
   const [showCardPref, setShowCardPref] = useState(true);
+  const [savingSignature, setSavingSignature] = useState(false);
   useEffect(() => {
     AsyncStorage.getItem(SHOW_CARD_KEY).then((v) => { if (v === '0') setShowCardPref(false); }).catch(() => {});
   }, []);
@@ -305,6 +306,24 @@ export default function ProfileScreen({ navigation }) {
   };
 
   const setProfileUserField = (field, value) => setPublicProfile((p) => (p ? { ...p, user: { ...p.user, [field]: value } } : p));
+
+  // Firma en las cartas (Plus con la firma aprobada): se ve al momento y, si no se guarda, vuelve a como estaba.
+  const cardSignature = publicProfile?.card_signature || null;
+  const paintSignature = (on) => setPublicProfile((p) => (p ? {
+    ...p, card_signature: { ...p.card_signature, on }, user: { ...p.user, look: { ...p.user?.look, signature: on ? p.card_signature.url : null } },
+  } : p));
+  const toggleSignature = async (on) => {
+    paintSignature(on);
+    setSavingSignature(true);
+    try {
+      await api.put('/plus/signature', { on });
+    } catch (error) {
+      paintSignature(!on);
+      Alert.alert('Firma', error?.response?.data?.msg || 'No se pudo cambiar tu firma');
+    } finally {
+      setSavingSignature(false);
+    }
+  };
 
   const selectCover = async (code) => {
     const previous = publicProfile?.user?.cover_code || null;
@@ -633,6 +652,10 @@ export default function ProfileScreen({ navigation }) {
       <Ionicons name={uploading ? 'hourglass-outline' : 'camera'} size={14} color="#fff" />
     </TouchableOpacity>
   );
+  // Solo donde se nota: la carta Plus va siempre firmada y las del Hall of Fame no se firman así
+  const wornKey = publicProfile?.user?.equipped_card_key;
+  const canToggleSignature = showCard && Boolean(cardSignature) && wornKey !== PLUS_CARD_KEY && canSign(wornKey);
+
   const heroCard = showCard ? (
     <EquippedPlayerCard look={look} equippedKey={publicProfile.user?.equipped_card_key} card={publicProfile.card} name={user?.name} nickname={publicProfile.user?.nickname} avatarUrl={avatarUrl || publicProfile.user?.avatar_url} shirtNumber={publicProfile.user?.shirt_number} width={HERO_CARD_WIDTH} />
   ) : null;
@@ -703,6 +726,21 @@ export default function ProfileScreen({ navigation }) {
                     thumbColor="#fff"
                     ios_backgroundColor="#3a3d44"
                     accessibilityLabel="Mostrar mi carta"
+                  />
+                </View>
+              ) : null}
+              {canToggleSignature ? (
+                <View style={styles.cardToggleRow}>
+                  <Ionicons name="create-outline" size={16} color="#aab0bb" />
+                  <Text style={styles.cardToggleText}>Firmar mis cartas</Text>
+                  <Switch
+                    value={cardSignature.on}
+                    onValueChange={toggleSignature}
+                    disabled={savingSignature}
+                    trackColor={{ false: '#3a3d44', true: ORANGE }}
+                    thumbColor="#fff"
+                    ios_backgroundColor="#3a3d44"
+                    accessibilityLabel="Firmar mis cartas"
                   />
                 </View>
               ) : null}
@@ -1237,7 +1275,7 @@ const styles = StyleSheet.create({
   customizeBtn:{ flexDirection:'row', alignItems:'center', gap:6, backgroundColor:'#26272c', borderRadius:999, paddingHorizontal:14, paddingVertical:9 },
   customizeText:{ color:'#fff', fontSize:13, fontWeight:'800' },
   cardToggleRow:{ flexDirection:'row', alignItems:'center', gap:8, marginTop:10 },
-  cardToggleText:{ color:'#aab0bb', fontSize:13, fontWeight:'700' },
+  cardToggleText:{ color:'#aab0bb', fontSize:13, fontWeight:'700', minWidth:118 },
   coverModal:{ width:'100%', maxWidth:520, backgroundColor:'#111', borderRadius:24, padding:20, borderWidth:1, borderColor:'#2a2d33' },
   cardCamera:{ position:'absolute', width:30, height:30, borderRadius:15, backgroundColor:'rgba(0,0,0,0.8)', borderWidth:2, borderColor:'#fff', alignItems:'center', justifyContent:'center' },
   pubViews:{ color:'#c9cbd0', fontSize:12, fontWeight:'700', marginTop:14 },

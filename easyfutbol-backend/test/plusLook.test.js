@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_LOOK, buildSets, counterValue, evaluateTitles, goalsByWeekday, parseLook, publicLook } from '../src/services/plusLookRules.js';
-import { attachPlusLooks, getCardSignature, withPlusPaint } from '../src/services/plusLookService.js';
+import { attachPlusLooks, getCardSignature, getSignatureSwitch, setSignAll, withPlusPaint } from '../src/services/plusLookService.js';
 
 test('publicLook: conjunto de serie, piezas quitadas y códigos desconocidos', () => {
   assert.deepEqual(publicLook(null), { plate: 'amatista', frame: null, paint: 'amatista', title: 'Miembro Plus', goal: 'estallido', counter: null });
@@ -67,6 +67,21 @@ test('la carta Plus lleva la pintura del conjunto puesto, sin perder sus datos',
   assert.equal(card.plus.paint, undefined);
   const { error } = console; console.error = () => {};
   try { assert.equal((await withPlusPaint({ query: async () => { throw new Error('sin tabla'); } }, 1, card)).plus.paint, 'amatista'); } finally { console.error = error; }
+});
+
+test('el interruptor del perfil solo cambia la firma, y solo a un Plus con la firma aprobada', async () => {
+  const make = (plus, member = 1) => { const writes = []; return { writes, query: async (sql, params) => { if (sql.startsWith('UPDATE')) { writes.push([sql, params]); return [{}]; } return [sql.includes('card_json') ? (plus ? [{ plus }] : []) : [{ on_plus: member }]]; } }; };
+  const db = make({ signature_url: '/uploads/f.png' });
+  assert.deepEqual(await getSignatureSwitch(db, 1), { url: '/uploads/f.png', on: false });
+  assert.deepEqual(await setSignAll(db, 1, true), { url: '/uploads/f.png', on: true });
+  assert.equal(db.writes.length, 1);
+  assert.match(db.writes[0][0], /user_weekly_cards.*sign_all/);
+  assert.deepEqual(db.writes[0][1].slice(0, 2), [1, 1]);
+  for (const other of [make({ signature_url: '/uploads/f.png' }, 0), make({ signature_pending: { url: 'x' } }), make(null)]) {
+    assert.equal(await getSignatureSwitch(other, 1), null);
+    await assert.rejects(setSignAll(other, 1, true), { status: 403 });
+    assert.equal(other.writes.length, 0);
+  }
 });
 
 test('la firma sale en todas las cartas solo si es Plus, está aprobada y lo ha elegido', async () => {

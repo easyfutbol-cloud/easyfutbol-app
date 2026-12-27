@@ -53,12 +53,17 @@ beforeEach(async () => {
   });
 });
 
+// Cada pantalla se cierra al acabar: si no, sus temporizadores saltan en otra prueba.
+const open = [];
+const mount = (navigation) => { const tree = renderer.create(React.createElement(ProfileScreen, { navigation })); open.push(tree); return tree; };
+afterEach(() => renderer.act(() => { open.splice(0).forEach((tree) => tree.unmount()); }));
+
 const texts = (tree) => tree.root.findAll((n) => n.type === 'Text').map((n) => [].concat(n.props.children).join(''));
 
 const renderProfile = async () => {
   const navigation = { navigate: jest.fn(), replace: jest.fn(), dispatch: jest.fn() };
   let tree;
-  await renderer.act(async () => { tree = renderer.create(React.createElement(ProfileScreen, { navigation })); });
+  await renderer.act(async () => { tree = mount(navigation); });
   await renderer.act(async () => { await new Promise((r) => setTimeout(r, 0)); });
   return tree;
 };
@@ -66,7 +71,7 @@ const renderProfile = async () => {
 it('enseña la cabecera del perfil público con la carta y los botones arriba', async () => {
   const navigation = { navigate: jest.fn(), replace: jest.fn(), dispatch: jest.fn() };
   let tree;
-  await renderer.act(async () => { tree = renderer.create(React.createElement(ProfileScreen, { navigation })); });
+  await renderer.act(async () => { tree = mount(navigation); });
   await renderer.act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 
   expect(tree.root.findByType('ProfileCover').props.code).toBe('CARD:2026-founders');
@@ -140,4 +145,40 @@ it('encender la carta no la publica si no era pública', async () => {
   expect(tree.root.findAllByType('EquippedPlayerCard')).toHaveLength(1);
   renderer.act(() => tree.unmount());
   await AsyncStorage.removeItem('profile.showCard');
+});
+
+it('un Plus con la firma aprobada la pone y la quita debajo de «Mostrar mi carta»', async () => {
+  const { Alert } = require('react-native');
+  const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const profile = (extra = {}, user = {}) => api.get.mockImplementation((url) => (url === `/player-profile/${USER.id}`
+    ? Promise.resolve({ data: { ...PUBLIC, sections: publicSections, card_signature: { url: '/uploads/f.png', on: false }, ...extra, user: { ...PUBLIC.user, look: { frame: 'laurel', paint: 'azul' }, ...user } } })
+    : Promise.reject(new Error('Sin red en tests'))));
+  const find = (tree, label) => tree.root.findAll((n) => n.props.accessibilityLabel === label && n.props.onValueChange)[0];
+  const flip = (tree, label, value) => renderer.act(async () => { await find(tree, label).props.onValueChange(value); });
+  profile();
+  api.put.mockResolvedValue({ data: { ok: true } });
+  const tree = await renderProfile();
+  const look = () => tree.root.findByType('EquippedPlayerCard').props.look;
+  await flip(tree, 'Firmar mis cartas', true);
+  expect(api.put).toHaveBeenCalledWith('/plus/signature', { on: true });
+  expect(look()).toEqual({ frame: 'laurel', paint: 'azul', signature: '/uploads/f.png' });
+  // si no se guarda, vuelve a como estaba
+  api.put.mockRejectedValue(new Error('sin red'));
+  await flip(tree, 'Firmar mis cartas', false);
+  expect(find(tree, 'Firmar mis cartas').props.value).toBe(true);
+  expect(look().signature).toBe('/uploads/f.png');
+  expect(alertSpy).toHaveBeenCalled();
+  // sin la carta a la vista no hay nada que firmar
+  await flip(tree, 'Mostrar mi carta', false);
+  expect(find(tree, 'Firmar mis cartas')).toBeUndefined();
+  await AsyncStorage.clear();
+  await AsyncStorage.setItem('user', JSON.stringify({ id: USER.id }));
+  // ni sin firma aprobada, ni con la carta Plus o una del Hall of Fame
+  for (const [extra, user] of [[{ card_signature: null }, {}], [{}, { equipped_card_key: '2026-plus' }], [{}, { equipped_card_key: '2026-hall-of-fame' }]]) {
+    profile(extra, user);
+    const other = await renderProfile();
+    expect(find(other, 'Mostrar mi carta')).toBeTruthy();
+    expect(find(other, 'Firmar mis cartas')).toBeUndefined();
+  }
+  alertSpy.mockRestore();
 });

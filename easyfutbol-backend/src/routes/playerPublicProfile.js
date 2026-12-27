@@ -12,7 +12,7 @@ import { pool } from '../config/db.js';
 import { getLineupRecord } from '../services/weeklyLineupService.js';
 import { equippedEditionExtras } from '../services/weeklyCardService.js';
 import { activePlusSql } from '../services/subscriptionService.js';
-import { attachPlusLooks, getCardSignature } from '../services/plusLookService.js';
+import { attachPlusLooks, getCardSignature, getSignatureSwitch } from '../services/plusLookService.js';
 import { requireAuth } from '../middlewares/auth.js';
 import { createSocialNotification, positiveId } from '../services/socialService.js';
 import { getPlayerReputation, publicReputation } from '../services/playerReputationService.js';
@@ -175,6 +175,7 @@ router.get('/:userId', async (req, res) => {
       ok: true,
       user,
       is_owner: isOwner,
+      card_signature: isOwner && user.is_plus ? await getSignatureSwitch(pool, targetId) : undefined, // interruptor de la firma
       matches_played: seasonStats.matches_played,
       visible_stats: visibleStats,
       sections,

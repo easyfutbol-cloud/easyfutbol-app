@@ -4,7 +4,7 @@ import { pool } from '../config/db.js';
 import { requireAdmin, requireAuth } from '../middlewares/auth.js';
 import { getPlusFairPlayStatus } from '../services/plusFairPlayService.js';
 import { getPlayerReport, getPlusMember, getReportSummary } from '../services/playerReportService.js';
-import { LockerError, getLocker, saveLocker } from '../services/plusLookService.js';
+import { LockerError, getLocker, saveLocker, setSignAll } from '../services/plusLookService.js';
 import { getMonthly, markPieceSeen } from '../services/plusMonthlyService.js';
 import { getSitePromo, getSitePromoStripeCouponId } from '../services/sitePromoService.js';
 
@@ -99,6 +99,18 @@ router.put('/locker', requireAuth, async (req, res) => {
     if (error instanceof LockerError) return res.status(error.status).json({ ok: false, msg: error.message });
     console.error('[PUT /plus/locker]', error);
     return res.status(500).json({ ok: false, msg: 'No se pudo guardar tu vestuario' });
+  }
+});
+
+/** PUT /api/plus/signature — { on }: firmar todas sus cartas o no (interruptor del perfil). */
+router.put('/signature', requireAuth, async (req, res) => {
+  if (typeof req.body?.on !== 'boolean') return res.status(400).json({ ok: false, msg: 'Falta si quieres firmar tus cartas' });
+  try {
+    return res.json({ ok: true, data: await setSignAll(pool, Number(req.user.id), req.body.on) });
+  } catch (error) {
+    if (error instanceof LockerError) return res.status(error.status).json({ ok: false, msg: error.message });
+    console.error('[PUT /plus/signature]', error);
+    return res.status(500).json({ ok: false, msg: 'No se pudo cambiar tu firma' });
   }
 });
 
