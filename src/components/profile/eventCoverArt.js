@@ -29,6 +29,7 @@ import { AnimatedCircle, AnimatedLine, AnimatedPath, AnimatedRect, pulse, twinkl
 import { resolveSocialAvatarUrl } from '../social/SocialComponents';
 import { perPaint } from '../../utils/plusTint';
 import { plusSigned } from '../../utils/plusLook';
+import { nicaraguaCover } from './nicaraguaArt';
 
 // Brillo que cruza la portada una vez por ciclo, como en las cartas
 // legendarias. Lo pinta EventCover encima de cualquier portada legendaria.
@@ -1919,7 +1920,7 @@ const plusCoverFor = perPaint((c) => {
   return plusCover;
 });
 
-export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, diaDeporte, villalar, diaLibro, diaMadre, sanPedroRegalado, founders, hallOfFame: hallOfFameCover, plus: plusCoverFor() };
+export const EVENT_COVER_ART = { finDeAno, reyes, carnaval, semanaSanta, aniversario, semanaFutbol, sanValentin, ochoM, diaPadre, diaDeporte, villalar, diaLibro, diaMadre, sanPedroRegalado, founders, hallOfFame: hallOfFameCover, plus: plusCoverFor(), nicaragua: nicaraguaCover };
 
 /** Dibujo de la portada de una carta, si tiene uno propio. */
 export function eventCoverArt(theme) {

@@ -26,6 +26,8 @@ test('claves válidas para ponérsela', () => {
   assert.equal(isKnownCardKey('2026-fin-de-ano'), true);
   assert.equal(isKnownCardKey('2026-hall-of-fame'), true);
   assert.equal(hasEventCover('2026-hall-of-fame'), true);
+  assert.equal(isKnownCardKey('2026-nicaragua'), true);
+  assert.equal(hasEventCover('2026-nicaragua'), true);
   assert.equal(isKnownCardKey('2027-w16-asturias'), true);
   assert.equal(isKnownCardKey('2027-w16'), false);
   assert.equal(isKnownCardKey('2027-w2-asturias'), false);

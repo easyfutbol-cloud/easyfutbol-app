@@ -35,6 +35,11 @@ export const HOF_SLOT = '2026-12-31';
 // Mismo truco de día que nunca es lunes.
 export const PLUS_KEY = '2026-plus';
 export const PLUS_SLOT = '2026-12-30';
+// Nicaragua (edición especial de grupo): se da a mano, jugador a jugador, con
+// nicaragua:grant. La lista la decide el admin: no se deduce de ningún dato.
+// Mismo truco de día que nunca es lunes.
+export const NICARAGUA_KEY = '2026-nicaragua';
+export const NICARAGUA_SLOT = '2026-12-29';
 // Clubes del Hall of Fame: una carta por cada nivel que tiene diseño (no hay
 // carta de 200 partidos ni de 200 paradas). Quien llega a 50 goles tiene la
 // de 25 y la de 50. Cada una va en su propio día (nunca lunes) de noviembre de
@@ -85,8 +90,8 @@ export const EVENT_KEYS = new Set([
   '2027-w20-valladolid', '2027-w20-asturias', '2027-w25', '2027-w26', '2027-w29', '2027-w32-asturias',
   '2027-w33', '2027-w38-asturias', '2027-w41', '2027-w42-valladolid', '2027-w47', '2027-w48', '2027-w49',
 ]);
-/** ¿Esta carta trae portada? (legendarias, de evento, Founders y Hall of Fame). */
-export const hasEventCover = (key) => LEGENDARY_KEYS.has(key) || EVENT_KEYS.has(key) || key === FOUNDERS_KEY || key === HOF_KEY || key === PLUS_KEY;
+/** ¿Esta carta trae portada? (legendarias, de evento, Founders, Hall of Fame, Plus y Nicaragua). */
+export const hasEventCover = (key) => LEGENDARY_KEYS.has(key) || EVENT_KEYS.has(key) || key === FOUNDERS_KEY || key === HOF_KEY || key === PLUS_KEY || key === NICARAGUA_KEY;
 export const WEEKS_BY_SEDE = new Set([16, 20, 28, 32, 36, 38, 42]);
 export const SEDES = ['valladolid', 'asturias'];
 
@@ -132,7 +137,7 @@ export function cardForWeek(weekStart, sede = 'valladolid') {
 
 /** Todas las claves de carta que existen (para validar "ponérmela"). */
 export function isKnownCardKey(key) {
-  if (key === WELCOME_KEY || key === FOUNDERS_KEY || key === HOF_KEY || key === PLUS_KEY || CLUB_CARD_KEYS.has(key)) return true;
+  if (key === WELCOME_KEY || key === FOUNDERS_KEY || key === HOF_KEY || key === PLUS_KEY || key === NICARAGUA_KEY || CLUB_CARD_KEYS.has(key)) return true;
   const match = /^2027-w(\d{1,2})(?:-(valladolid|asturias))?$/.exec(String(key || ''));
   if (!match) return false;
   const week = Number(match[1]);
@@ -214,6 +219,7 @@ export const CARD_TITLES = {
   '2026-founders': 'Founders',
   '2026-hall-of-fame': 'Hall of Fame',
   '2026-plus': 'Plus',
+  '2026-nicaragua': 'Nicaragua',
   '2026-club-matches-25': 'Club 25 partidos',
   '2026-club-matches-50': 'Club 50 partidos',
   '2026-club-matches-100': 'Club 100 partidos',

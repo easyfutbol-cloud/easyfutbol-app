@@ -25,6 +25,7 @@ export const VIA_LABELS = {
   founders: 'Por jugar en abril de 2026 o en los primeros partidos de Asturias',
   hall_of_fame: 'Por entrar en el Hall of Fame de EasyFutbol',
   hall_of_fame_club: 'Por entrar en un club del Hall of Fame',
+  nicaragua: 'Edición especial del grupo de Nicaragua',
   plus: 'Por ser Plus: es tuya mientras sigas siéndolo',
 };
 

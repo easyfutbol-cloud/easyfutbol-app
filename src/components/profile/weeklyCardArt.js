@@ -23,6 +23,7 @@ import { AnimatedCircle, AnimatedLine, AnimatedPath, AnimatedRect, pulse, twinkl
 import { INNER, SHIELD } from './PlayerCard';
 import { perPaint } from '../../utils/plusTint';
 import { plusSigned } from '../../utils/plusLook';
+import { nicaraguaCard } from './nicaraguaArt';
 
 // Pieza de una capa nativa: un SVG pequeño (en coordenadas de la carta, recortado
 // a `box` = [x, y, ancho, alto]) dentro de una vista que mueve el reloj nativo
@@ -3740,4 +3741,6 @@ const clubSaves100 = clubSavesArt({
   studs: true, rays: true,
 });
 
-export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, mundialFemenino, piscina, chiringuito, finDeAno, founders, hallOfFame, plus, clubMatches25, clubMatches50, clubMatches100, clubGoals25, clubGoals50, clubGoals100, clubGoals200, clubMvp10, clubMvp25, clubMvp50, clubSaves25, clubSaves50, clubSaves100 };
+export const WEEKLY_ART = { reyes, cuesta, blueMonday, portero, carnaval, sanValentin, semanaGol, asistencia, regate, ochoM, diaPadre, semanaSanta, primavera, diaDeporte, remontada, villalar, diaLibro, diaMadre, semanaMvp, sanPedroRegalado, sidra, ultimaJornada, semanaFutbol, finCurso, aniversario, nochesFutbol, semanaCalor, sanJuan, mundialFemenino, piscina, chiringuito, finDeAno, founders, hallOfFame, plus, clubMatches25, clubMatches50, clubMatches100, clubGoals25, clubGoals50, clubGoals100, clubGoals200, clubMvp10, clubMvp25, clubMvp50, clubSaves25, clubSaves50, clubSaves100,
+  // Con get: nicaraguaArt usa las piezas de este archivo y se importan el uno al otro
+  get nicaragua() { return nicaraguaCard; } };

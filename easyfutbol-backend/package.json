@@ -21,6 +21,7 @@
     "plus:gift": "node src/scripts/grantPlusGift.js",
     "founders:grant": "node src/scripts/grantFounders.js",
     "hof:grant": "node src/scripts/grantHallOfFame.js",
+    "nicaragua:grant": "node src/scripts/grantNicaragua.js",
     "hof:clubs": "node src/scripts/grantClubCards.js",
     "plus:cards": "node src/scripts/syncPlusCards.js",
     "wrapped:announce": "node src/scripts/announceWrapped.js",

@@ -13,7 +13,7 @@ import { getPlusTenure, plusNoticesOn } from './playerReportService.js';
 import { weekKey, shiftWeek } from './engagementRules.js';
 import { madridWallTimeToUtc, partsInMadrid, toMysqlUtc } from '../utils/madridDateTime.js';
 import {
-  ASTURIAS_FOUNDING_MATCHES, CARD_TITLES, CLUB_CARD_KEYS, clubCardsDue, CHALLENGES, FOUNDERS_FROM, FOUNDERS_KEY, FOUNDERS_SLOT, FOUNDERS_TO, HOF_KEY, HOF_SLOT, PLUS_KEY, PLUS_SLOT, plusCardChanges, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, weeksToGrant, cardForWeek, evaluateWeek, hasEventCover,
+  ASTURIAS_FOUNDING_MATCHES, CARD_TITLES, CLUB_CARD_KEYS, clubCardsDue, CHALLENGES, FOUNDERS_FROM, FOUNDERS_KEY, FOUNDERS_SLOT, FOUNDERS_TO, HOF_KEY, HOF_SLOT, NICARAGUA_KEY, NICARAGUA_SLOT, PLUS_KEY, PLUS_SLOT, plusCardChanges, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, weeksToGrant, cardForWeek, evaluateWeek, hasEventCover,
   isKnownCardKey, positionForWeek, sedeForWeek, sedeOf,
 } from './weeklyCardRules.js';
 
@@ -361,6 +361,62 @@ export async function grantHallOfFameTo(userId, { signatureUrl = null, db = pool
     }).catch((error) => console.error('[hall of fame notify]', error?.message || error));
   }
   return { ...result, status: 'granted' };
+}
+
+/**
+ * Nicaragua: carta de edición especial de grupo para un jugador (la lanza el
+ * admin con nicaragua:grant). Sin apply solo dice qué pasaría, con sus partidos
+ * y el primero que jugó, para comprobar que es la persona correcta.
+ */
+export async function grantNicaraguaTo(userId, { db = pool, apply = false, notify = true } = {}) {
+  userId = Number(userId);
+  const [[user]] = await db.query('SELECT id, name, primary_position FROM users WHERE id = ?', [userId]);
+  if (!user) return { status: 'no_user', user_id: userId };
+  const [[owned]] = await db.query('SELECT id FROM user_weekly_cards WHERE user_id = ? AND card_key = ?', [userId, NICARAGUA_KEY]);
+  if (owned) return { status: 'already', user_id: userId, name: user.name };
+  const base = await editionCardBase(db, user);
+  if (!base) return { status: 'no_stats', user_id: userId, name: user.name };
+  const [[played]] = await db.query(
+    `SELECT COUNT(DISTINCT m.id) AS matches, DATE_FORMAT(MIN(m.starts_at), '%Y-%m-%d') AS first_match
+     FROM match_player_stats mps JOIN matches m ON m.id = mps.match_id WHERE mps.user_id = ? AND ${PLAYED}`,
+    [userId, toMysqlUtc(new Date())]
+  );
+  const result = { status: 'preview', user_id: userId, name: user.name, sede: base.sede, matches: Number(played.matches), first_match: played.first_match };
+  if (!apply) return result;
+  const [insert] = await db.query(
+    `INSERT IGNORE INTO user_weekly_cards (user_id, week_start, card_key, sede, via, card_json)
+     VALUES (?, ?, ?, ?, 'nicaragua', CAST(? AS JSON))`,
+    [userId, NICARAGUA_SLOT, NICARAGUA_KEY, base.sede, JSON.stringify(base.card)]
+  );
+  if (!insert.affectedRows) return { ...result, status: 'already' };
+  if (notify) {
+    await createSocialNotification(db, {
+      userId,
+      type: 'weekly_card',
+      entityType: 'user',
+      entityId: userId,
+      title: '🌋 Nicaragua, tierra de lagos y volcanes',
+      body: 'Tu grupo ya tiene carta propia en EasyFutbol. Está en tu álbum, con su portada: póntela en el perfil.',
+      data: { screen: 'WeeklyCardsAlbum', card_key: NICARAGUA_KEY },
+      dedupeKey: `weekly-card:${userId}:${NICARAGUA_SLOT}`,
+    }).catch((error) => console.error('[nicaragua notify]', error?.message || error));
+  }
+  return { ...result, status: 'granted' };
+}
+
+/** Quita la carta Nicaragua a quien se le dio por error (y se la desequipa). Sin aviso. */
+export async function revokeNicaraguaFrom(userId, { db = pool, apply = false } = {}) {
+  userId = Number(userId);
+  const [[owned]] = await db.query(
+    'SELECT u.name FROM user_weekly_cards c JOIN users u ON u.id = c.user_id WHERE c.user_id = ? AND c.card_key = ?',
+    [userId, NICARAGUA_KEY]
+  );
+  if (!owned) return { status: 'not_owned', user_id: userId };
+  if (!apply) return { status: 'preview_revoke', user_id: userId, name: owned.name };
+  await db.query('DELETE FROM user_weekly_cards WHERE user_id = ? AND week_start = ? AND card_key = ?', [userId, NICARAGUA_SLOT, NICARAGUA_KEY]);
+  await db.query('UPDATE users SET equipped_card_key = NULL WHERE id = ? AND equipped_card_key = ?', [userId, NICARAGUA_KEY]);
+  await db.query('UPDATE users SET equipped_cover = NULL WHERE id = ? AND equipped_cover = ?', [userId, `CARD:${NICARAGUA_KEY}`]);
+  return { status: 'revoked', user_id: userId, name: owned.name };
 }
 
 /**

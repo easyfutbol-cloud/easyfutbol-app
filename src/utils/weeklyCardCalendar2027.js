@@ -141,6 +141,12 @@ export const SPECIAL_CARDS = [
     ...t('Plus', 'EASYFUTBOL PLUS', 'special', ['#2e1c47', '#160b25', '#0a0512'], ['#ffffff', '#b4a3d6', '#5b4a80', '#ede6fa', '#4a3b6b'], '#cdbfe8', 'none', [], 'plus-circle', { art: 'plus' }),
   },
   {
+    // Edición especial de un grupo: se da a mano a sus jugadores (nicaragua:grant).
+    // Lago Cocibolca de noche con los volcanes de Ometepe, en azul y blanco.
+    key: '2026-nicaragua', year: 2026, week: null, dates: 'Edición de grupo', sede: null,
+    ...t('Nicaragua', 'NICARAGUA', 'special', ['#1d56c4', '#0b2a78', '#040d2c'], ['#ffffff', '#2f74ff', '#dcebff', '#1240a8', '#ffffff', '#2f74ff'], '#a9d4ff', 'none', [], 'volcano', { art: 'nicaragua' }),
+  },
+  {
     // Clubes del Hall of Fame: una carta por club al llegar a la cifra.
     // Partidos y goles: 25 bronce, 50 plata, 100 oro; goles también 200 (platino).
     key: '2026-club-matches-25', year: 2026, week: null, dates: 'Club del Hall of Fame', sede: null,
