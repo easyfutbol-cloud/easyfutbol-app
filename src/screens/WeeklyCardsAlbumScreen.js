@@ -354,7 +354,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
                 <WeeklyCard theme={openTheme} card={open.card} name={player.name} nickname={player.nickname} avatarUrl={player.avatarUrl} width={openWidth} look={signed} animated />
               </FlipCard>
               <Text style={styles.modalTitle}>{openTheme.title}</Text>
-              <Text style={styles.modalSub}>{openTheme.week ? `Semana ${openTheme.week} · ${openTheme.dates}` : open.key === PLUS_CARD_KEY ? (monthYear(open.card?.plus?.since) ? `Plus desde ${monthYear(open.card.plus.since)} · ${openTheme.dates}` : openTheme.dates) : open.card?.founder_no ? `Founder Nº ${open.card.founder_no} · ${openTheme.dates}` : open.card?.hof?.no ? `Hall of Fame Nº ${open.card.hof.no} · ${openTheme.dates}` : open.card?.club ? openTheme.dates : 'Carta especial · 2026'}</Text>
+              <Text style={styles.modalSub}>{openTheme.week ? `Semana ${openTheme.week} · ${openTheme.dates}` : open.key === PLUS_CARD_KEY ? (monthYear(open.card?.plus?.since) ? `Plus desde ${monthYear(open.card.plus.since)} · ${openTheme.dates}` : openTheme.dates) : open.card?.founder_no ? `Founder Nº ${open.card.founder_no} · ${openTheme.dates}` : open.card?.hof?.no ? `${openTheme.title} Nº ${open.card.hof.no} · ${openTheme.dates}` : open.card?.club ? openTheme.dates : 'Carta especial · 2026'}</Text>
               <Text style={styles.modalSub}>{VIA_LABELS[open.via] || ''} · media de entonces</Text>
               {mine ? (
                 album.equipped_card_key === open.key ? (

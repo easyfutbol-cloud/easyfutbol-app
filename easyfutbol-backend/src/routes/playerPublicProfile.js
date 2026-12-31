@@ -22,7 +22,8 @@ import { getCoverMetrics, getOwnedCardKeys } from '../services/profileCoverServi
 import { getProfileShowcase, getProfileViews, recordProfileView } from '../services/profileShowcaseService.js';
 import { MIN_MATCHES_TO_REACT, getProfileReactions, isValidReaction, reactionFor } from '../services/profileReactionsService.js';
 import { buildCardOutlook, computePlayerCard, getMonthlyEvolution, normalizeProfileCustomization, parseProfileSections } from '../services/playerCardService.js';
-import { ensureProfileSlug, getProfileStreak, getSeasonStats, getSeasonTotals, getRecentForm, isValidSlug, profileShareUrl } from '../services/profileShareService.js';
+import { CARD_SEASON, cardSeasonSince, getCardStats, getCardTotals } from '../services/cardSeasonService.js';
+import { ensureProfileSlug, getProfileStreak, getSeasonStats, getRecentForm, isValidSlug, profileShareUrl } from '../services/profileShareService.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -129,9 +130,12 @@ router.get('/:userId', async (req, res) => {
     }
     const views = isOwner ? await getProfileViews(pool, targetId) : undefined;
     // El dueño siempre ve su carta y su evolución (para decidir si las enseña).
-    const card = isOwner || sections.includes('card')
+    const showsCard = isOwner || sections.includes('card');
+    const cardStats = showsCard ? await getCardStats(pool, targetId) : null;
+    const card = showsCard
       ? {
-        ...computePlayerCard(seasonStats, user.primary_position),
+        ...computePlayerCard(cardStats, user.primary_position),
+        season: cardSeasonSince() ? CARD_SEASON : undefined,
         ...(await equippedEditionExtras(pool, targetId, user.equipped_card_key).catch((error) => {
           console.error('[profile card edition]', error?.message || error);
           return {};
@@ -151,8 +155,8 @@ router.get('/:userId', async (req, res) => {
     } : null;
     // Solo para el dueño: qué le falta para subir (nunca lo que le baja).
     const cardOutlook = isOwner
-      ? await getSeasonTotals(pool, targetId)
-        .then((totals) => buildCardOutlook({ totals, defense: seasonStats.defense, position: user.primary_position }))
+      ? await getCardTotals(pool, targetId)
+        .then((totals) => buildCardOutlook({ totals, defense: cardStats.defense, position: user.primary_position }))
         .catch((error) => { console.error('[profile card outlook]', error?.message || error); return null; })
       : undefined;
     const evolution = isOwner || sections.includes('evolution')

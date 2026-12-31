@@ -4,7 +4,7 @@
 import { pool } from '../config/db.js';
 import { markSchedulerFailure, markSchedulerSuccess, registerScheduler } from './operationalHealthService.js';
 import { computeLineupCard } from './playerCardService.js';
-import { getSeasonStats, getSeasonStatsForUsers } from './profileShareService.js';
+import { getCardStats, getCardStatsForUsers } from './cardSeasonService.js';
 import { madridWallTimeToUtc, toMysqlUtc } from '../utils/madridDateTime.js';
 import { activePlusSql } from './subscriptionService.js';
 import { createSocialNotification } from './socialService.js';
@@ -270,7 +270,7 @@ export async function getMyNomination(pollId, userId, { db = pool } = {}) {
   if (!row) return null;
   let card = null;
   try {
-    card = computeLineupCard(await getSeasonStats(db, userId), row.primary_position, row.position);
+    card = computeLineupCard(await getCardStats(db, userId), row.primary_position, row.position);
     // La carta especial que lleva puesta (firma, número de fundador, club…), como en su perfil.
     if (row.equipped_card_key) Object.assign(card, await equippedEditionExtras(db, userId, row.equipped_card_key).catch(() => ({})));
   } catch {
@@ -366,12 +366,12 @@ export async function attachLineupCards(byPosition, db = pool) {
   const userIds = [...new Set(list.map(({ item }) => item.user_id))];
   const [profiles] = await db.query('SELECT id, nickname, primary_position, equipped_card_key FROM users WHERE id IN (?)', [userIds]);
   const profileById = new Map(profiles.map((profile) => [Number(profile.id), profile]));
-  const statsById = await getSeasonStatsForUsers(db, userIds);
+  const statsById = await getCardStatsForUsers(db, userIds);
   await Promise.all(list.map(async ({ position, item }) => {
     const profile = profileById.get(Number(item.user_id));
     item.nickname = profile?.nickname || null;
     try {
-      const stats = statsById.get(item.user_id) || statsById.get(Number(item.user_id)) || await getSeasonStats(db, item.user_id);
+      const stats = statsById.get(item.user_id) || statsById.get(Number(item.user_id)) || await getCardStats(db, item.user_id);
       item.card = computeLineupCard(stats, profile?.primary_position, position);
     } catch {
       item.card = null;

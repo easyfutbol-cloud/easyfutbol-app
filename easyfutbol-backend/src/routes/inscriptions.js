@@ -17,6 +17,7 @@ import { attachPlusLooks } from '../services/plusLookService.js';
 import { newPieceAfterMatch } from '../services/plusMonthlyService.js';
 import { buildCardProgress } from '../services/playerCardService.js';
 import { getSeasonTotals } from '../services/profileShareService.js';
+import { cardSeasonSince } from '../services/cardSeasonService.js';
 import { concededInMatch, defenseOf, getDefenseIndex } from '../services/defenseService.js';
 import {
   getCancellationPolicy,
@@ -189,7 +190,9 @@ async function getCardProgress(db, { matchId, userId }) {
     [matchId, userId]
   );
   if (!row || Number(row.later_matches) > 0) return null;
-  const [totals, defenseIndex] = await Promise.all([getSeasonTotals(db, userId), getDefenseIndex(db)]);
+  // Un partido de 2026 se enseña con la media de 2026, aunque se mire ya en 2027.
+  const since = cardSeasonSince(row.starts_at);
+  const [totals, defenseIndex] = await Promise.all([getSeasonTotals(db, userId, since), getDefenseIndex(db, since)]);
   return buildCardProgress({
     totals,
     match: { goals: row.goals, assists: row.assists, saves: row.saves, is_mvp: Number(row.is_mvp) === 1, result: row.result },

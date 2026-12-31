@@ -1,5 +1,5 @@
 import { activePlusSql } from './subscriptionService.js';
-import { getSeasonStatsForUsers } from './profileShareService.js';
+import { getCardStatsForUsers } from './cardSeasonService.js';
 import { computePlayerCard, parseProfileSections } from './playerCardService.js';
 import { equippedEditionExtras } from './weeklyCardService.js';
 import { MATCH_LOCATION_ID_SQL, getUserSedeSlug } from './rankingScope.js';
@@ -47,7 +47,7 @@ async function cardPerson(db, userId, { own = false } = {}) {
   );
   if (!user) return null;
   const visible = own || parseProfileSections(user.profile_sections).includes('card');
-  const stats = visible ? (await getSeasonStatsForUsers(db, [userId])).get(userId) : null;
+  const stats = visible ? (await getCardStatsForUsers(db, [userId])).get(userId) : null;
   return {
     user_id: userId, name: user.name, nickname: user.nickname, avatar_url: user.avatar_url, shirt_number: user.shirt_number,
     is_plus: Boolean(Number(user.is_plus)), equipped_card_key: visible ? user.equipped_card_key : null,

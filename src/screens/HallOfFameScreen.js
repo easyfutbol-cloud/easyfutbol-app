@@ -8,7 +8,7 @@ import { EmptyState, SocialAvatar } from '../components/social/SocialComponents'
 import WeeklyCard from '../components/profile/WeeklyCard';
 import { CARD_BY_KEY } from '../utils/weeklyCards';
 
-const HOF_THEME = CARD_BY_KEY['2026-hall-of-fame'];
+const hofTheme = (season) => CARD_BY_KEY[`${season}-hall-of-fame`];
 const CARD_WIDTH = 150;
 
 const GOLD = '#f4c95d';
@@ -33,18 +33,27 @@ export default function HallOfFameScreen({ navigation }) {
   const [view, setView] = useState('records');
   const [loading, setLoading] = useState(true);
   const [locations, setLocations] = useState([]);
+  // Temporada elegida (null = la que está en juego)
+  const [season, setSeason] = useState(null);
+  const shownSeason = season || data?.season || null;
+  const seasons = useRef([]);
+  if (data?.seasons) seasons.current = data.seasons;
   const request = useRef(0);
   // Las cartas Hall of Fame ya dadas: se cargan aparte, si fallan no se enseñan y ya
   const [cards, setCards] = useState([]);
   useEffect(() => {
-    api.get('/hall-of-fame/cards').then((res) => setCards(res.data.items || [])).catch(() => {});
-  }, []);
+    if (!shownSeason) return undefined;
+    let alive = true;
+    setCards([]);
+    api.get('/hall-of-fame/cards', { params: { season: shownSeason } }).then((res) => { if (alive) setCards(res.data.items || []); }).catch(() => {});
+    return () => { alive = false; };
+  }, [shownSeason]);
 
   const load = useCallback(async () => {
     const current = ++request.current;
     setLoading(true);
     try {
-      const res = await api.get('/hall-of-fame', { params: locationId ? { location_id: locationId } : {} });
+      const res = await api.get('/hall-of-fame', { params: { ...(locationId && { location_id: locationId }), ...(season && { season }) } });
       if (current !== request.current) return;
       setData(res.data);
       setLocations(res.data.locations || []);
@@ -56,7 +65,7 @@ export default function HallOfFameScreen({ navigation }) {
     } finally {
       if (current === request.current) setLoading(false);
     }
-  }, [locationId]);
+  }, [locationId, season]);
   useEffect(() => { load(); }, [load]);
 
   const openPlayer = (id) => id && navigation.navigate('PlayerSocialProfile', { userId: id });
@@ -83,7 +92,17 @@ export default function HallOfFameScreen({ navigation }) {
           <Ionicons name="chevron-forward" size={17} color="#f4c95d" />
         </TouchableOpacity>
 
-        {cards.length && HOF_THEME ? <HallCards cards={cards} onOpen={openPlayer} /> : null}
+        {seasons.current.length > 1 ? (
+          <View style={[styles.switch, { marginBottom: 0 }]}>
+            {[...seasons.current].reverse().map((year) => (
+              <TouchableOpacity key={year} onPress={() => setSeason(year)} style={[styles.switchItem, shownSeason === year && styles.switchOn]} accessibilityRole="tab" accessibilityState={{ selected: shownSeason === year }}>
+                <Text style={[styles.switchText, shownSeason === year && { color: '#fff' }]}>{year}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : null}
+
+        {cards.length && hofTheme(shownSeason) ? <HallCards cards={cards} season={shownSeason} closed={shownSeason < (data?.current_season || shownSeason)} onOpen={openPlayer} /> : null}
 
         {locations.length > 1 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -110,10 +129,12 @@ export default function HallOfFameScreen({ navigation }) {
             {view === 'records'
               ? data.records.length
                 ? data.records.map((record) => <RecordCard key={record.key} record={record} onOpen={openPlayer} />)
-                : <EmptyState icon="trophy-outline" title="Aún no hay récords" body="Aparecerán cuando haya partidos con acta." />
+                : <EmptyState icon="trophy-outline" title="Aún no hay récords" body={shownSeason ? `Los récords de ${shownSeason} empiezan de cero: aparecerán con el primer partido del año.` : 'Aparecerán cuando haya partidos con acta.'} />
               : data.clubs.map((club) => <Club key={`${locationId}-${club.key}`} club={club} onOpen={openPlayer} />)}
             <Text style={styles.note}>
-              Cuentan los partidos jugados en la app desde el {dayDate(data.since)}. Las paradas, desde el {dayDate(data.saves_since)}. Igualar un récord no lo quita: hay que superarlo.
+              {view === 'clubs' && data.clubs_since
+                ? `Los clubes cuentan todos tus partidos desde el ${dayDate(data.clubs_since)}, no se reinician cada año. Las paradas, desde el ${dayDate(data.clubs_saves_since)}.`
+                : `Cuentan los partidos jugados en la app desde el ${dayDate(data.since)}${data.season < data.current_season ? ` hasta el 31 dic ${data.season}` : ''}.${data.saves_since !== data.since ? ` Las paradas, desde el ${dayDate(data.saves_since)}.` : ''} Igualar un récord no lo quita: hay que superarlo.`}
             </Text>
           </>
         )}
@@ -122,16 +143,17 @@ export default function HallOfFameScreen({ navigation }) {
   );
 }
 
-export function HallCards({ cards, onOpen }) {
+export function HallCards({ cards, season = 2026, closed = false, onOpen }) {
+  const theme = hofTheme(season);
   return (
     <View style={styles.cardsBlock}>
-      <Text style={styles.cardsTitle}>Las cartas del Hall of Fame</Text>
-      <Text style={styles.cardsSub}>Una edición especial para cada jugador con un récord.</Text>
+      <Text style={styles.cardsTitle}>Las cartas del Hall of Fame {season}</Text>
+      <Text style={styles.cardsSub}>{season > 2026 && !closed ? 'Es de quien tiene un récord: si te lo superan, la pierdes. Las del 31 de diciembre son para siempre.' : 'Una edición especial para cada jugador con un récord. Son para siempre.'}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.cardsScroll} contentContainerStyle={styles.cardsRow}>
         {cards.map((item) => (
           <TouchableOpacity key={item.user_id} onPress={() => onOpen(item.user_id)} activeOpacity={0.85} style={styles.cardItem}
             accessibilityRole="button" accessibilityLabel={`Carta Hall of Fame de ${item.name}`}>
-            <WeeklyCard theme={HOF_THEME} card={item.card} name={item.name} nickname={item.nickname} avatarUrl={item.avatar_url} width={CARD_WIDTH} animated={false} />
+            <WeeklyCard theme={theme} card={item.card} name={item.name} nickname={item.nickname} avatarUrl={item.avatar_url} width={CARD_WIDTH} animated={false} />
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -221,7 +243,7 @@ const styles = StyleSheet.create({
   shareButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(243,217,139,0.12)', borderWidth: 1, borderColor: 'rgba(243,217,139,0.35)' },
   cardsBlock: { marginTop: 18 },
   cardsTitle: { color: '#fff', fontSize: 18, fontWeight: '800' },
-  cardsSub: { color: '#a1a1aa', fontSize: 13, marginTop: 3, marginBottom: -10 },
+  cardsSub: { color: '#a1a1aa', fontSize: 13, marginTop: 3, marginBottom: -10, lineHeight: 18 },
   cardsScroll: { marginHorizontal: -16 },
   cardsRow: { gap: 10, paddingTop: 22, paddingBottom: 34, paddingHorizontal: 16 },
   cardItem: { width: CARD_WIDTH },

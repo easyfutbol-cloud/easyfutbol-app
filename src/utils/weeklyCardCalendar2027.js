@@ -135,6 +135,12 @@ export const SPECIAL_CARDS = [
     ...t('Hall of Fame', 'HALL OF FAME', 'special', ['#2b2210', '#0e0b05', '#030201'], GOLD, '#f5d27a', 'none', [], 'trophy', { art: 'hallOfFame' }),
   },
   {
+    // La de 2027 va sola: la tiene quien tenga un récord del año, mientras no se
+    // lo superen, y el 31 de diciembre se queda para siempre. Mismo dibujo en azul noche.
+    key: '2027-hall-of-fame', year: 2027, week: null, dates: 'Mientras tengas un récord', sede: null,
+    ...t('Hall of Fame 2027', 'TEMPORADA 2027', 'special', ['#15305c', '#081530', '#02060f'], GOLD, '#f5d27a', 'none', [], 'trophy', { art: 'hallOfFame' }),
+  },
+  {
     // Edición especial Plus: la tiene quien es Plus mientras lo sea (se da y se
     // quita sola). Mármol amatista (morado oscuro) con plata lila; lleva desde cuándo es Plus.
     key: '2026-plus', year: 2026, week: null, dates: 'Mientras seas Plus', sede: null,

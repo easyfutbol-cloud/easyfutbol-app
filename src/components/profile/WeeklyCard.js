@@ -377,7 +377,7 @@ export default function WeeklyCard({ theme: baseTheme, look = null, card, name, 
         {footerText}
       </Text>
       <Text style={[styles.sub, { top: (footerTop + (art?.footerRibbon ? 13.5 : 14)) * u, fontSize: 6.5 * u, letterSpacing: 1.6 * u }, ink && { color: ink.sub, opacity: 1 }]}>
-        {art?.subText ? art.subText(card) : `${TIER_NAMES[card.tier] || ''} · ${card.matches_played} PJ${theme.week ? ` · SEM ${theme.week}` : ''}${(art?.footerRibbon || !theme.week) && !art?.yearInArt ? ` · ${theme.year}` : ''}`}
+        {card.progressText && art?.subText?.(card) !== '' ? card.progressText : art?.subText ? art.subText(card) : `${TIER_NAMES[card.tier] || ''} · ${card.matches_played} PJ${theme.week ? ` · SEM ${theme.week}` : ''}${(art?.footerRibbon || !theme.week) && !art?.yearInArt ? ` · ${theme.year}` : ''}`}
       </Text>
     </View>
   );

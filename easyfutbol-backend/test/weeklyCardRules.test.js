@@ -137,3 +137,21 @@ test('carta Plus: se da a los Plus que no la tienen y se quita a quien ya no es 
   assert.deepEqual(plusCardChanges(['7'], [7]), { grant: [], revoke: [] });
   assert.deepEqual(plusCardChanges([], [4]), { grant: [], revoke: [4] });
 });
+
+test('Hall of Fame: temporada en juego, número libre y carta al día', async () => {
+  const { HOF_SEASONS, currentHofSeason, hasEventCover, isKnownCardKey, nextHofNumber, sameHof, CARD_TITLES } = await import('../src/services/weeklyCardRules.js');
+  assert.equal(currentHofSeason(new Date('2026-12-31T22:59:59Z')).year, 2026);
+  assert.equal(currentHofSeason(new Date('2026-12-31T23:00:00Z')).year, 2027);
+  assert.equal(currentHofSeason(new Date('2028-02-01T00:00:00Z')).year, 2027);
+  assert.equal(new Set(HOF_SEASONS.map((s) => s.slot)).size, HOF_SEASONS.length);
+  for (const { key, slot } of HOF_SEASONS) {
+    assert.ok(isKnownCardKey(key) && hasEventCover(key) && CARD_TITLES[key]);
+    assert.notEqual(new Date(`${slot}T12:00:00Z`).getUTCDay(), 1);
+  }
+  assert.equal(nextHofNumber([1, 2, 5], false), 6);
+  assert.equal(nextHofNumber([1, 2, 5], true), 3);
+  assert.equal(nextHofNumber([], false), 1);
+  const hof = { totals: { goals: 2, matches: 1 }, records: [{ key: 'goals', value: 2, place: null }] };
+  assert.ok(sameHof(hof, { totals: { matches: 1, goals: 2 }, records: [{ place: null, value: 2, key: 'goals' }] }));
+  assert.ok(!sameHof(hof, { ...hof, records: [] }));
+});

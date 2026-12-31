@@ -75,3 +75,9 @@ export function shortDate(day) {
   const [, month, date] = String(day).split('-').map(Number);
   return `${date} ${MONTH_NAMES[month - 1].slice(0, 3).toLowerCase()}`;
 }
+
+/** Carta de hoy de quien aún no tiene media: guiones y "EN JUEGO · 1/3". Con media, la misma carta. */
+export function cardWithoutRating(card) {
+  if (!card?.provisional) return card;
+  return { ...card, overall: '–', attributes: (card.attributes || []).map((a) => ({ ...a, value: '–' })), progressText: `EN JUEGO · ${card.matches_played || 0}/3` };
+}

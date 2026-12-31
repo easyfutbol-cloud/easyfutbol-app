@@ -51,6 +51,11 @@ export default function CardRatingInfoScreen({ route }) {
         Hasta que juegues 3 partidos, tu carta sale con un guion en lugar de la media. Con pocos partidos, una buena o mala tarde cambiaría demasiado el número.
       </Step>
 
+      <View style={[styles.card, styles.positionCard]}>
+        <Text style={styles.rowTitle}>En 2027 empezamos de cero</Text>
+        <Text style={styles.rowText}>Desde el 1 de enero, la media cuenta solo los partidos de 2027. No pierdes nada más: tus goles totales, tu álbum, tus hitos y tus clubes siguen igual.</Text>
+      </View>
+
       <Step number="2" title="Cada atributo va de 45 a 99">
         Empiezas en 45 y subes con lo que haces en cada partido. Se mira lo que haces de media por partido, no el total: así no gana quien más juega, sino quien mejor juega. Los primeros pasos suben más rápido que los últimos, para que llegar a 99 cueste de verdad.
       </Step>

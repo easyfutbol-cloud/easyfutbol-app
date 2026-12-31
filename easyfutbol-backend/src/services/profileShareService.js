@@ -66,6 +66,11 @@ const SEASON_STATS_COLUMNS = `COUNT(*) AS matches_played, COALESCE(SUM(goals),0)
             COALESCE(SUM(saves),0) AS saves, COALESCE(SUM(is_mvp),0) AS mvp_count,
             COALESCE(SUM(result='win'),0) AS wins, COALESCE(SUM(result='loss'),0) AS losses, COALESCE(SUM(result='draw'),0) AS draws`;
 
+// since: solo partidos desde esa fecha (UTC); sin ella, todos.
+const SINCE = ' AND match_id IN (SELECT id FROM matches WHERE starts_at >= ?)';
+const sinceSql = (since) => (since ? SINCE : '');
+const withSince = (params, since) => (since ? [...params, since] : params);
+
 export function seasonStatsFromRow(row) {
   const decided = Number(row.wins) + Number(row.losses) + Number(row.draws);
   return {
@@ -79,20 +84,20 @@ export function seasonStatsFromRow(row) {
 }
 
 /** Totales sin redondear (victorias, derrotas y empates por separado), para poder restar un partido. */
-export async function getSeasonTotals(db, userId) {
-  const [[row]] = await db.query(`SELECT ${SEASON_STATS_COLUMNS} FROM match_player_stats WHERE user_id=?`, [userId]);
+export async function getSeasonTotals(db, userId, since = null) {
+  const [[row]] = await db.query(`SELECT ${SEASON_STATS_COLUMNS} FROM match_player_stats WHERE user_id=?${sinceSql(since)}`, withSince([userId], since));
   return Object.fromEntries(Object.entries(row).map(([key, value]) => [key, Number(value || 0)]));
 }
 
-export async function getSeasonStats(db, userId) {
-  const [[row]] = await db.query(`SELECT ${SEASON_STATS_COLUMNS} FROM match_player_stats WHERE user_id=?`, [userId]);
-  return { ...seasonStatsFromRow(row), defense: defenseOf(await getDefenseIndex(db), userId) };
+export async function getSeasonStats(db, userId, since = null) {
+  const [[row]] = await db.query(`SELECT ${SEASON_STATS_COLUMNS} FROM match_player_stats WHERE user_id=?${sinceSql(since)}`, withSince([userId], since));
+  return { ...seasonStatsFromRow(row), defense: defenseOf(await getDefenseIndex(db, since), userId) };
 }
 
 /** Lo mismo para muchos jugadores de una vez. Devuelve Map usuario → estadísticas (sin los que no han jugado). */
-export async function getSeasonStatsForUsers(db, userIds) {
+export async function getSeasonStatsForUsers(db, userIds, since = null) {
   if (!userIds.length) return new Map();
-  const [rows] = await db.query(`SELECT user_id, ${SEASON_STATS_COLUMNS} FROM match_player_stats WHERE user_id IN (?) GROUP BY user_id`, [userIds]);
-  const defense = await getDefenseIndex(db);
+  const [rows] = await db.query(`SELECT user_id, ${SEASON_STATS_COLUMNS} FROM match_player_stats WHERE user_id IN (?)${sinceSql(since)} GROUP BY user_id`, withSince([userIds], since));
+  const defense = await getDefenseIndex(db, since);
   return new Map(rows.map((row) => [row.user_id, { ...seasonStatsFromRow(row), defense: defenseOf(defense, row.user_id) }]));
 }

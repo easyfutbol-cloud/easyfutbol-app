@@ -4,7 +4,7 @@
 import { activePlusSql } from './subscriptionService.js';
 import { attachPlusLooks } from './plusLookService.js';
 import { equippedCosmetics } from './engagementRules.js';
-import { defenseOf, getDefenseIndex } from './defenseService.js';
+import { getCardStatsForUsers } from './cardSeasonService.js';
 import { computePlayerCard, parseProfileSections } from './playerCardService.js';
 import { getLocationFilter, getPeriodBounds, getUserSedeSlug } from './rankingScope.js';
 import { formatLocationLabel } from './weeklyLineupService.js';
@@ -131,13 +131,6 @@ export async function getFriendsOverview(db, userId) {
   await attachPlusLooks(db, friends);
   const ids = friends.map((f) => f.id);
 
-  const [statRows] = await db.query(
-    `SELECT user_id, COUNT(*) AS matches_played, COALESCE(SUM(goals),0) AS goals, COALESCE(SUM(assists),0) AS assists,
-            COALESCE(SUM(saves),0) AS saves, COALESCE(SUM(is_mvp),0) AS mvp_count,
-            COALESCE(SUM(result='win'),0) AS wins, COALESCE(SUM(result IN ('win','loss','draw')),0) AS decided
-     FROM match_player_stats WHERE user_id IN (?) GROUP BY user_id`,
-    [ids]
-  );
   const [togetherRows] = await db.query(
     `SELECT b.user_id, COUNT(DISTINCT a.match_id) AS matches_together, MAX(m.starts_at) AS last_together
      FROM match_player_stats a
@@ -156,23 +149,14 @@ export async function getFriendsOverview(db, userId) {
     [ids]
   );
 
-  const stats = new Map(statRows.map((row) => [row.user_id, row]));
+  const stats = await getCardStatsForUsers(db, ids);
   const together = new Map(togetherRows.map((row) => [row.user_id, row]));
   const next = new Map();
   for (const row of nextRows) if (!next.has(row.user_id)) next.set(row.user_id, row);
 
-  const defense = await getDefenseIndex(db);
   const items = friends.map((friend) => {
-    const s = stats.get(friend.id);
-    const decided = Number(s?.decided || 0);
-    const season = {
-      matches_played: Number(s?.matches_played || 0), goals: Number(s?.goals || 0), assists: Number(s?.assists || 0),
-      saves: Number(s?.saves || 0), mvp_count: Number(s?.mvp_count || 0),
-      win_rate: decided ? Math.round((Number(s.wins) / decided) * 100) : 0,
-      defense: defenseOf(defense, friend.id),
-    };
     const showsCard = parseProfileSections(friend.profile_sections).includes('card');
-    const card = showsCard ? computePlayerCard(season, friend.primary_position) : null;
+    const card = showsCard ? computePlayerCard(stats.get(friend.id), friend.primary_position) : null;
     const t = together.get(friend.id);
     const upcoming = Number(friend.show_upcoming) === 1 ? next.get(friend.id) : null;
     return {

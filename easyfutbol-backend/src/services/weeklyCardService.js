@@ -1,19 +1,22 @@
 // Cartas semanales: reparto automático, álbum y diseño puesto.
 // Las reglas puras están en weeklyCardRules.js.
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { pool } from '../config/db.js';
 import { createSocialNotification } from './socialService.js';
 import { markSchedulerFailure, markSchedulerSuccess, registerScheduler } from './operationalHealthService.js';
 import { computePlayerCard } from './playerCardService.js';
 import { getSeasonStatsForUsers } from './profileShareService.js';
+import { CARD_SEASON_START, getSnapshotStats } from './cardSeasonService.js';
 import { concededInMatch, getDefenseIndex } from './defenseService.js';
-import { getHallOfFameCardStats, getHallOfFameTotals } from './hallOfFameService.js';
+import { getHallOfFameCardStats, getHallOfFameTotals, listHallOfFameMembers } from './hallOfFameService.js';
 import { activePlusSql } from './subscriptionService.js';
 import { getCardSignature, withPlusPaint } from './plusLookService.js';
 import { getPlusTenure, plusNoticesOn } from './playerReportService.js';
 import { weekKey, shiftWeek } from './engagementRules.js';
 import { madridWallTimeToUtc, partsInMadrid, toMysqlUtc } from '../utils/madridDateTime.js';
 import {
-  ASTURIAS_FOUNDING_MATCHES, CARD_TITLES, CLUB_CARD_KEYS, clubCardsDue, CHALLENGES, FOUNDERS_FROM, FOUNDERS_KEY, FOUNDERS_SLOT, FOUNDERS_TO, HOF_KEY, HOF_SLOT, NICARAGUA_KEY, NICARAGUA_SLOT, PLUS_KEY, PLUS_SLOT, plusCardChanges, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, weeksToGrant, cardForWeek, evaluateWeek, hasEventCover,
+  ASTURIAS_FOUNDING_MATCHES, CARD_TITLES, CLUB_CARD_KEYS, clubCardsDue, CHALLENGES, FIRST_WEEK_2027, FOUNDERS_FROM, FOUNDERS_KEY, FOUNDERS_SLOT, FOUNDERS_TO, HOF_KEYS, HOF_SEASONS, hofSeason, nextHofNumber, sameHof, NICARAGUA_KEY, NICARAGUA_SLOT, PLUS_KEY, PLUS_SLOT, plusCardChanges, WELCOME_PLAYED_FROM, WELCOME_WEEK, addDays, weeksToGrant, cardForWeek, evaluateWeek, hasEventCover,
   isKnownCardKey, positionForWeek, sedeForWeek, sedeOf,
 } from './weeklyCardRules.js';
 
@@ -137,7 +140,8 @@ export async function grantWeek(weekStart, { db = pool, notify = true, now = new
   }
   if (!winners.length) return 0;
 
-  const stats = await getSeasonStatsForUsers(db, winners.map((w) => w.userId));
+  // Las cartas de 2027 llevan la media de 2027; la de Fin de año, la de 2026.
+  const stats = await getSeasonStatsForUsers(db, winners.map((w) => w.userId), weekStart >= FIRST_WEEK_2027 ? CARD_SEASON_START : null);
   let granted = 0;
   for (const { userId, card, sede, via } of winners) {
     const season = stats.get(userId);
@@ -289,9 +293,22 @@ async function editionCardBase(db, user) {
      WHERE mps.user_id = ? AND ${PLAYED} ORDER BY m.starts_at DESC, m.id DESC LIMIT 1`,
     [userId, toMysqlUtc(new Date())]
   );
-  const season = (await getSeasonStatsForUsers(db, [userId])).get(userId);
+  const season = await getSnapshotStats(db, userId);
   if (!season) return null;
   return { sede: sedeOf(last?.location_id ?? 1), card: computePlayerCard(season, user.primary_position || null) };
+}
+
+/** La firma que ya nos mandó: la de otra de sus cartas o la última guardada (por si perdió la carta). */
+async function savedHofSignature(db, userId) {
+  const [[row]] = await db.query(
+    `SELECT JSON_UNQUOTE(JSON_EXTRACT(card_json, '$.hof.signature_url')) AS url FROM user_weekly_cards
+      WHERE user_id = ? AND card_key IN (?) AND JSON_TYPE(JSON_EXTRACT(card_json, '$.hof.signature_url')) = 'STRING' ORDER BY week_start DESC LIMIT 1`,
+    [userId, [...HOF_KEYS]]
+  );
+  if (row?.url) return row.url;
+  const files = await fs.readdir(path.resolve('uploads', 'hall-of-fame')).catch(() => []);
+  const last = files.filter((f) => f.startsWith(`firma-${userId}-`) && f.endsWith('.png')).sort().pop();
+  return last ? `/uploads/hall-of-fame/${last}` : null;
 }
 
 /**
@@ -302,13 +319,15 @@ async function editionCardBase(db, user) {
  * firma la carta lleva su nombre en letra manuscrita.
  * Si ya la tiene y se pasa signatureUrl, solo cambia la firma.
  */
-export async function grantHallOfFameTo(userId, { signatureUrl = null, db = pool, apply = false, notify = true, freshStats = true } = {}) {
+export async function grantHallOfFameTo(userId, { year = 2026, signatureUrl = null, db = pool, apply = false, notify = true, freshStats = true } = {}) {
+  const { key, slot, auto } = hofSeason(year);
   userId = Number(userId);
   const [[user]] = await db.query('SELECT id, name, nickname, primary_position FROM users WHERE id = ?', [userId]);
   if (!user) return { status: 'no_user', user_id: userId };
+  // Con firma vale cualquier carta Hall of Fame que tenga (la firma es la misma en todas)
   const [[owned]] = await db.query(
-    `SELECT card_json FROM user_weekly_cards WHERE user_id = ? AND week_start = ? AND card_key = ?`,
-    [userId, HOF_SLOT, HOF_KEY]
+    `SELECT card_json FROM user_weekly_cards WHERE user_id = ? AND card_key IN (?) ORDER BY week_start LIMIT 1`,
+    [userId, signatureUrl ? [...HOF_KEYS] : [key]]
   );
   if (owned) {
     const card = typeof owned.card_json === 'string' ? JSON.parse(owned.card_json) : owned.card_json;
@@ -317,20 +336,22 @@ export async function grantHallOfFameTo(userId, { signatureUrl = null, db = pool
     if (!apply) return { ...result, status: 'preview_signature', signature_url: signatureUrl };
     await db.query(
       `UPDATE user_weekly_cards SET card_json = JSON_SET(card_json, '$.hof.signature_url', ?)
-       WHERE user_id = ? AND week_start = ? AND card_key = ?`,
-      [signatureUrl, userId, HOF_SLOT, HOF_KEY]
+       WHERE user_id = ? AND card_key IN (?)`,
+      [signatureUrl, userId, [...HOF_KEYS]]
     );
     return { ...result, status: 'signature_updated', signature_url: signatureUrl };
   }
 
-  const stats = await getHallOfFameCardStats(userId, { db, fresh: freshStats });
+  const stats = await getHallOfFameCardStats(userId, { year, db, fresh: freshStats });
   if (!stats) return { status: 'no_stats', user_id: userId, name: user.name };
-  const [[agg]] = await db.query(
-    `SELECT COALESCE(MAX(CAST(JSON_EXTRACT(card_json, '$.hof.no') AS UNSIGNED)), 0) AS max_no
-     FROM user_weekly_cards WHERE week_start = ? AND card_key = ?`,
-    [HOF_SLOT, HOF_KEY]
+  // El primer número libre: en 2027 la carta rota y los números se reutilizan.
+  const [taken] = await db.query(
+    `SELECT CAST(JSON_EXTRACT(card_json, '$.hof.no') AS UNSIGNED) AS no FROM user_weekly_cards WHERE week_start = ? AND card_key = ?`,
+    [slot, key]
   );
-  const hof = { no: Number(agg.max_no) + 1, records: stats.records, totals: stats.totals, signature_url: signatureUrl };
+  const no = nextHofNumber(taken.map((row) => Number(row.no)), auto);
+  const signature = signatureUrl || await savedHofSignature(db, userId);
+  const hof = { no, season: year, records: stats.records, totals: stats.totals, signature_url: signature };
   const base = await editionCardBase(db, user);
   if (!base) return { status: 'no_stats', user_id: userId, name: user.name };
   const { sede } = base;
@@ -343,7 +364,7 @@ export async function grantHallOfFameTo(userId, { signatureUrl = null, db = pool
   const [insert] = await db.query(
     `INSERT IGNORE INTO user_weekly_cards (user_id, week_start, card_key, sede, via, card_json)
      VALUES (?, ?, ?, ?, 'hall_of_fame', CAST(? AS JSON))`,
-    [userId, HOF_SLOT, HOF_KEY, sede, JSON.stringify(snapshot)]
+    [userId, slot, key, sede, JSON.stringify(snapshot)]
   );
   if (!insert.affectedRows) return { ...result, status: 'already' };
   if (notify) {
@@ -352,12 +373,15 @@ export async function grantHallOfFameTo(userId, { signatureUrl = null, db = pool
       type: 'weekly_card',
       entityType: 'user',
       entityId: userId,
-      title: '🏆 Entras en el Hall of Fame',
-      body: signatureUrl
+      title: auto ? `🏆 Entras en el Hall of Fame ${year}` : '🏆 Entras en el Hall of Fame',
+      body: auto
+        ? `Tienes un récord de ${year} y la carta Hall of Fame ya está en tu álbum. Es tuya mientras nadie te supere: ¡defiéndela!`
+        : signature
         ? 'Tu carta firmada de edición especial Hall of Fame ya está en tu álbum: póntela en el perfil.'
         : 'Tu carta de edición especial Hall of Fame ya está en tu álbum. Mándanos tu firma y la ponemos en tu carta.',
-      data: { screen: 'WeeklyCardsAlbum', card_key: HOF_KEY },
-      dedupeKey: `weekly-card:${userId}:${HOF_SLOT}`,
+      data: { screen: 'WeeklyCardsAlbum', card_key: key },
+      // Un solo aviso por temporada, aunque la pierda y la recupere
+      dedupeKey: `weekly-card:${userId}:${slot}`,
     }).catch((error) => console.error('[hall of fame notify]', error?.message || error));
   }
   return { ...result, status: 'granted' };
@@ -471,26 +495,67 @@ export async function getCardEquipsReport({ db = pool, limit = 150 } = {}) {
  * Quien tiene la carta Hall of Fame pero ya no tiene ningún récord (se lo han
  * superado) la pierde: se borra de su álbum y, si la llevaba puesta como carta
  * o como portada, vuelve a la de por defecto. Empatar no la quita. Sin aviso.
+ * Solo en las temporadas que rotan (2027); las de 2026 no se quitan nunca.
  * memberIds: los que siguen con récord (de listHallOfFameMembers). Sin apply no
  * borra nada: solo dice a quién se le quitaría.
  */
-export async function revokeLapsedHallOfFameCards(memberIds, { db = pool, apply = false } = {}) {
+export async function revokeLapsedHallOfFameCards(memberIds, { year, db = pool, apply = false }) {
+  const { key, slot, auto } = hofSeason(year);
+  if (!auto) return []; // las de 2026 son para siempre
   const keep = new Set([...memberIds].map(Number));
   const [rows] = await db.query(
     `SELECT c.user_id, u.name, CAST(JSON_EXTRACT(c.card_json, '$.hof.no') AS UNSIGNED) AS no
        FROM user_weekly_cards c JOIN users u ON u.id = c.user_id
       WHERE c.week_start = ? AND c.card_key = ?`,
-    [HOF_SLOT, HOF_KEY]
+    [slot, key]
   );
   const lapsed = rows.filter((row) => !keep.has(Number(row.user_id)))
     .map((row) => ({ user_id: Number(row.user_id), name: row.name, no: row.no == null ? null : Number(row.no) }));
   if (!apply) return lapsed.map((r) => ({ ...r, status: 'preview_revoke' }));
   const out = [];
   for (const r of lapsed) {
-    await db.query('DELETE FROM user_weekly_cards WHERE user_id = ? AND week_start = ? AND card_key = ?', [r.user_id, HOF_SLOT, HOF_KEY]);
-    await db.query('UPDATE users SET equipped_card_key = NULL WHERE id = ? AND equipped_card_key = ?', [r.user_id, HOF_KEY]);
-    await db.query('UPDATE users SET equipped_cover = NULL WHERE id = ? AND equipped_cover = ?', [r.user_id, `CARD:${HOF_KEY}`]);
+    await db.query('DELETE FROM user_weekly_cards WHERE user_id = ? AND week_start = ? AND card_key = ?', [r.user_id, slot, key]);
+    await db.query('UPDATE users SET equipped_card_key = NULL WHERE id = ? AND equipped_card_key = ?', [r.user_id, key]);
+    await db.query('UPDATE users SET equipped_cover = NULL WHERE id = ? AND equipped_cover = ?', [r.user_id, `CARD:${key}`]);
     out.push({ ...r, status: 'revoked' });
+  }
+  return out;
+}
+
+// Unos días de margen al acabar el año, por si el acta del último partido llega tarde.
+const HOF_CLOSING_MS = 3 * 24 * 60 * 60 * 1000;
+
+/**
+ * Carta Hall of Fame 2027: se da a quien entra con un récord, se quita a quien
+ * se queda sin ninguno y se pone al día la de quien sigue (récords, totales y
+ * media de la temporada; conserva su número y su firma). Va sola en cada pasada
+ * del reparto. Al acabar el año se queda como esté, para siempre.
+ */
+export async function syncHallOfFameCards({ db = pool, now = new Date() } = {}) {
+  const at = new Date(now).getTime();
+  const out = { granted: 0, revoked: 0, updated: 0 };
+  for (const season of HOF_SEASONS) {
+    if (!season.auto || at < Date.parse(season.from) || at >= Date.parse(season.to) + HOF_CLOSING_MS) continue;
+    const { year, key, slot } = season;
+    const members = await listHallOfFameMembers({ year, db, fresh: true });
+    out.revoked += (await revokeLapsedHallOfFameCards(members.map((m) => m.user_id), { year, db, apply: true })).length;
+    const [rows] = await db.query('SELECT user_id, card_json FROM user_weekly_cards WHERE week_start = ? AND card_key = ?', [slot, key]);
+    const owned = new Map(rows.map((row) => [Number(row.user_id), typeof row.card_json === 'string' ? JSON.parse(row.card_json) : row.card_json]));
+    for (const { user_id: userId } of members) {
+      const card = owned.get(userId);
+      if (!card) {
+        if ((await grantHallOfFameTo(userId, { year, db, apply: true, freshStats: false })).status === 'granted') out.granted += 1;
+        continue;
+      }
+      const stats = await getHallOfFameCardStats(userId, { year, db });
+      if (sameHof(card.hof, stats)) continue;
+      const [[user]] = await db.query('SELECT id, name, nickname, primary_position FROM users WHERE id = ?', [userId]);
+      const base = user && await editionCardBase(db, user);
+      if (!base) continue;
+      const next = { ...base.card, hof: { ...card.hof, records: stats.records, totals: stats.totals } };
+      await db.query('UPDATE user_weekly_cards SET card_json = CAST(? AS JSON) WHERE user_id = ? AND week_start = ? AND card_key = ?', [JSON.stringify(next), userId, slot, key]);
+      out.updated += 1;
+    }
   }
   return out;
 }
@@ -658,7 +723,7 @@ export async function grantClubCards({ db = pool, apply = false, notify = true, 
 // Datos propios de las cartas de edición especial (número de Founder, firma y
 // récords del Hall of Fame): el perfil pinta la carta puesta con las
 // estadísticas de hoy, y esto se le añade para que se vea igual que en el álbum.
-const EDITION_FIELDS = { [FOUNDERS_KEY]: ['founder_no', 'founders_total'], [HOF_KEY]: ['hof'], [PLUS_KEY]: ['plus'] };
+const EDITION_FIELDS = { [FOUNDERS_KEY]: ['founder_no', 'founders_total'], ...Object.fromEntries([...HOF_KEYS].map((key) => [key, ['hof']])), [PLUS_KEY]: ['plus'] };
 
 export async function equippedEditionExtras(db, userId, cardKey) {
   const fields = EDITION_FIELDS[cardKey] || (CLUB_CARD_KEYS.has(cardKey) ? ['club'] : null);
@@ -719,7 +784,9 @@ export async function runWeeklyCards(now = new Date(), { db = pool } = {}) {
   const plus = plusCardsAuto() ? await syncPlusCards({ db, apply: true }) : [];
   const plusGranted = plus.filter((r) => r.status === 'granted').length;
   const plusRevoked = plus.filter((r) => r.status === 'revoked').length;
-  return { granted, reminded, clubs, plusGranted, plusRevoked };
+  // Carta Hall of Fame de la temporada en juego: rota con los récords
+  const hof = await syncHallOfFameCards({ db, now });
+  return { granted, reminded, clubs, plusGranted, plusRevoked, hof };
 }
 
 let started = false;
@@ -732,7 +799,8 @@ export function startWeeklyCardsScheduler() {
     if (running) return;
     running = true;
     try {
-      const { granted, reminded, plusGranted, plusRevoked } = await runWeeklyCards();
+      const { granted, reminded, plusGranted, plusRevoked, hof } = await runWeeklyCards();
+      if (hof.granted || hof.revoked) console.log(`[weeklyCards] carta Hall of Fame: ${hof.granted} dadas, ${hof.revoked} quitadas`);
       if (granted || reminded) console.log(`[weeklyCards] cartas ${granted}, avisos ${reminded}`);
       if (plusGranted || plusRevoked) console.log(`[weeklyCards] carta Plus: ${plusGranted} dadas, ${plusRevoked} quitadas`);
       markSchedulerSuccess(SCHEDULER);

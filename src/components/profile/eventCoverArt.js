@@ -1513,6 +1513,7 @@ const hofcData = (extras) => {
   const hof = extras?.hof || null;
   return {
     no: hof?.no || null,
+    year: hof?.season || null, // las de 2026 no lo llevan
     records: Array.isArray(hof?.records) ? hof.records : [],
     signature: hof?.signature || hof?.signature_url || null,
     // Sin firma todavía: su nombre en letra manuscrita en la línea de firmar
@@ -1591,7 +1592,7 @@ const hallOfFameCover = {
   draw: (id, clock, live, extras) => {
     const { cx, cy } = HOFC;
     const P = HOFC_PLATE;
-    const { no, records, signature, name } = hofcData(extras);
+    const { no, year, records, signature, name } = hofcData(extras);
     const signed = Boolean(signature || name);
     const inscription = hofcInscription(records);
     return (
@@ -1608,7 +1609,7 @@ const hallOfFameCover = {
         <HofcTrophy id={id} no={no} />
 
         {/* El galardón: nombre y placa grabada */}
-        <SvgText x={75} y={33} fontSize={6.3} fontWeight="800" fill="#f5d27a" letterSpacing={2.2}>GALARDÓN · EASYFUTBOL</SvgText>
+        <SvgText x={75} y={33} fontSize={6.3} fontWeight="800" fill="#f5d27a" letterSpacing={2.2}>{year > 2026 ? `GALARDÓN · TEMPORADA ${year}` : 'GALARDÓN · EASYFUTBOL'}</SvgText>
         <SvgText x={73} y={55} fontFamily={GALA_FONT} fontWeight="700" fontSize={21} letterSpacing={0.4} fill={`url(#${id}-htitle)`}>Hall of Fame</SvgText>
         <Rect x={P.x} y={P.y} width={P.w} height={P.h} rx={1.5} fill={`url(#${id}-hplate)`} stroke={`url(#${id}-hgold)`} strokeWidth={1.1} />
         <Rect x={P.x + 2.2} y={P.y + 2.2} width={P.w - 4.4} height={P.h - 4.4} rx={0.8} fill="none" stroke="#f5d27a" strokeWidth={0.35} opacity={0.6} />

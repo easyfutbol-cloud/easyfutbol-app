@@ -4,7 +4,8 @@ import { pool } from '../config/db.js';
 import { createSocialNotification } from './socialService.js';
 import { activePlusSql } from './subscriptionService.js';
 import { computeLineupCard } from './playerCardService.js';
-import { PUBLIC_LINK_BASE, getSeasonStatsForUsers } from './profileShareService.js';
+import { PUBLIC_LINK_BASE } from './profileShareService.js';
+import { getCardStatsForUsers } from './cardSeasonService.js';
 import { markSchedulerFailure, markSchedulerSuccess, registerScheduler } from './operationalHealthService.js';
 import { isSendingHour } from './retentionRules.js';
 import { computeStandings, findOvertaken, isLeagueComplete } from './friendLeagueRules.js';
@@ -160,7 +161,7 @@ export async function getLeagueDetail(db, leagueId, userId) {
   const memberById = new Map(members.map((member) => [member.user_id, member]));
   // Misma media que en el perfil, sin atributos: no es necesario enseñarlos aquí.
   const accepted = members.filter((member) => member.status === 'accepted');
-  const seasonStats = await getSeasonStatsForUsers(db, accepted.map((member) => member.user_id));
+  const seasonStats = await getCardStatsForUsers(db, accepted.map((member) => member.user_id));
   const cards = new Map(accepted.map((member) => [member.user_id, computeLineupCard(seasonStats.get(member.user_id), member.primary_position, null)]));
   detail.standings = standings.entries.map(({ user_ids: userIds, key: _key, ...entry }) => ({
     ...entry,

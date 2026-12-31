@@ -121,3 +121,17 @@ test('empate: en la pantalla salen todos, el último en llegar primero, con su f
   assert.deepEqual(hallOfFameMembers([{ hall, place: null }]).map((m) => m.user_id).sort(), [1, 2, 3]);
   for (const id of [1, 2, 3]) assert.ok(playerPlaques(hall, id).some((p) => p.key === 'goals_match'));
 });
+
+test('temporadas: los récords empiezan de cero, los clubes no', async () => {
+  const { seasonHall } = await import('../src/services/hallOfFameRules.js');
+  const old = Array.from({ length: 24 }, (_, i) => row(i + 1, new Date(Date.UTC(2026, 3, 10 + i)).toISOString().slice(0, 10), 1, { goals: 2 }));
+  const fresh = [row(100, '2027-01-05', 1, { goals: 1 }), row(100, '2027-01-05', 2, { goals: 3 })];
+  const career = buildHallOfFame([...old, ...fresh]);
+  const hall = seasonHall(career, buildHallOfFame(fresh));
+  assert.deepEqual(ids(record(hall, 'goals')), [2]);
+  assert.equal(record(hall, 'goals').value, 3);
+  const view = presentHallOfFame(hall, { users: new Map([[1, { name: 'Ana' }], [2, { name: 'Luis' }]]), viewerId: 1 });
+  assert.equal(view.clubs.find((c) => c.key === 'matches').me.value, 25);
+  assert.equal(hallOfFameCardStats(hall, 1).totals.goals, 1);
+  assert.equal(playerPlaques(hall, 2, { year: 2027, place: 'Asturias' })[0].title, 'Más partidos 2027 (Asturias)');
+});

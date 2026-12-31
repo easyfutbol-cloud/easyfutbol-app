@@ -1,4 +1,4 @@
-import { getSeasonStatsForUsers } from './profileShareService.js';
+import { getCardStatsForUsers } from './cardSeasonService.js';
 import { computePlayerCard } from './playerCardService.js';
 import { buildTeamDuel } from './teamDuelRules.js';
 
@@ -18,7 +18,7 @@ export async function getTeamDuel(db, matchId, userId) {
      GROUP BY u.id, u.name, u.avatar_url, u.primary_position ORDER BY MIN(i.id)`,
     [matchId]
   );
-  const stats = await getSeasonStatsForUsers(db, rows.map((row) => row.user_id));
+  const stats = await getCardStatsForUsers(db, rows.map((row) => row.user_id));
   const players = rows.map((row) => {
     const season = stats.get(row.user_id);
     return { ...row, card: season ? computePlayerCard(season, row.primary_position) : null };

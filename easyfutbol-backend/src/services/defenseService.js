@@ -2,7 +2,7 @@
 // los partidos con marcador fiable: todos los goles apuntados con equipo y un
 // marcador que coincide con el resultado oficial del jugador.
 const CACHE_MS = 10 * 60 * 1000;
-let cached = null;
+const cached = new Map(); // since ('' = todos los partidos) → { at, index }
 
 /**
  * goalRows: { match_id, white, black, unknown }  (goles por equipo en cada partido)
@@ -52,11 +52,12 @@ export function buildDefenseIndex(goalRows, playerRows) {
   return { average: counted.size ? goals / (counted.size * 2) : 0, matches: counted.size, byUser, byUserMatch };
 }
 
-async function loadIndex(db) {
+async function loadIndex(db, since) {
   const [goalRows] = await db.query(
     `SELECT match_id, SUM(team_color='white') AS white, SUM(team_color='black') AS black,
             SUM(team_color IS NULL) AS \`unknown\`
-     FROM match_live_events WHERE type='goal' GROUP BY match_id`
+     FROM match_live_events WHERE type='goal'${since ? ' AND match_id IN (SELECT id FROM matches WHERE starts_at >= ?)' : ''} GROUP BY match_id`,
+    since ? [since] : []
   );
   if (!goalRows.length) return buildDefenseIndex([], []);
   // Quien tiene entradas de los dos equipos sin asignar queda sin equipo y no cuenta.
@@ -76,12 +77,13 @@ async function loadIndex(db) {
   return buildDefenseIndex(goalRows, playerRows);
 }
 
-/** Índice con caché de 10 minutos. Si falla, la media se calcula como antes. */
-export async function getDefenseIndex(db) {
-  if (cached && Date.now() - cached.at < CACHE_MS) return cached.index;
+/** Índice con caché de 10 minutos (since: solo partidos desde esa fecha). Si falla, la media se calcula como antes. */
+export async function getDefenseIndex(db, since = null) {
+  const hit = cached.get(since || '');
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.index;
   try {
-    const index = await loadIndex(db);
-    cached = { at: Date.now(), index };
+    const index = await loadIndex(db, since);
+    cached.set(since || '', { at: Date.now(), index });
     return index;
   } catch (error) {
     console.error('[defenseService]', error?.message || error);

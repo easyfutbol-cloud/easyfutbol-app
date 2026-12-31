@@ -4,7 +4,7 @@ import { resolveSocialAvatarUrl } from '../social/SocialComponents';
 import { avatarSource } from '../../utils/defaultAvatar';
 import PlayerCard, { CARD_RATIO } from '../profile/PlayerCard';
 import WeeklyCard from '../profile/WeeklyCard';
-import { CARD_BY_KEY } from '../../utils/weeklyCards';
+import { CARD_BY_KEY, cardWithoutRating } from '../../utils/weeklyCards';
 
 /**
  * La plantilla naranja de "El 8 semanal" con una carta (o foto) por hueco.
@@ -47,10 +47,10 @@ function PlayerPin({ player, spot, containerWidth, onOpen }) {
       >
         {/* Su carta especial si lleva una puesta, quieta (el campo se comparte como imagen) y en versión
             compacta como la clásica: sin estadísticas y con la sede. */}
-        {player.equipped_card_key && CARD_BY_KEY[player.equipped_card_key] && !player.card.provisional ? (
+        {player.equipped_card_key && CARD_BY_KEY[player.equipped_card_key] ? (
           <WeeklyCard
             theme={CARD_BY_KEY[player.equipped_card_key]}
-            card={player.card}
+            card={cardWithoutRating(player.card)}
             name={player.name}
             nickname={player.nickname}
             avatarUrl={player.avatar_url}

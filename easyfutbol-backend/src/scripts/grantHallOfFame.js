@@ -12,8 +12,8 @@
 //   npm run hof:grant -- --all --dry-run --json
 //
 // Dársela a todos (con aviso en el móvil; a quien ya la tiene no le cambia nada).
-// Además, a quien tenía la carta y ya no tiene ningún récord (se lo han
-// superado) se le quita. Empatar no la quita. El --dry-run dice a quién:
+// Este script reparte la carta de 2026: solo cuentan los partidos de 2026 y no se
+// le quita a nadie. La de 2027 se da y se quita sola (syncHallOfFameCards).
 //
 //   npm run hof:grant -- --all
 //
@@ -30,7 +30,7 @@
 import fs from 'fs';
 import path from 'path';
 import { pool } from '../config/db.js';
-import { grantHallOfFameTo, revokeLapsedHallOfFameCards } from '../services/weeklyCardService.js';
+import { grantHallOfFameTo } from '../services/weeklyCardService.js';
 import { listHallOfFameMembers } from '../services/hallOfFameService.js';
 
 const arg = (name) => {
@@ -51,8 +51,6 @@ const MESSAGES = {
   already: 'ya tiene la carta Hall of Fame',
   preview_signature: 'ya tiene la carta; sin --dry-run se le cambiaría la firma',
   signature_updated: 'firma cambiada',
-  preview_revoke: 'ya no tiene ningún récord: sin --dry-run se le quitaría la carta',
-  revoked: 'ya no tiene ningún récord: carta quitada',
 };
 const LABELS = { matches: 'partidos', goals: 'goles', assists: 'asistencias', mvps: 'MVP', saves: 'paradas', week_streak: 'semanas seguidas' };
 
@@ -84,7 +82,7 @@ function printOne(r) {
 }
 
 async function grantAll() {
-  const members = await listHallOfFameMembers({ fresh: true });
+  const members = await listHallOfFameMembers({ year: 2026, fresh: true });
   console.log(`${members.length} jugadores con récord en el Hall of Fame (general, Valladolid o Asturias)\n`);
   const counts = {};
   let nextNo = null;
@@ -106,13 +104,6 @@ async function grantAll() {
     }
     const no = r.hof?.no ? `Nº ${String(r.hof.no).padStart(2, ' ')}` : '     ';
     console.log(`${no}  ${(r.name || '(sin nombre)').padEnd(26)} [${r.user_id}]  ${r.sede || ''}  · ${recordText(r.hof?.records || member.records)}  → ${MESSAGES[r.status] || r.status}`);
-  }
-  // Quien ya no tiene récord pierde la carta.
-  const lapsed = await revokeLapsedHallOfFameCards(members.map((m) => m.user_id), { apply: !dryRun });
-  if (lapsed.length) console.log('');
-  for (const r of lapsed) {
-    counts[r.status] = (counts[r.status] || 0) + 1;
-    console.log(`Nº ${String(r.no ?? '?').padStart(2, ' ')}  ${(r.name || '(sin nombre)').padEnd(26)} [${r.user_id}]  → ${MESSAGES[r.status]}`);
   }
   console.log(`\nResumen: ${Object.entries(counts).map(([k, v]) => `${v} ${MESSAGES[k] || k}`).join(' · ')}`);
 }

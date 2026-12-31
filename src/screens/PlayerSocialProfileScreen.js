@@ -322,8 +322,8 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
     </TouchableOpacity>
     {isOwner && publicData.card_outlook ? <CardOutlook outlook={publicData.card_outlook} /> : <Text style={styles.cardHint}>
       {card.provisional
-        ? `${isOwner ? 'Juega' : 'Le faltan'} ${3 - card.matches_played} ${3 - card.matches_played === 1 ? 'partido' : 'partidos'} más para ${isOwner ? 'desbloquear tu' : 'tener su'} media`
-        : `Calculada con goles, asistencias, paradas, victorias y MVPs de ${isOwner ? 'tus' : 'sus'} partidos`}
+        ? `${isOwner ? 'Juega' : 'Le faltan'} ${3 - card.matches_played} ${3 - card.matches_played === 1 ? 'partido' : 'partidos'} más ${card.season ? `en ${card.season} ` : ''}para ${isOwner ? 'desbloquear tu' : 'tener su'} media`
+        : `Calculada con goles, asistencias, paradas, victorias y MVPs de ${isOwner ? 'tus' : 'sus'} partidos${card.season ? ` de ${card.season}` : ''}`}
     </Text>}
     <TouchableOpacity onPress={() => navigation.navigate('CardRatingInfo', { position: card.position, isOwner })} style={styles.cardInfoLink} accessibilityRole="button">
       <Ionicons name="help-circle-outline" size={15} color={accent.color} />
@@ -390,7 +390,7 @@ export default function PlayerSocialProfileScreen({ navigation, route }) {
           <PlayerTitleBadge title={cosmetics.title} />
           {streak?.current > 0 ? <View style={[styles.streakPill, { backgroundColor: accent.color }]}><Ionicons name="flame" size={14} color="#fff" /><Text style={styles.streakPillText}>{streak.current} {streak.current === 1 ? 'semana' : 'semanas'}</Text></View> : null}
           {heroCard && isOwner && publicData.card_outlook ? <View style={styles.outlookWrap}><CardOutlook outlook={publicData.card_outlook} /></View> : null}
-          {heroCard && heroCard.provisional ? <Text style={styles.cardHint}>{`${isOwner ? 'Juega' : 'Le faltan'} ${3 - heroCard.matches_played} ${3 - heroCard.matches_played === 1 ? 'partido' : 'partidos'} más para ${isOwner ? 'desbloquear tu' : 'tener su'} media`}</Text> : null}
+          {heroCard && heroCard.provisional ? <Text style={styles.cardHint}>{`${isOwner ? 'Juega' : 'Le faltan'} ${3 - heroCard.matches_played} ${3 - heroCard.matches_played === 1 ? 'partido' : 'partidos'} más ${heroCard.season ? `en ${heroCard.season} ` : ''}para ${isOwner ? 'desbloquear tu' : 'tener su'} media`}</Text> : null}
           {publicData.user?.bio ? <Text style={styles.bio}>{publicData.user.bio}</Text> : null}
           {chips.length ? <View style={styles.chips}>{chips.map((chip) => <View key={chip} style={styles.chip}><Text style={styles.chipText}>{chip}</Text></View>)}</View> : null}
 

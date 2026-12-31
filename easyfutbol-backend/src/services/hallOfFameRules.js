@@ -100,6 +100,12 @@ export function buildHallOfFame(rows, { savesSince = null } = {}) {
   };
 }
 
+/**
+ * El Hall of Fame de una temporada: los récords son solo de esa temporada; los
+ * clubes (y el progreso hacia ellos), de toda la carrera.
+ */
+export const seasonHall = (career, season) => ({ ...career, records: season.records, seasonTotals: season.totals });
+
 const unitFor = (record) => record.unit[record.value === 1 ? 0 : 1];
 
 /** Lo que ve un jugador: con nombres, sin bloqueados y con su propio progreso. */
@@ -141,13 +147,13 @@ export function presentHallOfFame(hall, { users, viewerId, hiddenIds = new Set()
 }
 
 /** Placas de un jugador para su perfil. visibleStats null = es su propio perfil. */
-export function playerPlaques(hall, userId, { visibleStats = null, place = null } = {}) {
+export function playerPlaques(hall, userId, { visibleStats = null, place = null, year = null } = {}) {
   const shows = (stat) => !stat || !visibleStats || visibleStats.includes(stat);
   const records = hall.records
     .filter((record) => shows(record.stat) && record.holders.some((h) => h.user_id === userId))
     .map((record) => ({
       type: 'record', key: record.key, emoji: record.emoji,
-      title: place ? `${record.title} (${place})` : record.title,
+      title: `${record.title}${year ? ` ${year}` : ''}${place ? ` (${place})` : ''}`,
       detail: `Récord: ${record.value} ${unitFor(record)}`,
     }));
   if (place) return records;
@@ -185,7 +191,7 @@ export function hallOfFameMembers(halls) {
   const ids = new Set();
   for (const { hall } of halls) for (const record of hall?.records || []) for (const h of record.holders) ids.add(Number(h.user_id));
   return [...ids]
-    .map((userId) => ({ user_id: userId, records: heldRecords(halls, userId), matches: general?.totals.get(userId)?.matches || 0 }))
+    .map((userId) => ({ user_id: userId, records: heldRecords(halls, userId), matches: (general?.seasonTotals || general?.totals)?.get(userId)?.matches || 0 }))
     .sort((a, b) => b.records.length - a.records.length || b.matches - a.matches || a.user_id - b.user_id);
 }
 
@@ -195,7 +201,7 @@ export function hallOfFameMembers(halls) {
  * ha jugado. sedeHalls: [{ hall, place }] de cada sede.
  */
 export function hallOfFameCardStats(hall, userId, sedeHalls = []) {
-  const t = hall.totals.get(Number(userId));
+  const t = (hall.seasonTotals || hall.totals).get(Number(userId));
   if (!t) return null;
   return {
     totals: {

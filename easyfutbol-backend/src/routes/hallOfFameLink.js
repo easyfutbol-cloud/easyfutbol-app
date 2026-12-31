@@ -5,6 +5,7 @@
 // que /jugador/<slug> y /liga/<código>.
 import { Router } from 'express';
 import { listHallOfFameMembers } from '../services/hallOfFameService.js';
+import { HOF_SEASONS } from '../services/weeklyCardRules.js';
 import { PUBLIC_LINK_BASE } from '../services/profileShareService.js';
 
 const router = Router();
@@ -17,7 +18,10 @@ const DESCRIPTION = 'Los récords de EasyFutbol y los jugadores que han hecho hi
 router.get('/hall-of-fame', async (req, res) => {
   let members = 0;
   try {
-    members = (await listHallOfFameMembers()).length;
+    // Quien ha entrado en cualquier temporada, sin repetir
+    const ids = new Set();
+    for (const { year } of HOF_SEASONS) for (const m of await listHallOfFameMembers({ year })) ids.add(m.user_id);
+    members = ids.size;
   } catch (error) {
     console.error('[GET /hall-of-fame]', error);
   }

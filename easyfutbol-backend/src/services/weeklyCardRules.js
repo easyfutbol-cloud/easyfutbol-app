@@ -30,6 +30,36 @@ export const ASTURIAS_FOUNDING_MATCHES = 4;
 // que nunca es lunes.
 export const HOF_KEY = '2026-hall-of-fame';
 export const HOF_SLOT = '2026-12-31';
+// Temporadas del Hall of Fame: los récords empiezan de cero cada una. La de 2026
+// queda cerrada y su carta es para siempre. La de 2027 se da sola desde el
+// primer partido y rota: quien pierde todos sus récords la pierde, hasta que
+// acaba el año (from/to en UTC = medianoche de Madrid). Para 2028, añadir su
+// línea y su diseño en la app.
+export const HOF_SEASONS = [
+  { year: 2026, key: HOF_KEY, slot: HOF_SLOT, from: null, to: '2026-12-31T23:00:00Z', auto: false },
+  { year: 2027, key: '2027-hall-of-fame', slot: '2027-12-31', from: '2026-12-31T23:00:00Z', to: '2027-12-31T23:00:00Z', auto: true },
+];
+export const HOF_KEYS = new Set(HOF_SEASONS.map((s) => s.key));
+export const hofSeason = (year) => HOF_SEASONS.find((s) => s.year === Number(year)) || null;
+/** La temporada en juego (o la última que hay, si aún no se ha preparado la siguiente). */
+export function currentHofSeason(now = new Date()) {
+  const at = new Date(now).getTime();
+  return HOF_SEASONS.filter((s) => !s.from || at >= Date.parse(s.from)).pop();
+}
+/** Número de la carta: el siguiente o, si la carta rota, el primero libre. */
+export function nextHofNumber(taken, reuse) {
+  if (!reuse) return Math.max(0, ...taken) + 1;
+  let no = 1;
+  while (taken.includes(no)) no += 1;
+  return no;
+}
+/** ¿La carta guardada ya tiene estos récords y totales? (MySQL no respeta el orden de las claves). */
+export const sameHof = (saved, stats) => {
+  const text = (h) => JSON.stringify([
+    Object.entries(h?.totals || {}).sort(), (h?.records || []).map((r) => [r.key, r.value, r.place || null]),
+  ]);
+  return text(saved) === text(stats);
+};
 // Plus (edición especial): la tiene quien es Plus mientras lo sea. Se da sola
 // al hacerse Plus y se quita sola al acabar la suscripción (vuelve si renueva).
 // Mismo truco de día que nunca es lunes.
@@ -91,7 +121,7 @@ export const EVENT_KEYS = new Set([
   '2027-w33', '2027-w38-asturias', '2027-w41', '2027-w42-valladolid', '2027-w47', '2027-w48', '2027-w49',
 ]);
 /** ¿Esta carta trae portada? (legendarias, de evento, Founders, Hall of Fame, Plus y Nicaragua). */
-export const hasEventCover = (key) => LEGENDARY_KEYS.has(key) || EVENT_KEYS.has(key) || key === FOUNDERS_KEY || key === HOF_KEY || key === PLUS_KEY || key === NICARAGUA_KEY;
+export const hasEventCover = (key) => LEGENDARY_KEYS.has(key) || EVENT_KEYS.has(key) || key === FOUNDERS_KEY || HOF_KEYS.has(key) || key === PLUS_KEY || key === NICARAGUA_KEY;
 export const WEEKS_BY_SEDE = new Set([16, 20, 28, 32, 36, 38, 42]);
 export const SEDES = ['valladolid', 'asturias'];
 
@@ -137,7 +167,7 @@ export function cardForWeek(weekStart, sede = 'valladolid') {
 
 /** Todas las claves de carta que existen (para validar "ponérmela"). */
 export function isKnownCardKey(key) {
-  if (key === WELCOME_KEY || key === FOUNDERS_KEY || key === HOF_KEY || key === PLUS_KEY || key === NICARAGUA_KEY || CLUB_CARD_KEYS.has(key)) return true;
+  if (key === WELCOME_KEY || key === FOUNDERS_KEY || HOF_KEYS.has(key) || key === PLUS_KEY || key === NICARAGUA_KEY || CLUB_CARD_KEYS.has(key)) return true;
   const match = /^2027-w(\d{1,2})(?:-(valladolid|asturias))?$/.exec(String(key || ''));
   if (!match) return false;
   const week = Number(match[1]);
@@ -218,6 +248,7 @@ export const CARD_TITLES = {
   '2026-fin-de-ano': 'Fin de año 2026',
   '2026-founders': 'Founders',
   '2026-hall-of-fame': 'Hall of Fame',
+  '2027-hall-of-fame': 'Hall of Fame 2027',
   '2026-plus': 'Plus',
   '2026-nicaragua': 'Nicaragua',
   '2026-club-matches-25': 'Club 25 partidos',
