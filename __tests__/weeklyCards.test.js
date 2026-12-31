@@ -1,9 +1,15 @@
 import { WEEKLY_CARDS_2027, SPECIAL_CARDS } from '../src/utils/weeklyCardCalendar2027';
 import { albumMonths, currentWeekStart, keyFor, slotState, CARD_BY_KEY } from '../src/utils/weeklyCards';
-import { CARD_TITLES, EVENT_KEYS, LEGENDARY_KEYS, WEEKS_BY_SEDE } from '../easyfutbol-backend/src/services/weeklyCardRules';
+import { REYES_CHALLENGES, REYES_KEY, REYES_WEEK } from '../src/components/profile/reyesTeaserDates';
+import { CARD_TITLES, CHALLENGES, EVENT_KEYS, LEGENDARY_KEYS, WEEKS_BY_SEDE, cardForWeek } from '../easyfutbol-backend/src/services/weeklyCardRules';
 
 describe('cartas semanales: app y servidor usan el mismo calendario', () => {
   const all = [...SPECIAL_CARDS, ...WEEKLY_CARDS_2027];
+
+  it('el adelanto de Reyes cuenta los mismos retos y la misma semana', () => {
+    expect(REYES_CHALLENGES).toEqual(Object.fromEntries(Object.entries(CHALLENGES).map(([pos, c]) => [pos, c.text])));
+    expect(cardForWeek(REYES_WEEK).key).toBe(REYES_KEY);
+  });
 
   it('las legendarias coinciden', () => {
     const app = all.filter((card) => card.level === 'legendary').map((card) => card.key).sort();

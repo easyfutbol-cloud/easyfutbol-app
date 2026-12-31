@@ -13,6 +13,7 @@ import EquippedPlayerCard from '../profile/EquippedPlayerCard';
 import WrappedBanner from '../wrapped/WrappedBanner';
 import FinDeAnoTeaser from '../profile/FinDeAnoTeaser';
 import { teaserPhase } from '../profile/finDeAnoTeaserDates';
+import ReyesTeaser from '../profile/ReyesTeaser';
 import { isWrappedSeason } from '../../utils/wrapped';
 import LineupVoteCard from './LineupVoteCard';
 import ReportHomeCard from './ReportHomeCard';
@@ -237,6 +238,12 @@ export default function HomeDashboard({ navigation, isLogged, isFocused, require
       )}
 
       {isLogged ? <LineupVoteCard state={lineupState} navigation={navigation} /> : null}
+
+      {/* Carta de Reyes: diseño y cómo conseguirla. Desaparece al ganarla o al acabar el 10 de enero */}
+      {isLogged ? (
+        <ReyesTeaser active={isFocused} name={displayName} avatarUrl={publicUrl(avatar)}
+          onMatches={() => goTo(navigation, 'Matchs')} onPosition={() => navigation.navigate('SportProfile')} />
+      ) : null}
 
       {/* Una sola tarjeta de temporada: la carta de fin de año y, si no, el wrapped */}
       {isLogged && teaserPhase(now.getTime()) ? (

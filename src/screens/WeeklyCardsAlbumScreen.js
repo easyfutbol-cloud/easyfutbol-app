@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { StackActions, useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path } from 'react-native-svg';
@@ -18,6 +18,8 @@ import { FinDeAnoAlbumSlot } from '../components/profile/FinDeAnoTeaser';
 import { HofSignatureButton, HofSignatureHelp, hofNeedsSignature } from '../components/profile/HofSignatureHelp';
 import PlusSignatureSheet, { PlusSignatureButton } from '../components/profile/PlusSignatureSheet';
 import { teaserPhase } from '../components/profile/finDeAnoTeaserDates';
+import ReyesTeaser, { ReyesAlbumSlot, ReyesTeaserModal } from '../components/profile/ReyesTeaser';
+import { REYES_WEEK, reyesPhase, reyesStatus } from '../components/profile/reyesTeaserDates';
 import {
   CARD_BY_KEY, MONTH_NAMES, PLUS_CARD_KEY, POSITION_NAMES, VIA_LABELS, albumMonths, currentWeekStart, isSpecialCard, keyFor, shortDate, slotState,
 } from '../utils/weeklyCards';
@@ -62,10 +64,14 @@ const monthYear = (day) => {
   return y && m ? `${MONTH_NAMES[m - 1].toLowerCase()} ${y}` : null;
 };
 
-function Slot({ slot, state, owned, theme, width, mine, equipped, player, onOpen, sealed = false, onUnpack, label: customLabel }) {
+function Slot({ slot, state, owned, theme, width, mine, equipped, player, onOpen, sealed = false, onUnpack, onReyes, label: customLabel }) {
   const label = customLabel || (slot.week ? `Sem ${slot.week} · ${shortDate(slot.week_start)}` : 'Fin de año');
+  // Reyes sin ganar: se ve el diseño y, al tocarlo, cómo conseguirla
+  const reyes = Boolean(onReyes) && mine && state !== 'earned' && slot.week_start === REYES_WEEK && Boolean(reyesPhase());
   let body;
-  if (state !== 'earned' && slot.week === null && teaserPhase()) {
+  if (reyes) {
+    body = <ReyesAlbumSlot width={width} name={player.name} avatarUrl={player.avatarUrl} />;
+  } else if (state !== 'earned' && slot.week === null && teaserPhase()) {
     // Fin de año aún sin repartir: silueta hasta el 20 de diciembre, luego el diseño.
     body = <FinDeAnoAlbumSlot width={width} name={player.name} avatarUrl={player.avatarUrl} />;
   } else if (sealed) {
@@ -102,16 +108,16 @@ function Slot({ slot, state, owned, theme, width, mine, equipped, player, onOpen
   return (
     <TouchableOpacity
       style={[styles.slot, { width }]}
-      onPress={sealed ? () => onUnpack(owned) : state === 'earned' ? () => onOpen(owned) : undefined}
-      disabled={state !== 'earned'}
+      onPress={reyes ? onReyes : sealed ? () => onUnpack(owned) : state === 'earned' ? () => onOpen(owned) : undefined}
+      disabled={state !== 'earned' && !reyes}
       activeOpacity={0.85}
-      accessibilityRole={state === 'earned' ? 'button' : 'text'}
-      accessibilityLabel={sealed ? 'Abrir tu carta nueva' : state === 'earned' ? `Ver la carta ${theme?.title}` : `${label}: ${state === 'missed' ? 'sin carta' : state === 'current' ? 'esta semana' : 'por llegar'}`}
+      accessibilityRole={state === 'earned' || reyes ? 'button' : 'text'}
+      accessibilityLabel={reyes ? 'Carta de Reyes: ver cómo conseguirla' : sealed ? 'Abrir tu carta nueva' : state === 'earned' ? `Ver la carta ${theme?.title}` : `${label}: ${state === 'missed' ? 'sin carta' : state === 'current' ? 'esta semana' : 'por llegar'}`}
     >
       {body}
       <Text style={styles.slotLabel} numberOfLines={1}>{sealed ? 'Sin abrir' : label}</Text>
       {sealed ? <Text style={styles.slotSpecial}>Toca para abrirla</Text> : null}
-      {theme?.level === 'legendary' && !sealed && state !== 'future' ? <Text style={styles.slotLegend}>Legendaria</Text> : null}
+      {reyes ? <Text style={styles.slotLegend}>Cómo conseguirla</Text> : theme?.level === 'legendary' && !sealed && state !== 'future' ? <Text style={styles.slotLegend}>Legendaria</Text> : null}
       {theme?.level === 'special' && !sealed ? <Text style={styles.slotSpecial}>Edición especial</Text> : null}
     </TouchableOpacity>
   );
@@ -166,6 +172,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
   const [signPlus, setSignPlus] = useState(false);
   const closeOpen = () => { setOpen(null); setSignHelp(false); setSignPlus(false); };
   const [saving, setSaving] = useState(false);
+  const [reyesOpen, setReyesOpen] = useState(false);
   // Cartas nuevas sin abrir: en el álbum salen como sobre. unpacking: las que se abren ahora.
   const [sealed, setSealed] = useState([]);
   const [unpacking, setUnpacking] = useState([]);
@@ -249,6 +256,12 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
   };
   const packSlot = (owned) => ({ sealed: Boolean(owned) && sealed.includes(owned.key), onUnpack: (card) => setUnpacking([card]) });
 
+  const goMatches = () => {
+    const exists = navigation.getState()?.routes?.some((r) => r.name === 'Matchs');
+    navigation.dispatch(exists ? StackActions.popTo('Matchs') : StackActions.push('Matchs'));
+  };
+  const goPosition = () => navigation.navigate('SportProfile');
+
   const signed = album?.signature ? { signature: album.signature } : null; // firma todas sus cartas (Plus)
   const openTheme = open ? CARD_BY_KEY[open.key] : null;
   const openWidth = open ? Math.min(screenWidth - 80, 300, (screenHeight - (mine && (hofNeedsSignature(open.card) || open.key === PLUS_CARD_KEY) ? 470 : 400)) / 1.45) : 0;
@@ -269,8 +282,9 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
             <Text style={styles.rules}>Cada semana hay una carta nueva. Es tuya si juegas 2 partidos o cumples el reto de tu posición en uno, también en las legendarias. La que no consigas esa semana, se pierde.</Text>
           ) : null}
           {mine ? (
-            <CurrentWeek current={album.current} position={album.position} positionFrom={album.position_counts_from} challenges={album.challenges} onChoosePosition={() => navigation.navigate('SportProfile')} />
+            <CurrentWeek current={album.current} position={album.position} positionFrom={album.position_counts_from} challenges={album.challenges} onChoosePosition={goPosition} />
           ) : null}
+          {mine ? <ReyesTeaser album={album} name={player.name} avatarUrl={player.avatarUrl} onMatches={goMatches} onPosition={goPosition} /> : null}
           {specials.length || showPlusSlot ? (
             <View style={styles.month}>
               <View style={styles.rowBetween}>
@@ -304,7 +318,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
                     const theme = CARD_BY_KEY[owned?.key || keyFor(slot.week, album.sede)];
                     return (
                       <Slot key={slot.week_start} slot={slot} state={state} owned={owned} theme={theme} width={tile} mine={mine} {...packSlot(owned)}
-                        equipped={owned && owned.key === album.equipped_card_key} player={player} onOpen={setOpen} />
+                        equipped={owned && owned.key === album.equipped_card_key} player={player} onOpen={setOpen} onReyes={() => setReyesOpen(true)} />
                     );
                   })}
                 </View>
@@ -314,6 +328,7 @@ export default function WeeklyCardsAlbumScreen({ navigation, route }) {
         </ScrollView>
       ) : null}
 
+      <ReyesTeaserModal visible={reyesOpen} onClose={() => setReyesOpen(false)} name={player.name} avatarUrl={player.avatarUrl} status={reyesStatus(album)} onMatches={goMatches} onPosition={goPosition} />
       <PackOpening
         item={unpacking[0]} player={player} look={signed} equippedKey={album?.equipped_card_key} left={unpacking.length - 1}
         onOpened={opened}
