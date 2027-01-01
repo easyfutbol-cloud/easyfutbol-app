@@ -10,6 +10,7 @@ import PlusShowcase from '../components/profile/PlusShowcase';
 import PackOpening from '../components/profile/PackOpening';
 import ReportTeaser from '../components/plus/ReportTeaser';
 import LockerCard from '../components/plus/look/LockerCard';
+import SavingsCalculator from '../components/plus/SavingsCalculator';
 import TenurePath from '../components/plus/TenurePath';
 import { PLUS } from '../components/plus/plusTheme';
 import { markPackOpened, offeredPacks, openedPacks, markPacksOffered, pendingPacks, storedUser } from '../utils/cardPacks';
@@ -368,6 +369,7 @@ export default function PlusScreen({ navigation }) {
           )}
         </TouchableOpacity>
       </LinearGradient>
+      <SavingsCalculator plan={plan} location={locations.find((item) => Number(item.id) === Number(selectedLocationId)) || locations[0]} />
       {raffle}
     </>
   );
