@@ -22,9 +22,8 @@ const VARIANTS = {
   },
 };
 
-// Acceso al wrapped (personal o de la comunidad). `always` lo muestra también
-// fuera de la temporada (p. ej. en Estadísticas); si no, solo sale en
-// diciembre y enero.
+// Acceso al wrapped (personal o de la comunidad). Solo sale en
+// temporada (ver utils/wrapped.js); `always` lo fuerza en las vistas previas.
 export default function WrappedBanner({ navigation, enabled = true, always = false, variant = 'personal', compact = false, circle = false, slim = false, style }) {
   if (!enabled || (!always && !isWrappedSeason())) return null;
   const copy = VARIANTS[variant] || VARIANTS.personal;

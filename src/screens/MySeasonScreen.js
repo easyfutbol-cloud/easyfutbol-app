@@ -132,7 +132,7 @@ export default function MySeasonScreen({ navigation }) {
         )}
       />
 
-      <WrappedBanner navigation={navigation} always style={{ marginTop: 0, marginBottom: 14 }} />
+      <WrappedBanner navigation={navigation} style={{ marginTop: 0, marginBottom: 14 }} />
 
       <LinearGradient colors={['#22170f', '#111318']} style={styles.heroCard}>
         <Text style={styles.heroPlayed}>{season?.matches_played ?? 0}</Text>
